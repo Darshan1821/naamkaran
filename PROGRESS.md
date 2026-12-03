@@ -21,6 +21,7 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Admin: reveal (pick from ballot or free text, now/schedule, live preview, apply to sibling polls, edit, undo, share)
 - [x] README (setup, admin creation, dev/build/deploy, emulators, decisions)
 - [x] `ng build`: zero errors, zero warnings; initial bundle 353 kB (budget 500 kB)
+- [x] Pushed to https://github.com/Darshan1821/naamkaran (branch `main`)
 - [x] Headless smoke test: landing, admin login and 404 render without console errors
 
 ## ⏳ Pending (needs you / the Firebase console)
@@ -30,4 +31,3 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [ ] Create the first admin (Auth user + `admins/{uid}` doc)
 - [ ] End-to-end test against the live project: vote twice from two tabs, scheduled reveal, suggestion approval
 - [ ] `firebase deploy --only hosting`
-- [ ] Push to GitHub: no git credentials are configured on this machine (see final notes)
