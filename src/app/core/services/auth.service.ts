@@ -21,6 +21,15 @@ export class NotAdminError extends Error {
   }
 }
 
+export class AdminCheckError extends Error {
+  readonly code = 'app/admin-check-failed';
+  constructor() {
+    super(
+      'Signed in, but we couldn’t check admin access. Make sure the Firestore rules are deployed (firebase deploy --only firestore) and try again.',
+    );
+  }
+}
+
 export class UnverifiedEmailError extends Error {
   readonly code = 'app/unverified-email';
   constructor() {
@@ -73,13 +82,24 @@ export class AuthService {
     return this.auth.currentUser;
   }
 
-  async isAdmin(uid: string): Promise<boolean> {
+  /** Whether admins/{uid} exists. Throws AdminCheckError when the read itself fails (e.g. rules not deployed). */
+  async checkAdmin(uid: string): Promise<boolean> {
     const cached = this.adminCache.get(uid);
     if (cached !== undefined) return cached;
     try {
       const snap = await getDoc(doc(this.db, 'admins', uid));
       this.adminCache.set(uid, snap.exists());
       return snap.exists();
+    } catch (err) {
+      console.error('Admin check failed', err);
+      throw new AdminCheckError();
+    }
+  }
+
+  /** Lenient variant for guards: any failure counts as "not an admin". */
+  async isAdmin(uid: string): Promise<boolean> {
+    try {
+      return await this.checkAdmin(uid);
     } catch {
       return false;
     }
@@ -88,7 +108,14 @@ export class AuthService {
   async signInAdmin(email: string, password: string): Promise<User> {
     const cred = await signInWithEmailAndPassword(this.auth, email.trim().toLowerCase(), password);
     this.adminCache.delete(cred.user.uid);
-    if (!(await this.isAdmin(cred.user.uid))) {
+    let ok = false;
+    try {
+      ok = await this.checkAdmin(cred.user.uid);
+    } catch (err) {
+      await signOut(this.auth);
+      throw err;
+    }
+    if (!ok) {
       await signOut(this.auth);
       throw new NotAdminError();
     }

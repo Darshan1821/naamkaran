@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService, NotAdminError } from '../../../core/services/auth.service';
+import { AdminCheckError, AuthService, NotAdminError } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { friendlyError } from '../../../core/utils/error-messages';
 
@@ -143,7 +143,7 @@ export class Login implements OnInit {
       const target = this.returnUrl()?.startsWith('/admin') ? this.returnUrl()! : '/admin/dashboard';
       await this.router.navigateByUrl(target);
     } catch (err) {
-      this.error.set(err instanceof NotAdminError ? err.message : friendlyError(err, 'Sign-in failed. Please try again.'));
+      this.error.set(err instanceof NotAdminError || err instanceof AdminCheckError ? err.message : friendlyError(err, 'Sign-in failed. Please try again.'));
     } finally {
       this.busy.set(false);
     }
