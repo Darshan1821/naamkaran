@@ -1,0 +1,229 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { matchingSyllable } from '../../../core/data/jyotish.data';
+import { isPollAcceptingVotes, NameGender, PollName } from '../../../core/models/poll.model';
+import { MetaService } from '../../../core/services/meta.service';
+import { PollsService } from '../../../core/services/polls.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { VotesService } from '../../../core/services/votes.service';
+import { isPermissionDenied } from '../../../core/utils/error-messages';
+import { celebrate } from '../../../core/utils/motion';
+import { NameCard } from '../../../shared/components/name-card/name-card';
+import { Skeleton } from '../../../shared/components/skeleton/skeleton';
+import { NotFound } from '../../not-found/not-found';
+import { PollHero } from '../components/poll-hero';
+import { ResultsSection } from '../components/results-section';
+import { RevealCountdownCard } from '../components/reveal-countdown-card';
+import { SignInCard } from '../components/sign-in-card';
+import { SuggestionsPanel } from '../components/suggestions-panel';
+import { ConfirmVoteDialog, ConfirmVoteData } from '../confirm-vote-dialog/confirm-vote-dialog';
+import { PollerContext } from '../poller-context';
+
+type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | 'signin' | 'checking' | 'voted' | 'ballot';
+
+@Component({
+  selector: 'app-poll-page',
+  imports: [
+    PollHero,
+    SignInCard,
+    NameCard,
+    Skeleton,
+    ResultsSection,
+    RevealCountdownCard,
+    SuggestionsPanel,
+    NotFound,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './poll-page.html',
+})
+export class PollPage {
+  readonly pollId = input.required<string>();
+
+  protected readonly ctx = inject(PollerContext);
+  private readonly votes = inject(VotesService);
+  private readonly polls = inject(PollsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly meta = inject(MetaService);
+
+  // Ballot state
+  protected readonly selected = signal<string[]>([]);
+  protected readonly search = signal('');
+  protected readonly syllableFilter = signal<string | null>(null);
+  protected readonly genderFilter = signal<NameGender | null>(null);
+  protected readonly shaking = signal(false);
+  protected readonly submitting = signal(false);
+  protected readonly genders: { key: NameGender; label: string }[] = [
+    { key: 'boy', label: 'Boy' },
+    { key: 'girl', label: 'Girl' },
+    { key: 'unisex', label: 'Unisex' },
+  ];
+
+  protected readonly state = computed<PageState>(() => {
+    const p = this.ctx.poll();
+    if (p === undefined) return 'loading';
+    if (p === null) return 'missing';
+    if (p.status === 'draft') return 'draft';
+    if (this.ctx.notYetOpen()) return 'not-open-yet';
+    if (this.ctx.isClosed()) return 'closed';
+    const user = this.ctx.user();
+    if (user === undefined) return 'loading';
+    if (!this.ctx.voter()) return 'signin';
+    const vote = this.ctx.myVote();
+    if (vote === undefined) return 'checking';
+    if (vote) return 'voted';
+    return 'ballot';
+  });
+
+  /** Selected ids that still exist on the (active) ballot. */
+  protected readonly validSelected = computed(() => {
+    const ids = new Set(this.ctx.names().map((n) => n.id));
+    return this.selected().filter((id) => ids.has(id));
+  });
+  protected readonly selectedNames = computed(() => {
+    const byId = new Map(this.ctx.names().map((n) => [n.id, n]));
+    return this.validSelected()
+      .map((id) => byId.get(id))
+      .filter((n): n is PollName => !!n);
+  });
+
+  protected readonly min = computed(() => this.ctx.poll()?.minSelections ?? 1);
+  protected readonly max = computed(() => this.ctx.poll()?.maxSelections ?? 5);
+  protected readonly canSubmit = computed(
+    () => this.validSelected().length >= this.min() && !this.submitting() && this.ctx.network.online(),
+  );
+
+  protected readonly filtered = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const syl = this.syllableFilter();
+    const g = this.genderFilter();
+    const syllables = this.ctx.poll()?.syllables ?? [];
+    return this.ctx.names().filter((n) => {
+      if (q && !n.nameLower.includes(q) && !(n.meaning ?? '').toLowerCase().includes(q)) return false;
+      if (g && n.gender !== g) return false;
+      if (syl && matchingSyllable(n.name, syllables)?.toLowerCase() !== syl.toLowerCase()) return false;
+      return true;
+    });
+  });
+
+  protected readonly selectionText = computed(() => {
+    const n = this.validSelected().length;
+    const min = this.min();
+    if (n < min) return `${n} selected · pick at least ${min}`;
+    return `${n} of max ${this.max()} selected`;
+  });
+
+  constructor() {
+    effect(() => this.ctx.use(this.pollId()));
+
+    effect(() => {
+      const p = this.ctx.poll();
+      if (p) {
+        this.meta.set({
+          title: `${p.title} · ${p.coupleDisplayName}`,
+          description: `${p.coupleDisplayName} need your help choosing a name. Pick your favourites!`,
+        });
+      }
+    });
+
+    // Already voted → thank-you page. Reveal is live → reveal page.
+    effect(() => {
+      if (this.ctx.revealLive()) {
+        void this.router.navigate(['/p', this.pollId(), 'reveal'], { replaceUrl: true });
+      } else if (this.state() === 'voted' && !this.submitting()) {
+        void this.router.navigate(['/p', this.pollId(), 'thank-you'], { replaceUrl: true });
+      }
+    });
+  }
+
+  protected isSelected(id: string): boolean {
+    return this.validSelected().includes(id);
+  }
+
+  protected toggle(id: string): void {
+    const current = this.validSelected();
+    if (current.includes(id)) {
+      this.selected.set(current.filter((x) => x !== id));
+      return;
+    }
+    if (current.length >= this.max()) {
+      this.shaking.set(true);
+      setTimeout(() => this.shaking.set(false), 500);
+      this.toast.info(`You can choose up to ${this.max()} names. Remove one to pick another.`);
+      return;
+    }
+    this.selected.set([...current, id]);
+  }
+
+  protected clearFilters(): void {
+    this.search.set('');
+    this.syllableFilter.set(null);
+    this.genderFilter.set(null);
+  }
+
+  protected async submit(): Promise<void> {
+    const poll = this.ctx.poll();
+    const user = this.ctx.voter();
+    if (!poll || !user || !this.canSubmit()) return;
+    if (!this.ctx.network.online()) {
+      this.toast.error('You’re offline. Please reconnect to submit your vote.');
+      return;
+    }
+    const data: ConfirmVoteData = { names: this.selectedNames().map((n) => n.name) };
+    const ok = await firstValueFrom(
+      this.dialog
+        .open<ConfirmVoteDialog, ConfirmVoteData, boolean>(ConfirmVoteDialog, { data, width: '420px', maxWidth: '94vw' })
+        .afterClosed(),
+    );
+    if (!ok) return;
+
+    this.submitting.set(true);
+    try {
+      await this.votes.submitVote(poll.id, user, this.validSelected());
+      void celebrate('vote');
+      await this.router.navigate(['/p', poll.id, 'thank-you'], { replaceUrl: true });
+    } catch (err) {
+      await this.handleSubmitError(err, poll.id, user.uid);
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  private async handleSubmitError(err: unknown, pollId: string, uid: string): Promise<void> {
+    if (!isPermissionDenied(err)) {
+      this.toast.error(err, 'We couldn’t save your vote. Please try again.');
+      return;
+    }
+    try {
+      if (await this.votes.hasVotedOnServer(pollId, uid)) {
+        this.toast.info('You’ve already voted in this poll — thank you!');
+        await this.router.navigate(['/p', pollId, 'thank-you'], { replaceUrl: true });
+        return;
+      }
+      const fresh = await this.polls.getPoll(pollId);
+      if (!fresh || !isPollAcceptingVotes(fresh)) {
+        this.toast.error('Sorry, this poll just closed.');
+        return;
+      }
+    } catch {
+      /* fall through */
+    }
+    this.toast.error('Your vote couldn’t be saved. Please refresh and try again.');
+  }
+}

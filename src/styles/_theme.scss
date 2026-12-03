@@ -1,0 +1,66 @@
+@use '@angular/material' as mat;
+@use './theme-colors' as colors;
+
+// Material 3 theme generated from the brand palette (see _theme-colors.scss).
+// theme-type defaults to `color-scheme`, so light/dark follows `color-scheme` on <html>.
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: colors.$primary-palette,
+        tertiary: colors.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: var(--nk-font-body),
+        brand-family: var(--nk-font-display),
+      ),
+      density: 0,
+    )
+  );
+
+  // Warm ivory surfaces in light mode.
+  @include mat.theme-overrides(
+    (
+      surface: #fff9f2,
+      surface-container-lowest: #ffffff,
+      surface-container-low: #fff6ec,
+      surface-container: #fff1e4,
+      surface-container-high: #fbeadb,
+      surface-container-highest: #f5e3d3,
+      on-surface: #3b2a3f,
+      on-surface-variant: #5f4f62,
+      corner-medium: 16px,
+      corner-large: 20px,
+      corner-extra-large: 24px,
+    )
+  );
+
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+    )
+  );
+}
+
+// Deep plum/indigo dark mode with the same accents.
+html.dark-theme {
+  color-scheme: dark;
+
+  @include mat.theme-overrides(
+    (
+      surface: #1c1522,
+      surface-dim: #1c1522,
+      surface-bright: #3a2d42,
+      surface-container-lowest: #160f1b,
+      surface-container-low: #221a2a,
+      surface-container: #261d2e,
+      surface-container-high: #2f2438,
+      surface-container-highest: #3a2d42,
+      on-surface: #f4e9f1,
+      on-surface-variant: #d2c1cf,
+      outline-variant: #4d3f52,
+    )
+  );
+}

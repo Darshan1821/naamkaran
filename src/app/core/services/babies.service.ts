@@ -1,0 +1,93 @@
+import { inject, Injectable } from '@angular/core';
+import {
+  collection,
+  doc,
+  getDocs,
+  increment,
+  orderBy,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+} from 'firebase/firestore';
+import { Observable } from 'rxjs';
+import { FIRESTORE } from '../firebase/firebase';
+import { Baby, BabyInput } from '../models/baby.model';
+import { Couple } from '../models/couple.model';
+import { babyConverter } from '../utils/firestore-converters';
+import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
+import { PollsService } from './polls.service';
+
+function payload(input: BabyInput): Record<string, unknown> {
+  return {
+    nickname: input.nickname?.trim() || null,
+    sex: input.sex,
+    dob: Timestamp.fromDate(input.dob),
+    tob: input.tob,
+    placeOfBirth: input.placeOfBirth?.trim() || null,
+    rashi: input.rashi,
+    nakshatra: input.nakshatra,
+    pada: input.pada ?? null,
+    computedSyllables: input.computedSyllables,
+    finalSyllables: input.finalSyllables,
+    finalName: input.finalName?.trim() || null,
+    status: input.status,
+    photoUrl: input.photoUrl?.trim() || null,
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class BabiesService {
+  private readonly db = inject(FIRESTORE);
+  private readonly polls = inject(PollsService);
+
+  babies$(coupleId: string): Observable<Baby[]> {
+    return collectionData$(
+      query(collection(this.db, 'couples', coupleId, 'babies').withConverter(babyConverter), orderBy('createdAt', 'asc')),
+    );
+  }
+
+  baby$(coupleId: string, babyId: string): Observable<Baby | null> {
+    return docData$(doc(this.db, 'couples', coupleId, 'babies', babyId).withConverter(babyConverter));
+  }
+
+  async create(coupleId: string, input: BabyInput): Promise<string> {
+    const ref = doc(collection(this.db, 'couples', coupleId, 'babies'));
+    const batch = new ChunkedBatch(this.db);
+    batch.set(ref, { ...payload(input), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.update(doc(this.db, 'couples', coupleId), { babyCount: increment(1), updatedAt: serverTimestamp() });
+    await batch.commit();
+    return ref.id;
+  }
+
+  /**
+   * Updates a baby. When `syncPolls` is true, the public snapshot on every linked poll is refreshed
+   * (rashi/nakshatra labels, syllables, sex, DOB) and the names' syllable badges are recomputed.
+   */
+  async update(couple: Couple, babyId: string, input: BabyInput, syncPolls: boolean): Promise<void> {
+    const batch = new ChunkedBatch(this.db);
+    batch.update(doc(this.db, 'couples', couple.id, 'babies', babyId), { ...payload(input), updatedAt: serverTimestamp() });
+    if (syncPolls) {
+      const baby: Baby = { ...input, id: babyId, coupleId: couple.id, createdAt: null, updatedAt: null };
+      const snapshot = this.polls.snapshotFromBaby(baby, couple);
+      for (const p of await this.polls.pollsForBaby(babyId)) {
+        batch.update(doc(this.db, 'polls', p.id), { ...snapshot, updatedAt: serverTimestamp() });
+        await this.polls.refreshNameMatches(p.id, input.finalSyllables, batch);
+      }
+    }
+    await batch.commit();
+  }
+
+  async linkedPollCount(babyId: string): Promise<number> {
+    const snap = await getDocs(query(collection(this.db, 'polls'), where('babyId', '==', babyId)));
+    return snap.size;
+  }
+
+  async delete(coupleId: string, babyId: string): Promise<void> {
+    const batch = new ChunkedBatch(this.db);
+    for (const p of await this.polls.pollsForBaby(babyId)) await this.polls.queueDeletePoll(batch, p.id);
+    batch.delete(doc(this.db, 'couples', coupleId, 'babies', babyId));
+    batch.update(doc(this.db, 'couples', coupleId), { babyCount: increment(-1), updatedAt: serverTimestamp() });
+    await batch.commit();
+  }
+}

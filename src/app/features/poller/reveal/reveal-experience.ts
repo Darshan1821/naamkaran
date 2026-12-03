@@ -1,0 +1,146 @@
+import { Clipboard } from '@angular/cdk/clipboard';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Reveal } from '../../../core/models/poll.model';
+import { ToastService } from '../../../core/services/toast.service';
+import { formatDate } from '../../../core/utils/date-utils';
+import { celebrate, prefersReducedMotion } from '../../../core/utils/motion';
+import { downloadRevealCard } from '../../../core/utils/reveal-card';
+import { ordinal } from '../../../core/utils/tally';
+
+type Phase = 'sealed' | 'opening' | 'name' | 'done';
+
+const PETALS = Array.from({ length: 16 }, (_, i) => ({
+  left: (i * 37) % 100,
+  delay: (i % 8) * 0.45,
+  duration: 6 + (i % 5),
+  hue: i % 3,
+}));
+
+/**
+ * The reveal moment: sealed envelope → opens → name letter by letter with a gold shimmer →
+ * confetti + falling petals → details. Used by the public page and by the admin preview.
+ */
+@Component({
+  selector: 'app-reveal-experience',
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './reveal-experience.html',
+})
+export class RevealExperience {
+  private readonly toast = inject(ToastService);
+  private readonly clipboard = inject(Clipboard);
+
+  readonly reveal = input.required<Reveal>();
+  readonly coupleDisplayName = input.required<string>();
+  readonly shareUrl = input('');
+  readonly pickedByMe = input(false);
+  /** Preview mode (admin dialog): no share actions. */
+  readonly preview = input(false);
+
+  protected readonly phase = signal<Phase>('sealed');
+  protected readonly petals = PETALS;
+  protected readonly canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  protected readonly letters = computed(() => Array.from(this.reveal().finalName));
+  protected readonly ordinal = ordinal;
+  protected readonly dateLabel = computed(() =>
+    formatDate(this.reveal().revealAt ?? new Date(), { day: 'numeric', month: 'long', year: 'numeric' }),
+  );
+  protected readonly whatsappHref = computed(
+    () =>
+      `https://wa.me/?text=${encodeURIComponent(`🎉 Our little one has a name! Find out here… ${this.shareUrl()}`)}`,
+  );
+
+  private timers: ReturnType<typeof setTimeout>[] = [];
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.clearTimers());
+    // (Re)start whenever the revealed name changes.
+    effect(() => {
+      this.reveal().finalName;
+      untracked(() => this.start());
+    });
+  }
+
+  protected start(): void {
+    this.clearTimers();
+    if (prefersReducedMotion()) {
+      this.phase.set('done');
+      return;
+    }
+    this.phase.set('sealed');
+    this.later(() => this.open(), 3000); // auto-play after 3s
+  }
+
+  protected open(): void {
+    if (this.phase() !== 'sealed') return;
+    this.clearTimers();
+    this.phase.set('opening');
+    this.later(() => {
+      this.phase.set('name');
+      const lettersMs = this.letters().length * 110 + 500;
+      this.later(() => {
+        this.phase.set('done');
+        void celebrate('reveal');
+      }, lettersMs);
+    }, 1100);
+  }
+
+  protected replay(): void {
+    this.start();
+  }
+
+  protected async copy(): Promise<void> {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(this.shareUrl());
+      ok = true;
+    } catch {
+      ok = this.clipboard.copy(this.shareUrl());
+    }
+    if (ok) this.toast.success('Link copied to clipboard');
+  }
+
+  protected async share(): Promise<void> {
+    try {
+      await navigator.share({ title: '🎉 Meet our little one!', text: 'Our little one has a name!', url: this.shareUrl() });
+    } catch {
+      /* cancelled */
+    }
+  }
+
+  protected async downloadCard(): Promise<void> {
+    const r = this.reveal();
+    try {
+      await downloadRevealCard({
+        name: r.finalName,
+        meaning: r.meaning,
+        coupleDisplayName: this.coupleDisplayName(),
+        dateLabel: this.dateLabel(),
+      });
+    } catch (err) {
+      this.toast.error(err, 'Couldn’t create the card on this device.');
+    }
+  }
+
+  private later(fn: () => void, ms: number): void {
+    this.timers.push(setTimeout(fn, ms));
+  }
+
+  private clearTimers(): void {
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+  }
+}

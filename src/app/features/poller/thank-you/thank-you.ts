@@ -1,0 +1,106 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { Router, RouterLink } from '@angular/router';
+import { firstName } from '../../../core/utils/name-utils';
+import { QrShare } from '../../../shared/components/qr-share/qr-share';
+import { Skeleton } from '../../../shared/components/skeleton/skeleton';
+import { NotFound } from '../../not-found/not-found';
+import { PollHero } from '../components/poll-hero';
+import { ResultsSection } from '../components/results-section';
+import { RevealCountdownCard } from '../components/reveal-countdown-card';
+import { SignInCard } from '../components/sign-in-card';
+import { SuggestionsPanel } from '../components/suggestions-panel';
+import { PollerContext } from '../poller-context';
+
+@Component({
+  selector: 'app-thank-you',
+  imports: [
+    PollHero,
+    SignInCard,
+    ResultsSection,
+    RevealCountdownCard,
+    SuggestionsPanel,
+    QrShare,
+    Skeleton,
+    NotFound,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (ctx.poll() === null) {
+      <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you." />
+    } @else if (ctx.poll(); as poll) {
+      <app-poll-hero [poll]="poll" [compact]="true" />
+      <div class="poller-page">
+        @if (ctx.revealScheduled() && poll.revealAt) {
+          <app-reveal-countdown-card [pollId]="poll.id" [revealAt]="poll.revealAt" />
+        }
+
+        @if (ctx.user() === undefined || (ctx.voter() && ctx.myVote() === undefined)) {
+          <app-skeleton variant="block" [count]="1" [height]="200" />
+        } @else if (!ctx.voter()) {
+          <app-sign-in-card heading="Sign in to see your vote" />
+        } @else if (ctx.myVote()) {
+          <section class="thanks nk-card hero-bg hero-bg-center" animate.enter="enter-up">
+            <svg class="thanks-art" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="56" fill="rgba(232,163,61,.15)" />
+              <path d="M60 92 C 20 66, 26 30, 50 34 C 56 35, 59 40, 60 44 C 61 40, 64 35, 70 34 C 94 30, 100 66, 60 92 Z" fill="#E9A6A6" />
+              <circle cx="38" cy="26" r="4" fill="#E8A33D" />
+              <circle cx="92" cy="40" r="3" fill="#8FB9A8" />
+              <circle cx="24" cy="70" r="3" fill="#8FB9A8" />
+              <circle cx="98" cy="78" r="4" fill="#E8A33D" />
+            </svg>
+            <h1>Thank you{{ name() ? ', ' + name() : '' }}!</h1>
+            <p class="muted">Your vote means the world to {{ poll.coupleDisplayName }}.</p>
+            <p class="picks">
+              You voted for:
+              @for (n of ctx.myPickNames(); track n; let last = $last) {
+                <strong class="name-display">{{ n }}</strong>{{ last ? '' : ', ' }}
+              }
+            </p>
+          </section>
+
+          <section class="nk-card">
+            <h3>Share this poll with family</h3>
+            <p class="muted small">The more voices, the merrier!</p>
+            <app-qr-share [url]="ctx.pollUrl()" [message]="ctx.shareMessage()" [shareTitle]="poll.title" [showQr]="false" label="Poll link" />
+          </section>
+
+          <app-suggestions-panel />
+          <app-results-section />
+        }
+
+        <footer class="poller-foot muted small">
+          <a [routerLink]="['/p', poll.id, 'results']">Results</a> ·
+          <a [routerLink]="['/p', poll.id, 'reveal']">Name reveal</a> ·
+          <a routerLink="/">Naamkaran</a>
+        </footer>
+      </div>
+    } @else {
+      <div class="poller-page"><app-skeleton variant="block" [count]="2" [height]="220" /></div>
+    }
+  `,
+})
+export class ThankYou {
+  readonly pollId = input.required<string>();
+  protected readonly ctx = inject(PollerContext);
+  private readonly router = inject(Router);
+  protected readonly name = computed(() => firstName(this.ctx.voter()?.displayName));
+
+  constructor() {
+    effect(() => this.ctx.use(this.pollId()));
+    // Signed in but hasn't voted yet → back to the ballot.
+    effect(() => {
+      if (this.ctx.revealLive()) {
+        void this.router.navigate(['/p', this.pollId(), 'reveal'], { replaceUrl: true });
+        return;
+      }
+      if (this.ctx.voter() && this.ctx.myVote() === null && this.ctx.poll()) {
+        void this.router.navigate(['/p', this.pollId()], { replaceUrl: true });
+      }
+    });
+  }
+}

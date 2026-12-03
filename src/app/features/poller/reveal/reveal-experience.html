@@ -1,0 +1,102 @@
+<section class="rx hero-bg hero-bg-center" [class]="'rx hero-bg hero-bg-center phase-' + phase()">
+  @if (phase() === 'done') {
+    <div class="rx-petals" aria-hidden="true">
+      @for (p of petals; track $index) {
+        <span
+          class="rx-petal"
+          [class]="'rx-petal hue-' + p.hue"
+          [style.left.%]="p.left"
+          [style.animation-delay.s]="p.delay"
+          [style.animation-duration.s]="p.duration"
+        ></span>
+      }
+    </div>
+  }
+
+  <div class="rx-stage">
+    <p class="eyebrow rx-kicker">{{ coupleDisplayName() }} are delighted to share</p>
+
+    @if (phase() === 'sealed' || phase() === 'opening') {
+      <button
+        type="button"
+        class="rx-envelope"
+        [class.opening]="phase() === 'opening'"
+        (click)="open()"
+        aria-label="Tap to reveal the name"
+      >
+        <span class="rx-env-back"></span>
+        <span class="rx-env-card"><span class="rx-diya" aria-hidden="true">🪔</span></span>
+        <span class="rx-env-front"></span>
+        <span class="rx-env-flap"></span>
+        <span class="rx-seal" aria-hidden="true">✦</span>
+      </button>
+      <p class="rx-tap">{{ phase() === 'sealed' ? 'Tap to reveal' : 'Here it comes…' }}</p>
+    } @else {
+      <p class="rx-sub">Our little one's name is</p>
+      <h1 class="rx-name" [attr.aria-label]="reveal().finalName">
+        @for (ch of letters(); track $index) {
+          <span class="rx-letter" [style.animation-delay.ms]="$index * 110" aria-hidden="true">{{ ch === ' ' ? ' ' : ch }}</span>
+        }
+      </h1>
+      @if (reveal().meaning) {
+        <p class="rx-meaning" [class.visible]="phase() === 'done'">“{{ reveal().meaning }}”</p>
+      }
+    }
+  </div>
+</section>
+
+@if (phase() === 'done') {
+  <section class="rx-details" animate.enter="enter-up">
+    <div class="rx-facts">
+      @if (reveal().origin) {
+        <div class="rx-fact"><mat-icon>public</mat-icon><span>Origin: <strong>{{ reveal().origin }}</strong></span></div>
+      }
+      @if (reveal().matchedSyllable) {
+        <div class="rx-fact">
+          <mat-icon>auto_awesome</mat-icon>
+          <span>
+            Begins with <em class="name-display">{{ reveal().matchedSyllable }}</em>
+            @if (reveal().nakshatraLabel) { — from {{ reveal().nakshatraLabel }} nakshatra }
+          </span>
+        </div>
+      }
+      @if (reveal().onBallot && reveal().voteCount > 0) {
+        <div class="rx-fact">
+          <mat-icon>how_to_vote</mat-icon>
+          <span>
+            This name received <strong>{{ reveal().voteCount }} {{ reveal().voteCount === 1 ? 'vote' : 'votes' }}</strong>
+            @if (reveal().rank) { (#{{ reveal().rank }} on the family poll) }
+          </span>
+        </div>
+      } @else if (!reveal().onBallot) {
+        <div class="rx-fact"><mat-icon class="icon-filled">favorite</mat-icon><span>A special choice by the parents 💛</span></div>
+      }
+      @if (pickedByMe()) {
+        <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">celebration</mat-icon><span>You picked this name! 🎉</span></div>
+      }
+    </div>
+
+    @if (reveal().babyPhotoUrl) {
+      <img class="rx-photo" [src]="reveal().babyPhotoUrl" [alt]="'Photo of ' + reveal().finalName" referrerpolicy="no-referrer" />
+    }
+
+    @if (reveal().revealMessage) {
+      <blockquote class="rx-message">
+        <p>{{ reveal().revealMessage }}</p>
+        <footer>— {{ coupleDisplayName() }}</footer>
+      </blockquote>
+    }
+
+    <div class="rx-actions">
+      @if (!preview()) {
+        <a mat-flat-button class="wa-btn" [href]="whatsappHref()" target="_blank" rel="noopener"><mat-icon>chat</mat-icon> Share on WhatsApp</a>
+        @if (canShare) {
+          <button mat-stroked-button (click)="share()"><mat-icon>ios_share</mat-icon> Share</button>
+        }
+        <button mat-stroked-button (click)="copy()"><mat-icon>link</mat-icon> Copy link</button>
+      }
+      <button mat-stroked-button (click)="downloadCard()"><mat-icon>download</mat-icon> Download card</button>
+      <button mat-button (click)="replay()"><mat-icon>replay</mat-icon> Replay reveal</button>
+    </div>
+  </section>
+}

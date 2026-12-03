@@ -1,0 +1,62 @@
+// Brand tokens (CSS custom properties) used across the app, light + dark.
+:root {
+  --nk-marigold: #e8a33d;
+  --nk-marigold-deep: #b7791f;
+  --nk-rose: #e9a6a6;
+  --nk-rose-deep: #c46d78;
+  --nk-sage: #8fb9a8;
+  --nk-sage-deep: #4f7f6c;
+  --nk-ivory: #fff9f2;
+  --nk-plum: #3b2a3f;
+
+  --nk-bg: #fff9f2;
+  --nk-surface: #ffffff;
+  --nk-surface-2: #fff3e6;
+  --nk-ink: #3b2a3f;
+  --nk-ink-soft: #6b5a6e;
+  --nk-line: rgba(59, 42, 63, 0.12);
+
+  --nk-hero: linear-gradient(135deg, #fff1dc 0%, #fde4e1 50%, #e5f1eb 100%);
+  --nk-gold-text: linear-gradient(100deg, #a86a12 0%, #e8a33d 35%, #ffd98a 50%, #e8a33d 65%, #a86a12 100%);
+
+  --nk-boy-bg: #e3eef9;
+  --nk-boy-fg: #24507a;
+  --nk-girl-bg: #fbe5e7;
+  --nk-girl-fg: #8a3644;
+  --nk-unisex-bg: #e3f0ea;
+  --nk-unisex-fg: #2f5f4d;
+
+  --nk-radius-sm: 12px;
+  --nk-radius: 18px;
+  --nk-radius-lg: 24px;
+  --nk-shadow: 0 1px 2px rgba(59, 42, 63, 0.06), 0 6px 20px rgba(59, 42, 63, 0.07);
+  --nk-shadow-lg: 0 2px 6px rgba(59, 42, 63, 0.08), 0 18px 40px rgba(59, 42, 63, 0.12);
+
+  --nk-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --nk-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --nk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nk-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html.dark-theme {
+  --nk-bg: #1c1522;
+  --nk-surface: #261d2e;
+  --nk-surface-2: #2f2438;
+  --nk-ink: #f4e9f1;
+  --nk-ink-soft: #c9b7c6;
+  --nk-line: rgba(244, 233, 241, 0.12);
+
+  --nk-hero: linear-gradient(135deg, #2c1f33 0%, #33213a 45%, #1f2a33 100%);
+  --nk-gold-text: linear-gradient(100deg, #e8a33d 0%, #ffcf7a 35%, #fff0c9 50%, #ffcf7a 65%, #e8a33d 100%);
+
+  --nk-boy-bg: rgba(120, 170, 220, 0.18);
+  --nk-boy-fg: #b7d5f3;
+  --nk-girl-bg: rgba(233, 166, 166, 0.18);
+  --nk-girl-fg: #f6c3c8;
+  --nk-unisex-bg: rgba(143, 185, 168, 0.2);
+  --nk-unisex-fg: #bfe0d2;
+
+  --nk-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+  --nk-shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.35);
+}

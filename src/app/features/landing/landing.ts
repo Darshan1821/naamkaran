@@ -1,0 +1,146 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { Router, RouterLink } from '@angular/router';
+import { ThemeService } from '../../core/services/theme.service';
+
+@Component({
+  selector: 'app-landing',
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="landing hero-bg">
+      <header class="top">
+        <span class="brand"><img src="favicon.svg" alt="" width="28" height="28" /> Naamkaran</span>
+        <button mat-icon-button (click)="theme.toggle()" [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+          <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+      </header>
+
+      <main class="center" animate.enter="enter-up">
+        <div class="eyebrow">A family naming ceremony, online</div>
+        <h1>Help a little one find their <span class="gold-text">name</span></h1>
+        <p class="lead muted">
+          Have a poll link from the parents? Open it to vote for your favourite names — it takes a minute,
+          and you'll see how the family is voting.
+        </p>
+
+        <form class="open-link nk-card" (ngSubmit)="open()">
+          <mat-form-field class="full-width">
+            <mat-label>Paste your poll link</mat-label>
+            <mat-icon matPrefix>link</mat-icon>
+            <input matInput name="link" [ngModel]="link()" (ngModelChange)="link.set($event)" placeholder="https://…/p/abc123" />
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="!link().trim()">Open poll</button>
+          @if (error()) {
+            <p class="err" role="alert">{{ error() }}</p>
+          }
+        </form>
+
+        <ul class="steps">
+          <li><mat-icon class="icon-filled">how_to_vote</mat-icon><span>Pick your favourite names</span></li>
+          <li><mat-icon class="icon-filled">lightbulb</mat-icon><span>Suggest one of your own</span></li>
+          <li><mat-icon class="icon-filled">celebration</mat-icon><span>Join the big name reveal</span></li>
+        </ul>
+      </main>
+
+      <footer class="foot">
+        <span>Made with love for families</span>
+        <a routerLink="/admin">Admin</a>
+      </footer>
+    </div>
+  `,
+  styles: `
+    .landing {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .top,
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--nk-font-display);
+      font-weight: 600;
+      font-size: 1.2rem;
+    }
+    .center {
+      flex: 1;
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+      text-align: center;
+    }
+    h1 {
+      font-size: clamp(2.2rem, 7vw, 3.4rem);
+      margin: 10px 0 14px;
+    }
+    .lead {
+      font-size: 1.05rem;
+      margin: 0 auto 24px;
+    }
+    .open-link {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .err {
+      color: var(--mat-sys-error);
+      margin: 0;
+    }
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 28px 0 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .steps li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+    .steps mat-icon {
+      color: var(--nk-marigold);
+    }
+    .foot {
+      font-size: 0.85rem;
+      color: var(--nk-ink-soft);
+    }
+    .foot a {
+      color: inherit;
+    }
+  `,
+})
+export class Landing {
+  protected readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+  protected readonly link = signal('');
+  protected readonly error = signal('');
+
+  protected open(): void {
+    const value = this.link().trim();
+    const match = value.match(/\/p\/([A-Za-z0-9_-]{6,})/) ?? value.match(/^([A-Za-z0-9_-]{15,})$/);
+    if (!match) {
+      this.error.set('That doesn’t look like a poll link. It should contain “/p/…”.');
+      return;
+    }
+    this.error.set('');
+    void this.router.navigate(['/p', match[1]]);
+  }
+}

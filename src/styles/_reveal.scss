@@ -1,0 +1,361 @@
+// Final name reveal experience — the emotional peak of the app.
+
+.rx {
+  position: relative;
+  min-height: min(92dvh, 760px);
+  display: grid;
+  place-items: center;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.rx-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 900px;
+}
+
+.rx-kicker {
+  margin: 0;
+}
+
+.rx-tap {
+  margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--nk-ink-soft);
+  animation: rx-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes rx-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+// Envelope
+.rx-envelope {
+  position: relative;
+  width: min(78vw, 320px);
+  aspect-ratio: 16 / 11;
+  margin-top: 30px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 900px;
+  animation: rx-float 3.2s ease-in-out infinite;
+
+  &:focus-visible {
+    outline-offset: 10px;
+  }
+}
+
+@keyframes rx-float {
+  50% {
+    transform: translateY(-8px) rotate(-1deg);
+  }
+}
+
+.rx-env-back,
+.rx-env-front,
+.rx-env-flap,
+.rx-env-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.rx-env-back {
+  top: 0;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #d88f2a, #b7791f);
+  box-shadow: 0 24px 50px rgba(120, 70, 10, 0.3);
+}
+
+.rx-env-card {
+  left: 8%;
+  right: 8%;
+  top: 8%;
+  bottom: 8%;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #fffaf0;
+  transition: transform 900ms var(--nk-ease) 350ms;
+  z-index: 1;
+}
+
+.rx-diya {
+  font-size: 2.2rem;
+}
+
+.rx-env-front {
+  top: 0;
+  z-index: 2;
+  border-radius: 12px;
+  background:
+    linear-gradient(to top right, #f1b453 49.5%, transparent 50%) left / 50% 100% no-repeat,
+    linear-gradient(to top left, #f1b453 49.5%, transparent 50%) right / 50% 100% no-repeat;
+}
+
+.rx-env-flap {
+  top: 0;
+  height: 62%;
+  z-index: 3;
+  background: linear-gradient(180deg, #f6c56f, #e8a33d);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top;
+  transition: transform 600ms var(--nk-ease);
+  border-radius: 12px 12px 0 0;
+}
+
+.rx-seal {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 52%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e07a87, #a8404f);
+  color: #ffe9c4;
+  font-size: 1.2rem;
+  box-shadow: 0 4px 10px rgba(120, 30, 40, 0.35);
+  transition:
+    transform 300ms ease,
+    opacity 300ms ease;
+}
+
+.rx-envelope.opening {
+  animation: none;
+
+  .rx-seal {
+    transform: scale(0);
+    opacity: 0;
+  }
+
+  .rx-env-flap {
+    transform: rotateX(180deg);
+    z-index: 0;
+  }
+
+  .rx-env-card {
+    transform: translateY(-60%);
+  }
+}
+
+// Name
+.rx-sub {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--nk-ink-soft);
+  animation: nk-fade-in 600ms ease both;
+}
+
+.rx-name {
+  margin: 0;
+  font-size: clamp(3.2rem, 15vw, 7.5rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.rx-letter {
+  display: inline-block;
+  color: transparent;
+  background: var(--nk-gold-text);
+  background-size: 400% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    rx-letter-in 700ms var(--nk-spring) both,
+    rx-shimmer 4s linear infinite;
+}
+
+@keyframes rx-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scale(0.6) rotate(-8deg);
+    filter: blur(6px);
+  }
+}
+
+@keyframes rx-shimmer {
+  to {
+    background-position: -200% center;
+  }
+}
+
+.rx-meaning {
+  margin: 0;
+  max-width: 560px;
+  font-family: var(--nk-font-display);
+  font-style: italic;
+  font-size: clamp(1.1rem, 3.5vw, 1.45rem);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms var(--nk-ease);
+
+  &.visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rx-spark {
+  font-size: 2.4rem;
+  color: var(--nk-marigold);
+  animation: rx-breathe 1.2s ease-in-out infinite;
+}
+
+// Petals
+.rx-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rx-petal {
+  position: absolute;
+  top: -40px;
+  width: 14px;
+  height: 18px;
+  border-radius: 80% 0 80% 0;
+  background: #f4a9b4;
+  opacity: 0.85;
+  animation-name: rx-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+
+  &.hue-1 {
+    background: #f6c56f;
+  }
+  &.hue-2 {
+    background: #a9cdbe;
+    width: 10px;
+    height: 14px;
+  }
+}
+
+@keyframes rx-fall {
+  0% {
+    transform: translate(0, -40px) rotate(0deg);
+  }
+  50% {
+    transform: translate(30px, 50vh) rotate(180deg);
+  }
+  100% {
+    transform: translate(-20px, 105vh) rotate(360deg);
+  }
+}
+
+// Details below the fold
+.rx-details {
+  max-width: 720px;
+  margin: -24px auto 0;
+  padding: 0 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+  z-index: 3;
+}
+
+.rx-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--nk-radius);
+  background: var(--nk-surface);
+  border: 1px solid var(--nk-line);
+  box-shadow: var(--nk-shadow);
+}
+
+.rx-fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  mat-icon {
+    color: var(--nk-marigold);
+    flex: none;
+  }
+
+  em {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+}
+
+.rx-mine {
+  font-weight: 700;
+  color: var(--nk-rose-deep);
+
+  mat-icon {
+    color: var(--nk-rose-deep);
+  }
+}
+
+.rx-photo {
+  width: 100%;
+  max-height: 480px;
+  object-fit: cover;
+  border-radius: var(--nk-radius-lg);
+  box-shadow: var(--nk-shadow-lg);
+}
+
+.rx-message {
+  margin: 0;
+  padding: 20px 22px;
+  border-radius: var(--nk-radius);
+  background: var(--nk-surface-2);
+  font-family: var(--nk-font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+  text-align: center;
+
+  p {
+    margin: 0 0 8px;
+    white-space: pre-line;
+  }
+
+  footer {
+    font-family: var(--nk-font-body);
+    font-style: normal;
+    font-size: 0.9rem;
+    color: var(--nk-ink-soft);
+  }
+}
+
+.rx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.wa-btn {
+  --mat-button-filled-container-color: #1f9d55;
+  --mat-button-filled-label-text-color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-petals {
+    display: none;
+  }
+}

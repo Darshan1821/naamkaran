@@ -1,0 +1,180 @@
+import { DocumentData, FirestoreDataConverter, QueryDocumentSnapshot } from 'firebase/firestore';
+import { NakshatraKey, Pada, RashiKey } from '../data/jyotish.data';
+import { Baby, BabySex, BabyStatus } from '../models/baby.model';
+import { ACCENT_TOKENS, AccentToken, Couple } from '../models/couple.model';
+import {
+  Ballot,
+  NameGender,
+  NameSource,
+  Poll,
+  PollName,
+  PollStatus,
+  ResultsMode,
+  ResultsVisibility,
+  Reveal,
+  RevealStatus,
+  Suggestion,
+  SuggestionStatus,
+  Vote,
+} from '../models/poll.model';
+import { num, str, strList, toDate } from './firestore-rx';
+
+/**
+ * Typed read converters. Writes go through explicit payload objects in the services
+ * (they need FieldValues such as serverTimestamp()), so toFirestore is a pass-through.
+ */
+function readConverter<T>(read: (id: string, d: DocumentData, snap: QueryDocumentSnapshot) => T): FirestoreDataConverter<T> {
+  return {
+    toFirestore: (model) => model as DocumentData,
+    fromFirestore: (snap) => read(snap.id, snap.data(), snap),
+  };
+}
+
+function oneOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+}
+
+function parentId(snap: QueryDocumentSnapshot, levelsUp: number): string {
+  let ref = snap.ref.parent.parent;
+  for (let i = 1; i < levelsUp && ref; i++) ref = ref.parent.parent;
+  return ref?.id ?? '';
+}
+
+export const coupleConverter = readConverter<Couple>((id, d) => ({
+  id,
+  partner1Name: str(d['partner1Name']) ?? '',
+  partner2Name: str(d['partner2Name']) ?? '',
+  familyName: str(d['familyName']),
+  email: str(d['email']),
+  phone: str(d['phone']),
+  city: str(d['city']),
+  notes: str(d['notes']),
+  coverColor: oneOf<AccentToken>(d['coverColor'], ACCENT_TOKENS, 'marigold'),
+  babyCount: num(d['babyCount'], 0),
+  createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
+  createdBy: str(d['createdBy']) ?? '',
+}));
+
+export const babyConverter = readConverter<Baby>((id, d, snap) => {
+  const pada = d['pada'];
+  return {
+    id,
+    coupleId: parentId(snap, 1),
+    nickname: str(d['nickname']),
+    sex: oneOf<BabySex>(d['sex'], ['male', 'female', 'unspecified'], 'unspecified'),
+    dob: toDate(d['dob']) ?? new Date(),
+    tob: str(d['tob']) ?? '00:00',
+    placeOfBirth: str(d['placeOfBirth']),
+    rashi: (str(d['rashi']) ?? 'mesha') as RashiKey,
+    nakshatra: (str(d['nakshatra']) ?? 'ashwini') as NakshatraKey,
+    pada: pada === 1 || pada === 2 || pada === 3 || pada === 4 ? (pada as Pada) : null,
+    computedSyllables: strList(d['computedSyllables']),
+    finalSyllables: strList(d['finalSyllables']),
+    finalName: str(d['finalName']),
+    status: oneOf<BabyStatus>(d['status'], ['naming', 'named'], 'naming'),
+    photoUrl: str(d['photoUrl']),
+    createdAt: toDate(d['createdAt']),
+    updatedAt: toDate(d['updatedAt']),
+  };
+});
+
+export const pollConverter = readConverter<Poll>((id, d) => ({
+  id,
+  coupleId: str(d['coupleId']) ?? '',
+  babyId: str(d['babyId']) ?? '',
+  title: str(d['title']) ?? 'Help us name our little one!',
+  message: str(d['message']),
+  coupleDisplayName: str(d['coupleDisplayName']) ?? '',
+  babyLabel: str(d['babyLabel']) ?? 'Baby',
+  babySex: oneOf<BabySex>(d['babySex'], ['male', 'female', 'unspecified'], 'unspecified'),
+  babyDob: toDate(d['babyDob']),
+  rashiLabel: str(d['rashiLabel']) ?? '',
+  nakshatraLabel: str(d['nakshatraLabel']) ?? '',
+  syllables: strList(d['syllables']),
+  status: oneOf<PollStatus>(d['status'], ['draft', 'open', 'closed'], 'draft'),
+  opensAt: toDate(d['opensAt']),
+  closesAt: toDate(d['closesAt']),
+  minSelections: num(d['minSelections'], 1),
+  maxSelections: num(d['maxSelections'], 5),
+  allowSuggestions: d['allowSuggestions'] !== false,
+  maxSuggestionsPerUser: num(d['maxSuggestionsPerUser'], 3),
+  resultsVisibility: oneOf<ResultsVisibility>(
+    d['resultsVisibility'],
+    ['after-vote', 'after-close', 'admin-only'],
+    'after-vote',
+  ),
+  resultsMode: oneOf<ResultsMode>(d['resultsMode'], ['full', 'top3'], 'full'),
+  revealStatus: oneOf<RevealStatus>(d['revealStatus'], ['none', 'scheduled', 'revealed'], 'none'),
+  revealAt: toDate(d['revealAt']),
+  createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
+}));
+
+export const pollNameConverter = readConverter<PollName>((id, d) => ({
+  id,
+  name: str(d['name']) ?? '',
+  nameLower: str(d['nameLower']) ?? '',
+  meaning: str(d['meaning']),
+  origin: str(d['origin']),
+  gender: oneOf<NameGender>(d['gender'], ['boy', 'girl', 'unisex'], 'unisex'),
+  startsWithSyllable: d['startsWithSyllable'] === true,
+  source: oneOf<NameSource>(d['source'], ['admin', 'suggestion'], 'admin'),
+  suggestedByEmail: str(d['suggestedByEmail']),
+  order: num(d['order'], 0),
+  isActive: d['isActive'] !== false,
+  createdAt: toDate(d['createdAt']),
+}));
+
+export const voteConverter = readConverter<Vote>((id, d, snap) => ({
+  id,
+  pollId: parentId(snap, 1),
+  uid: str(d['uid']) ?? id,
+  email: str(d['email']) ?? '',
+  displayName: str(d['displayName']) ?? '',
+  photoURL: str(d['photoURL']) ?? '',
+  nameIds: strList(d['nameIds']),
+  createdAt: toDate(d['createdAt']),
+  userAgent: str(d['userAgent']),
+}));
+
+export const ballotConverter = readConverter<Ballot>((id, d) => ({
+  id,
+  nameIds: strList(d['nameIds']),
+  createdAt: toDate(d['createdAt']),
+}));
+
+export const suggestionConverter = readConverter<Suggestion>((id, d, snap) => ({
+  id,
+  pollId: parentId(snap, 1),
+  name: str(d['name']) ?? '',
+  nameLower: str(d['nameLower']) ?? '',
+  meaning: str(d['meaning']),
+  note: str(d['note']),
+  suggestedByUid: str(d['suggestedByUid']) ?? '',
+  suggestedByEmail: str(d['suggestedByEmail']) ?? '',
+  suggestedByName: str(d['suggestedByName']) ?? '',
+  status: oneOf<SuggestionStatus>(d['status'], ['pending', 'approved', 'rejected'], 'pending'),
+  reviewedBy: str(d['reviewedBy']),
+  reviewedAt: toDate(d['reviewedAt']),
+  rejectReason: str(d['rejectReason']),
+  createdAt: toDate(d['createdAt']),
+}));
+
+export const revealConverter = readConverter<Reveal>((_id, d) => ({
+  finalName: str(d['finalName']) ?? '',
+  meaning: str(d['meaning']),
+  origin: str(d['origin']),
+  revealMessage: str(d['revealMessage']),
+  babyPhotoUrl: str(d['babyPhotoUrl']),
+  revealAt: toDate(d['revealAt']),
+  revealedBy: str(d['revealedBy']) ?? '',
+  onBallot: d['onBallot'] === true,
+  voteCount: num(d['voteCount'], 0),
+  rank: typeof d['rank'] === 'number' ? (d['rank'] as number) : null,
+  totalVoters: num(d['totalVoters'], 0),
+  matchedSyllable: str(d['matchedSyllable']) ?? null,
+  nakshatraLabel: str(d['nakshatraLabel']),
+  createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
+}));

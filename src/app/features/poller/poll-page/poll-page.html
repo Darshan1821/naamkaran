@@ -1,0 +1,172 @@
+@if (!ctx.network.online()) {
+  <div class="offline-banner banner" role="status">
+    <mat-icon>cloud_off</mat-icon> You're offline. Voting will be available when you reconnect.
+  </div>
+}
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="poller-page">
+      <app-skeleton variant="block" [count]="1" [height]="260" />
+      <app-skeleton variant="cards" [count]="4" />
+    </div>
+  }
+
+  @case ('missing') {
+    <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you, or ask them to send it again." />
+  }
+
+  @default {
+    @if (ctx.poll(); as poll) {
+      <app-poll-hero [poll]="poll" [showCloseCountdown]="state() === 'ballot' || state() === 'signin'" />
+
+      <div class="poller-page">
+        @if (ctx.revealScheduled() && poll.revealAt) {
+          <app-reveal-countdown-card [pollId]="poll.id" [revealAt]="poll.revealAt" />
+        }
+
+        @switch (state()) {
+          @case ('draft') {
+            <div class="state-card nk-card" animate.enter="enter-up">
+              <mat-icon class="state-icon icon-filled">hourglass_top</mat-icon>
+              <h2>This poll isn't open yet</h2>
+              <p class="muted">The parents are still getting things ready. Please check back soon!</p>
+            </div>
+          }
+
+          @case ('not-open-yet') {
+            <div class="state-card nk-card" animate.enter="enter-up">
+              <mat-icon class="state-icon icon-filled">event</mat-icon>
+              <h2>Voting opens soon</h2>
+              @if (poll.opensAt) {
+                <p class="muted">Come back on {{ poll.opensAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) }} to cast your vote.</p>
+              }
+            </div>
+          }
+
+          @case ('closed') {
+            <div class="state-card nk-card" animate.enter="enter-up">
+              <mat-icon class="state-icon icon-filled">volunteer_activism</mat-icon>
+              <h2>Voting has closed. Thank you!</h2>
+              <p class="muted">Thank you to everyone who helped {{ poll.coupleDisplayName }} choose.</p>
+              @if (ctx.hasVoted()) {
+                <p>You voted for: <strong>{{ ctx.myPickNames().join(', ') }}</strong></p>
+              }
+            </div>
+            @if (poll.resultsVisibility !== 'admin-only') {
+              <app-results-section />
+            }
+          }
+
+          @case ('signin') {
+            <app-sign-in-card />
+            <app-suggestions-panel />
+          }
+
+          @case ('checking') {
+            <app-sign-in-card />
+            <app-skeleton variant="cards" [count]="4" />
+          }
+
+          @case ('voted') {
+            <app-skeleton variant="cards" [count]="2" />
+          }
+
+          @case ('ballot') {
+            <app-sign-in-card />
+
+            <section class="ballot" aria-labelledby="ballot-h">
+              <div class="ballot-head">
+                <h2 id="ballot-h">Pick your favourites</h2>
+                <p class="muted">
+                  Tap the names you love — you can choose
+                  @if (min() > 1) { at least {{ min() }} and }
+                  up to {{ max() }}.
+                </p>
+              </div>
+
+              <div class="filters">
+                <mat-form-field class="search">
+                  <mat-label>Search names or meanings</mat-label>
+                  <mat-icon matPrefix>search</mat-icon>
+                  <input matInput [value]="search()" (input)="search.set($any($event.target).value)" autocomplete="off" />
+                  @if (search()) {
+                    <button mat-icon-button matSuffix (click)="search.set('')" aria-label="Clear search"><mat-icon>close</mat-icon></button>
+                  }
+                </mat-form-field>
+                <mat-chip-listbox aria-label="Filter by starting syllable" class="chip-row">
+                  @for (s of poll.syllables; track s) {
+                    <mat-chip-option [selected]="syllableFilter() === s" (selectionChange)="syllableFilter.set($event.selected ? s : null)">{{ s }}</mat-chip-option>
+                  }
+                </mat-chip-listbox>
+                <mat-chip-listbox aria-label="Filter by gender" class="chip-row">
+                  @for (g of genders; track g.key) {
+                    <mat-chip-option [selected]="genderFilter() === g.key" (selectionChange)="genderFilter.set($event.selected ? g.key : null)">{{ g.label }}</mat-chip-option>
+                  }
+                </mat-chip-listbox>
+              </div>
+
+              @if (ctx.allNames() === undefined) {
+                <app-skeleton variant="cards" [count]="6" />
+              } @else if (ctx.names().length === 0) {
+                <div class="state-card nk-card">
+                  <h3>No names yet</h3>
+                  <p class="muted">The parents haven't added names to this poll yet. Why not suggest one below?</p>
+                </div>
+              } @else if (filtered().length === 0) {
+                <div class="state-card nk-card">
+                  <h3>No names match your filters</h3>
+                  <button mat-button (click)="clearFilters()">Clear filters</button>
+                </div>
+              } @else {
+                <div class="name-grid">
+                  @for (n of filtered(); track n.id; let i = $index) {
+                    <app-name-card
+                      [name]="n"
+                      [selected]="isSelected(n.id)"
+                      (toggle)="toggle(n.id)"
+                      animate.enter="enter-up"
+                      [style.--i]="i < 12 ? i : 0"
+                    />
+                  }
+                </div>
+              }
+            </section>
+
+            <app-suggestions-panel />
+
+            <div class="ballot-bar" [class.shake]="shaking()" role="region" aria-label="Your selection">
+              <div class="ballot-bar-inner">
+                <div class="bar-info">
+                  <span class="bar-count" aria-live="polite">{{ selectionText() }}</span>
+                  <div class="bar-chips">
+                    @for (n of selectedNames(); track n.id) {
+                      <span class="bar-chip" animate.enter="enter-pop">
+                        {{ n.name }}
+                        <button type="button" (click)="toggle(n.id)" [attr.aria-label]="'Remove ' + n.name"><mat-icon>close</mat-icon></button>
+                      </span>
+                    }
+                  </div>
+                </div>
+                <button mat-flat-button class="submit-btn" [disabled]="!canSubmit()" (click)="submit()">
+                  @if (submitting()) {
+                    <mat-spinner diameter="20" />
+                  } @else {
+                    <mat-icon>how_to_vote</mat-icon>
+                  }
+                  Submit vote
+                </button>
+              </div>
+            </div>
+          }
+        }
+
+        <footer class="poller-foot muted small">
+          <a [routerLink]="['/p', poll.id, 'results']">Results</a> ·
+          <a [routerLink]="['/p', poll.id, 'reveal']">Name reveal</a> ·
+          <a routerLink="/">Naamkaran</a>
+        </footer>
+      </div>
+    }
+  }
+}

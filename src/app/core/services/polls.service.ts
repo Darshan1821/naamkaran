@@ -1,0 +1,243 @@
+import { inject, Injectable } from '@angular/core';
+import {
+  collection,
+  CollectionReference,
+  deleteDoc,
+  doc,
+  DocumentReference,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { Observable, map } from 'rxjs';
+import { nakshatraLabel, rashiLabel, startsWithSyllable } from '../data/jyotish.data';
+import { FIRESTORE } from '../firebase/firebase';
+import { Baby, babyLabel } from '../models/baby.model';
+import { Couple, coupleDisplayName } from '../models/couple.model';
+import { Poll, PollName, PollNameInput, PollSettings, PollStatus } from '../models/poll.model';
+import { pollConverter, pollNameConverter } from '../utils/firestore-converters';
+import { ChunkedBatch, collectionData$, docData$, queueDeleteAll } from '../utils/firestore-rx';
+import { nameKey, normalizeName } from '../utils/name-utils';
+import { AuthService } from './auth.service';
+
+export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal'] as const;
+
+function ts(d: Date | null | undefined): Timestamp | null {
+  return d ? Timestamp.fromDate(d) : null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PollsService {
+  private readonly db = inject(FIRESTORE);
+  private readonly auth = inject(AuthService);
+
+  private get pollsCol(): CollectionReference<Poll> {
+    return collection(this.db, 'polls').withConverter(pollConverter);
+  }
+
+  pollRef(id: string): DocumentReference<Poll> {
+    return doc(this.db, 'polls', id).withConverter(pollConverter);
+  }
+
+  namesCol(pollId: string): CollectionReference<PollName> {
+    return collection(this.db, 'polls', pollId, 'names').withConverter(pollNameConverter);
+  }
+
+  // ---------- Reads ----------
+
+  polls$(): Observable<Poll[]> {
+    return collectionData$(query(this.pollsCol, orderBy('createdAt', 'desc')));
+  }
+
+  pollsForCouple$(coupleId: string): Observable<Poll[]> {
+    return collectionData$(query(this.pollsCol, where('coupleId', '==', coupleId), orderBy('createdAt', 'desc')));
+  }
+
+  pollsForBaby$(babyId: string): Observable<Poll[]> {
+    return collectionData$(query(this.pollsCol, where('babyId', '==', babyId))).pipe(
+      map((list) => [...list].sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0))),
+    );
+  }
+
+  async pollsForBaby(babyId: string): Promise<Poll[]> {
+    const snap = await getDocs(query(this.pollsCol, where('babyId', '==', babyId)));
+    return snap.docs.map((d) => d.data());
+  }
+
+  poll$(id: string): Observable<Poll | null> {
+    return docData$(this.pollRef(id));
+  }
+
+  async getPoll(id: string): Promise<Poll | null> {
+    const snap = await getDoc(this.pollRef(id));
+    return snap.exists() ? snap.data() : null;
+  }
+
+  names$(pollId: string): Observable<PollName[]> {
+    return collectionData$(query(this.namesCol(pollId), orderBy('order', 'asc')));
+  }
+
+  async getNames(pollId: string): Promise<PollName[]> {
+    const snap = await getDocs(query(this.namesCol(pollId), orderBy('order', 'asc')));
+    return snap.docs.map((d) => d.data());
+  }
+
+  // ---------- Poll writes ----------
+
+  /** Public, read-only snapshot of the baby for the poll document. */
+  snapshotFromBaby(baby: Baby, couple: Couple): Record<string, unknown> {
+    return {
+      coupleDisplayName: coupleDisplayName(couple),
+      babyLabel: babyLabel(baby),
+      babySex: baby.sex,
+      babyDob: Timestamp.fromDate(baby.dob),
+      rashiLabel: rashiLabel(baby.rashi),
+      nakshatraLabel: nakshatraLabel(baby.nakshatra),
+      syllables: baby.finalSyllables,
+    };
+  }
+
+  private settingsPayload(s: PollSettings): Record<string, unknown> {
+    const min = Math.max(1, Math.floor(s.minSelections));
+    return {
+      title: s.title.trim(),
+      message: s.message.trim(),
+      opensAt: ts(s.opensAt),
+      closesAt: ts(s.closesAt),
+      minSelections: min,
+      maxSelections: Math.max(min, Math.floor(s.maxSelections)),
+      allowSuggestions: s.allowSuggestions,
+      maxSuggestionsPerUser: Math.max(1, Math.floor(s.maxSuggestionsPerUser)),
+      resultsVisibility: s.resultsVisibility,
+      resultsMode: s.resultsMode,
+    };
+  }
+
+  private namePayload(n: PollNameInput, syllables: readonly string[], order: number): Record<string, unknown> {
+    const name = normalizeName(n.name);
+    return {
+      name,
+      nameLower: nameKey(name),
+      meaning: n.meaning?.trim() || null,
+      origin: n.origin?.trim() || null,
+      gender: n.gender,
+      startsWithSyllable: startsWithSyllable(name, syllables),
+      source: 'admin',
+      order,
+      isActive: true,
+      createdAt: serverTimestamp(),
+    };
+  }
+
+  async createPoll(
+    couple: Couple,
+    baby: Baby,
+    settings: PollSettings,
+    names: readonly PollNameInput[],
+    status: PollStatus,
+  ): Promise<string> {
+    const ref = doc(collection(this.db, 'polls'));
+    const batch = writeBatch(this.db);
+    batch.set(ref, {
+      coupleId: couple.id,
+      babyId: baby.id,
+      ...this.snapshotFromBaby(baby, couple),
+      ...this.settingsPayload(settings),
+      status,
+      revealStatus: 'none',
+      revealAt: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    names.slice(0, 400).forEach((n, i) => {
+      batch.set(doc(collection(this.db, 'polls', ref.id, 'names')), this.namePayload(n, baby.finalSyllables, i));
+    });
+    await batch.commit();
+    return ref.id;
+  }
+
+  updateSettings(pollId: string, settings: PollSettings): Promise<void> {
+    return updateDoc(doc(this.db, 'polls', pollId), { ...this.settingsPayload(settings), updatedAt: serverTimestamp() });
+  }
+
+  setStatus(pollId: string, status: PollStatus, clearClosesAt = false): Promise<void> {
+    return updateDoc(doc(this.db, 'polls', pollId), {
+      status,
+      ...(clearClosesAt ? { closesAt: null } : {}),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  /** Queues deletes for a poll and all of its subcollections. */
+  async queueDeletePoll(batch: ChunkedBatch, pollId: string): Promise<void> {
+    for (const sub of POLL_SUBCOLLECTIONS) {
+      await queueDeleteAll(batch, collection(this.db, 'polls', pollId, sub));
+    }
+    batch.delete(doc(this.db, 'polls', pollId));
+  }
+
+  async deletePoll(pollId: string): Promise<void> {
+    const batch = new ChunkedBatch(this.db);
+    await this.queueDeletePoll(batch, pollId);
+    await batch.commit();
+  }
+
+  // ---------- Names ----------
+
+  async addNames(pollId: string, names: readonly PollNameInput[], syllables: readonly string[]): Promise<void> {
+    const existing = await this.getNames(pollId);
+    let order = existing.reduce((m, n) => Math.max(m, n.order), -1) + 1;
+    const batch = new ChunkedBatch(this.db);
+    for (const n of names) {
+      batch.set(doc(collection(this.db, 'polls', pollId, 'names')), this.namePayload(n, syllables, order++));
+    }
+    await batch.commit();
+  }
+
+  updateName(pollId: string, nameId: string, n: PollNameInput, syllables: readonly string[]): Promise<void> {
+    const name = normalizeName(n.name);
+    return updateDoc(doc(this.db, 'polls', pollId, 'names', nameId), {
+      name,
+      nameLower: nameKey(name),
+      meaning: n.meaning?.trim() || null,
+      origin: n.origin?.trim() || null,
+      gender: n.gender,
+      startsWithSyllable: startsWithSyllable(name, syllables),
+    });
+  }
+
+  setNameActive(pollId: string, nameId: string, isActive: boolean): Promise<void> {
+    return updateDoc(doc(this.db, 'polls', pollId, 'names', nameId), { isActive });
+  }
+
+  deleteName(pollId: string, nameId: string): Promise<void> {
+    return deleteDoc(doc(this.db, 'polls', pollId, 'names', nameId));
+  }
+
+  async reorderNames(pollId: string, orderedIds: readonly string[]): Promise<void> {
+    const batch = new ChunkedBatch(this.db);
+    orderedIds.forEach((id, i) => batch.update(doc(this.db, 'polls', pollId, 'names', id), { order: i }));
+    await batch.commit();
+  }
+
+  /** Recomputes the syllable-match flag of every name (after the poll's syllables change). */
+  async refreshNameMatches(pollId: string, syllables: readonly string[], batch: ChunkedBatch): Promise<void> {
+    const names = await this.getNames(pollId);
+    for (const n of names) {
+      const match = startsWithSyllable(n.name, syllables);
+      if (match !== n.startsWithSyllable) {
+        batch.update(doc(this.db, 'polls', pollId, 'names', n.id), { startsWithSyllable: match });
+      }
+    }
+  }
+
+  get currentUid(): string {
+    return this.auth.user()?.uid ?? '';
+  }
+}

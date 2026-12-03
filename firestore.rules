@@ -1,0 +1,142 @@
+rules_version = '2';
+
+// Naamkaran — Firestore security rules.
+// Admins: a document must exist at admins/{uid} (created manually in the console).
+// Pollers: Google accounts with a verified email. One vote per uid per poll, create-only.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+    function isGoogleVoter() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+    function poll(pollId) { return get(/databases/$(db)/documents/polls/$(pollId)).data; }
+    function pollOpen(pollId) {
+      let p = poll(pollId);
+      return p.status == 'open'
+        && (!('opensAt' in p) || p.opensAt == null || request.time >= p.opensAt)
+        && (!('closesAt' in p) || p.closesAt == null || request.time < p.closesAt);
+    }
+    function validNameIds(ids, pollId) {
+      let p = poll(pollId);
+      return ids is list
+        && ids.size() >= p.minSelections
+        && ids.size() <= p.maxSelections
+        && ids.toSet().size() == ids.size();
+    }
+
+    // ---------- Admins (console only) ----------
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ---------- Couples & babies (admin only) ----------
+    match /couples/{coupleId} {
+      allow read, write: if isAdmin();
+      match /babies/{babyId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // ---------- Polls ----------
+    match /polls/{pollId} {
+      // The public page renders before sign-in. Drafts are readable (status only matters to
+      // the UI: "This poll isn't open yet"); the name list of a draft is NOT readable.
+      // resource == null lets a missing poll resolve as "not found" instead of permission-denied.
+      allow get: if isAdmin()
+        || resource == null
+        || resource.data.status in ['draft', 'open', 'closed'];
+      allow list, create, update, delete: if isAdmin();
+
+      match /names/{nameId} {
+        allow read: if isAdmin() || poll(pollId).status in ['open', 'closed'];
+        allow write: if isAdmin();
+      }
+
+      // Identity-bearing votes: admin-only reads (plus your own).
+      match /votes/{uid} {
+        allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow list: if isAdmin();
+        allow create: if isGoogleVoter()
+          && request.auth.uid == uid
+          && pollOpen(pollId)
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'userAgent'])
+          && request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.email == request.auth.token.email.lower()
+          && request.resource.data.displayName is string
+          && request.resource.data.photoURL is string
+          && validNameIds(request.resource.data.nameIds, pollId)
+          && request.resource.data.createdAt == request.time
+          && existsAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid))
+          && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
+        allow update: if false;   // votes are final
+        allow delete: if isAdmin(); // admin removes spam/test votes (ballot deleted in the same batch)
+      }
+
+      // Anonymous ballots used for voter-facing live results.
+      function hasVoted() {
+        return signedIn() && exists(/databases/$(db)/documents/polls/$(pollId)/votes/$(request.auth.uid));
+      }
+      function resultsVisible() {
+        let p = poll(pollId);
+        return (p.resultsVisibility == 'after-vote' && hasVoted())
+          || (p.resultsVisibility in ['after-vote', 'after-close'] && p.status == 'closed');
+      }
+      match /ballots/{uid} {
+        allow read: if isAdmin() || resultsVisible() || (signedIn() && request.auth.uid == uid);
+        allow create: if isGoogleVoter()
+          && request.auth.uid == uid
+          && pollOpen(pollId)
+          && request.resource.data.keys().hasOnly(['nameIds', 'createdAt'])
+          && validNameIds(request.resource.data.nameIds, pollId)
+          && request.resource.data.createdAt == request.time
+          && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid));
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+
+      // Final name reveal: unreadable (even through the API) until revealAt.
+      match /reveal/{docId} {
+        allow read: if isAdmin() || (resource != null && request.time >= resource.data.revealAt);
+        allow write: if isAdmin();
+      }
+
+      match /suggestions/{sid} {
+        allow get: if isAdmin() || (signedIn() && resource.data.suggestedByUid == request.auth.uid);
+        allow list: if isAdmin() || (signedIn() && resource.data.suggestedByUid == request.auth.uid);
+        allow create: if isGoogleVoter()
+          && pollOpen(pollId)
+          && poll(pollId).allowSuggestions == true
+          && request.resource.data.keys().hasOnly(['name', 'nameLower', 'meaning', 'note', 'suggestedByUid', 'suggestedByEmail', 'suggestedByName', 'status', 'createdAt'])
+          && request.resource.data.suggestedByUid == request.auth.uid
+          && request.resource.data.suggestedByEmail == request.auth.token.email.lower()
+          && request.resource.data.status == 'pending'
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+          && request.resource.data.nameLower == request.resource.data.name.lower()
+          && (!('meaning' in request.resource.data) || (request.resource.data.meaning is string && request.resource.data.meaning.size() <= 200))
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ---------- Collection-group reads (admin dashboard & moderation) ----------
+    match /{path=**}/suggestions/{sid} {
+      allow read: if isAdmin();
+    }
+    match /{path=**}/votes/{uid} {
+      allow read: if isAdmin();
+    }
+    match /{path=**}/names/{nameId} {
+      allow read: if isAdmin();
+    }
+  }
+}

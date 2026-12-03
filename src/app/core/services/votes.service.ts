@@ -1,0 +1,75 @@
+import { inject, Injectable } from '@angular/core';
+import { User } from 'firebase/auth';
+import {
+  collection,
+  collectionGroup,
+  doc,
+  getDocFromServer,
+  query,
+  serverTimestamp,
+  writeBatch,
+} from 'firebase/firestore';
+import { Observable } from 'rxjs';
+import { FIRESTORE } from '../firebase/firebase';
+import { Ballot, Vote } from '../models/poll.model';
+import { ballotConverter, voteConverter } from '../utils/firestore-converters';
+import { collectionData$, docData$ } from '../utils/firestore-rx';
+
+@Injectable({ providedIn: 'root' })
+export class VotesService {
+  private readonly db = inject(FIRESTORE);
+
+  /** Admin: every vote of a poll, with voter identity. */
+  votes$(pollId: string): Observable<Vote[]> {
+    return collectionData$(collection(this.db, 'polls', pollId, 'votes').withConverter(voteConverter));
+  }
+
+  /** Admin: votes across all polls (dashboard KPIs). */
+  allVotes$(): Observable<Vote[]> {
+    return collectionData$(query(collectionGroup(this.db, 'votes').withConverter(voteConverter)));
+  }
+
+  /** The signed-in voter's own vote (null when they haven't voted). */
+  myVote$(pollId: string, uid: string): Observable<Vote | null> {
+    return docData$(doc(this.db, 'polls', pollId, 'votes', uid).withConverter(voteConverter));
+  }
+
+  /** Server check used before showing the ballot and after a rejected submit. */
+  async hasVotedOnServer(pollId: string, uid: string): Promise<boolean> {
+    const snap = await getDocFromServer(doc(this.db, 'polls', pollId, 'votes', uid));
+    return snap.exists();
+  }
+
+  /** Anonymous ballots for voter-facing live results. */
+  ballots$(pollId: string): Observable<Ballot[]> {
+    return collectionData$(collection(this.db, 'polls', pollId, 'ballots').withConverter(ballotConverter));
+  }
+
+  /** Writes votes/{uid} and ballots/{uid} atomically. Rules reject either one alone. */
+  async submitVote(pollId: string, user: User, nameIds: readonly string[]): Promise<void> {
+    const ids = [...new Set(nameIds)];
+    const batch = writeBatch(this.db);
+    batch.set(doc(this.db, 'polls', pollId, 'votes', user.uid), {
+      uid: user.uid,
+      email: (user.email ?? '').toLowerCase(),
+      displayName: user.displayName ?? '',
+      photoURL: user.photoURL ?? '',
+      nameIds: ids,
+      createdAt: serverTimestamp(),
+      userAgent: navigator.userAgent.slice(0, 300),
+    });
+    batch.set(doc(this.db, 'polls', pollId, 'ballots', user.uid), {
+      nameIds: ids,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
+  /** Admin: removes a spam/test vote and its anonymous ballot. */
+  async removeVote(pollId: string, uid: string): Promise<void> {
+    const batch = writeBatch(this.db);
+    batch.delete(doc(this.db, 'polls', pollId, 'votes', uid));
+    batch.delete(doc(this.db, 'polls', pollId, 'ballots', uid));
+    await batch.commit();
+  }
+}

@@ -1,0 +1,69 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { SEX_ICONS, SEX_LABELS } from '../../../core/models/baby.model';
+import { Poll } from '../../../core/models/poll.model';
+import { formatDate } from '../../../core/utils/date-utils';
+import { Countdown } from '../../../shared/components/countdown/countdown';
+import { SyllableChips } from '../../../shared/components/syllable-chips/syllable-chips';
+
+/** Public hero: couple, welcome note, baby info card and starting syllables. */
+@Component({
+  selector: 'app-poll-hero',
+  imports: [MatIconModule, SyllableChips, Countdown],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="poll-hero hero-bg">
+      <div class="poll-hero-inner" animate.enter="enter-up">
+        <div class="eyebrow">{{ poll().title }}</div>
+        <h1>
+          {{ poll().coupleDisplayName }}
+          <span class="muted-h">{{ compact() ? '' : 'are expecting your help!' }}</span>
+        </h1>
+        @if (poll().message && !compact()) {
+          <blockquote class="welcome">“{{ poll().message }}”</blockquote>
+        }
+
+        <div class="baby-card">
+          <span class="baby-icon" [class]="'baby-icon sex-' + poll().babySex">
+            <mat-icon class="icon-filled">{{ sexIcon() }}</mat-icon>
+          </span>
+          <div class="baby-meta">
+            <strong>{{ sexLabel() }}</strong>
+            @if (poll().babyDob) {
+              <span>Born {{ dob() }}</span>
+            }
+            @if (poll().rashiLabel) {
+              <span class="muted">{{ poll().rashiLabel }} · {{ poll().nakshatraLabel }}</span>
+            }
+          </div>
+        </div>
+
+        @if (poll().syllables.length && !compact()) {
+          <div class="syllables">
+            <p class="syl-lead">Names starting with</p>
+            <app-syllable-chips [syllables]="poll().syllables" />
+          </div>
+        }
+
+        @if (showCloseCountdown() && poll().closesAt; as closes) {
+          <div class="closes">
+            <span class="muted small">Voting closes in</span>
+            <app-countdown [target]="closes" />
+          </div>
+        }
+      </div>
+    </section>
+  `,
+})
+export class PollHero {
+  readonly poll = input.required<Poll>();
+  readonly compact = input(false);
+  readonly showCloseCountdown = input(false);
+
+  protected readonly sexIcon = computed(() => SEX_ICONS[this.poll().babySex]);
+  protected readonly sexLabel = computed(() => {
+    const s = this.poll().babySex;
+    return s === 'unspecified' ? 'Our little one' : `Baby ${SEX_LABELS[s].toLowerCase()}`;
+  });
+  protected readonly dob = computed(() => formatDate(this.poll().babyDob, { day: 'numeric', month: 'long', year: 'numeric' }));
+}

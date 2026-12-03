@@ -1,0 +1,180 @@
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, distinctUntilChanged, Observable, of, switchMap } from 'rxjs';
+import { Ballot, isPollAcceptingVotes, isRevealLive, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
+import { AuthService } from '../../core/services/auth.service';
+import { NetworkService } from '../../core/services/network.service';
+import { PollsService } from '../../core/services/polls.service';
+import { SuggestionsService } from '../../core/services/suggestions.service';
+import { VotesService } from '../../core/services/votes.service';
+
+/** undefined = loading, null = missing/not allowed. */
+type Loadable<T> = T | null | undefined;
+
+function safe<T>(obs: Observable<T>, fallback: T): Observable<T> {
+  return obs.pipe(
+    catchError((err: unknown) => {
+      console.warn(err);
+      return of(fallback);
+    }),
+  );
+}
+
+/**
+ * Shared state for the poller pages of one poll (provided on the /p/:pollId route).
+ * Pages call `use(pollId)`; everything else is derived from live Firestore listeners.
+ */
+@Injectable()
+export class PollerContext {
+  private readonly polls = inject(PollsService);
+  private readonly votesSvc = inject(VotesService);
+  private readonly suggestionsSvc = inject(SuggestionsService);
+  readonly auth = inject(AuthService);
+  readonly network = inject(NetworkService);
+
+  readonly pollId = signal<string | null>(null);
+  /** Ticks every 15s so time-based states (opens/closes/reveal) update on their own. */
+  readonly now = signal(Date.now());
+
+  readonly poll = toSignal<Loadable<Poll>>(
+    toObservable(this.pollId).pipe(
+      switchMap((id) => (id ? safe<Poll | null>(this.polls.poll$(id), null) : of(undefined))),
+    ),
+    { initialValue: undefined },
+  );
+
+  /** Only readable when the poll is open/closed. Inactive names are hidden from pollers. */
+  readonly allNames = toSignal<Loadable<PollName[]>>(
+    toObservable(computed(() => {
+      const p = this.poll();
+      return p && p.status !== 'draft' ? p.id : null;
+    })).pipe(
+      distinctUntilChanged(),
+      switchMap((id) => (id ? safe<PollName[] | null>(this.polls.names$(id), null) : of(undefined))),
+    ),
+    { initialValue: undefined },
+  );
+  readonly names = computed(() => this.allNames()?.filter((n) => n.isActive) ?? []);
+
+  readonly user = this.auth.user;
+  readonly voter = computed(() => {
+    const u = this.user();
+    return u && this.auth.isGoogleUser() ? u : null;
+  });
+
+  private readonly voterKey = computed(() => {
+    const id = this.pollId();
+    const u = this.voter();
+    return id && u ? `${id}|${u.uid}` : null;
+  });
+
+  readonly myVote = toSignal<Loadable<Vote>>(
+    toObservable(this.voterKey).pipe(
+      distinctUntilChanged(),
+      switchMap((key) => {
+        if (!key) return of(null);
+        const [pollId, uid] = key.split('|');
+        return safe<Vote | null>(this.votesSvc.myVote$(pollId, uid), null);
+      }),
+    ),
+    { initialValue: undefined },
+  );
+
+  readonly hasVoted = computed(() => !!this.myVote());
+
+  readonly mySuggestions = toSignal(
+    toObservable(this.voterKey).pipe(
+      distinctUntilChanged(),
+      switchMap((key) => {
+        if (!key) return of([]);
+        const [pollId, uid] = key.split('|');
+        return safe<Suggestion[]>(this.suggestionsSvc.mine$(pollId, uid), []);
+      }),
+    ),
+    { initialValue: [] as Suggestion[] },
+  );
+
+  readonly acceptingVotes = computed(() => {
+    const p = this.poll();
+    return !!p && isPollAcceptingVotes(p, this.now());
+  });
+
+  readonly notYetOpen = computed(() => {
+    const p = this.poll();
+    return !!p && p.status === 'open' && !!p.opensAt && p.opensAt.getTime() > this.now();
+  });
+
+  /** Closed for display purposes (status closed, or past closesAt). */
+  readonly isClosed = computed(() => {
+    const p = this.poll();
+    return !!p && (p.status === 'closed' || (p.status === 'open' && !!p.closesAt && p.closesAt.getTime() <= this.now()));
+  });
+
+  readonly revealLive = computed(() => {
+    const p = this.poll();
+    return !!p && isRevealLive(p, this.now());
+  });
+
+  readonly revealScheduled = computed(() => {
+    const p = this.poll();
+    return !!p && p.revealStatus === 'scheduled' && !!p.revealAt && p.revealAt.getTime() > this.now();
+  });
+
+  /** Mirrors the Firestore rule `resultsVisible()`. */
+  readonly resultsVisible = computed(() => {
+    const p = this.poll();
+    if (!p) return false;
+    if (p.resultsVisibility === 'admin-only') return false;
+    if (p.status === 'closed') return true;
+    return p.resultsVisibility === 'after-vote' && this.hasVoted();
+  });
+
+  readonly canSuggest = computed(() => {
+    const p = this.poll();
+    return !!p && p.allowSuggestions && this.acceptingVotes();
+  });
+
+  readonly ballots = toSignal<Loadable<Ballot[]>>(
+    toObservable(
+      computed(() => {
+        const id = this.pollId();
+        // Re-subscribe when visibility or identity changes (rules are evaluated per listener).
+        return id && this.resultsVisible() ? `${id}|${this.user()?.uid ?? ''}` : null;
+      }),
+    ).pipe(
+      distinctUntilChanged(),
+      switchMap((key) => (key ? safe<Ballot[] | null>(this.votesSvc.ballots$(key.split('|')[0]), null) : of(undefined))),
+    ),
+    { initialValue: undefined },
+  );
+
+  readonly myPicks = computed(() => this.myVote()?.nameIds ?? []);
+  readonly myPickNames = computed(() => {
+    const byId = new Map((this.allNames() ?? []).map((n) => [n.id, n.name]));
+    return this.myPicks()
+      .map((id) => byId.get(id))
+      .filter((n): n is string => !!n);
+  });
+
+  readonly pollUrl = computed(() => `${location.origin}/p/${this.pollId() ?? ''}`);
+  readonly revealUrl = computed(() => `${this.pollUrl()}/reveal`);
+
+  constructor() {
+    const t = setInterval(() => this.now.set(Date.now()), 15_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(t));
+  }
+
+  use(pollId: string): void {
+    if (this.pollId() !== pollId) this.pollId.set(pollId);
+  }
+
+  /** "Ananya & Rohan" possessive-friendly display name. */
+  readonly coupleName = computed(() => this.poll()?.coupleDisplayName ?? '');
+
+  readonly shareMessage = computed(() => {
+    const p = this.poll();
+    return p
+      ? `🍼 ${p.coupleDisplayName} need your help choosing a name for their little one! Vote for your favourites here:`
+      : 'Help choose a baby name:';
+  });
+}
