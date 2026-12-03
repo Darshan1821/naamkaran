@@ -1,18 +1,20 @@
 import { AppEnvironment } from './environment.model';
 
 /**
- * Production Firebase config. Replace the placeholder values with your project's web app config
- * (Firebase Console → Project settings → Your apps → SDK setup and configuration).
+ * Production Firebase config (Firebase Console → Project settings → Your apps).
  *
- * Tip: set `authDomain` to your Hosting domain (e.g. `your-project.web.app` or your custom domain)
- * so redirect sign-in works in browsers that partition third-party storage.
+ * `authDomain` uses the default firebaseapp.com domain, whose OAuth redirect URI
+ * (https://<authDomain>/__/auth/handler) Google pre-authorises. To use your Hosting domain
+ * instead, first add https://naam-karan-c4dc8.web.app/__/auth/handler to the OAuth client's
+ * "Authorized redirect URIs" in Google Cloud Console (see README), or Google sign-in fails
+ * with `redirect_uri_mismatch`.
  */
 export const environment: AppEnvironment = {
   production: true,
   useEmulators: false,
   firebase: {
     apiKey: 'AIzaSyDRs2Mm9NpslpPKmiBwtQOxyPkqK6JsleQ',
-    authDomain: 'naam-karan-c4dc8.web.app',
+    authDomain: 'naam-karan-c4dc8.firebaseapp.com',
     projectId: 'naam-karan-c4dc8',
     storageBucket: 'naam-karan-c4dc8.firebasestorage.app',
     messagingSenderId: '921071316493',

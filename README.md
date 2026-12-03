@@ -78,7 +78,8 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **`opensAt`** is enforced in the rules as well as `closesAt`. A poll whose `closesAt` has passed is shown as closed. Reopening it from Settings clears `closesAt`.
 - **Suggestion limits** (`maxSuggestionsPerUser`) and duplicate checks are enforced on the client, as the PRD allows. The rules enforce the field shapes and lengths.
 - **Approved suggestions** are added with gender `unisex`. The admin can edit this in the Names tab.
-- **Popup → redirect fallback**: Google sign-in uses a popup and falls back to a redirect when popups are blocked or unsupported (e.g. in-app browsers). For redirect sign-in to work in browsers that partition storage, production `authDomain` is set to the Hosting domain (`naam-karan-c4dc8.web.app`).
+- **Popup → redirect fallback**: Google sign-in uses a popup and falls back to a redirect when popups are blocked or unsupported (e.g. in-app browsers). `authDomain` is the default `naam-karan-c4dc8.firebaseapp.com`, because Google pre-authorises its redirect URI.
+  - *Optional upgrade:* redirect sign-in is more reliable in Safari/Chrome storage partitioning when `authDomain` is your Hosting domain. To switch: deploy Hosting, then Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client "Web client (auto created by Google Service)" → **Authorized redirect URIs** → add `https://naam-karan-c4dc8.web.app/__/auth/handler`, then set `authDomain: 'naam-karan-c4dc8.web.app'` in `environment.ts`. Skipping the redirect-URI step causes `Error 400: redirect_uri_mismatch`.
 - **Offline**: Firestore uses a persistent multi-tab cache. Pollers see an offline banner and can't submit until they're back online.
 - **Analytics** from the console snippet is not included (not required by the PRD, and it adds bundle weight).
 - **TypeScript** is 6.0 (the newest version Angular 22 supports). TypeScript 7 is out, but Angular doesn't support it yet.
