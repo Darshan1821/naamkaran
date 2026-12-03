@@ -1,0 +1,102 @@
+<mat-tab-group animationDuration="200ms" class="add-tabs">
+  <mat-tab label="Add one">
+    <form class="single" [formGroup]="single" (ngSubmit)="addSingle()">
+      <div class="form-grid">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" maxlength="40" autocomplete="off" />
+          @if (single.controls.name.value.trim().length > 1) {
+            <mat-hint>
+              {{ matches(single.controls.name.value) ? '✓ Matches syllables' : "Doesn't match the syllables" }}
+            </mat-hint>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Meaning</mat-label>
+          <input matInput formControlName="meaning" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Origin</mat-label>
+          <input matInput formControlName="origin" placeholder="Sanskrit, Tamil…" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Gender</mat-label>
+          <mat-select formControlName="gender">
+            @for (g of genders; track g) {
+              <mat-option [value]="g">{{ genderLabels[g] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <button mat-stroked-button type="submit"><mat-icon>add</mat-icon> Add name</button>
+    </form>
+  </mat-tab>
+
+  <mat-tab label="Bulk paste">
+    <div class="bulk">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+        <mat-label>One name per line — “Name - meaning” works too</mat-label>
+        <textarea
+          matInput
+          rows="6"
+          [value]="bulkText()"
+          (input)="bulkText.set($any($event.target).value)"
+          placeholder="Aarav - peaceful&#10;Advik - unique&#10;Atharv"
+        ></textarea>
+      </mat-form-field>
+      <div class="row">
+        <mat-button-toggle-group [value]="bulkGender() ?? defaultGender()" (change)="bulkGender.set($event.value)" aria-label="Gender for pasted names">
+          @for (g of genders; track g) {
+            <mat-button-toggle [value]="g">{{ genderLabels[g] }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+        <span class="spacer"></span>
+        <button mat-stroked-button type="button" (click)="addBulk()" [disabled]="!bulkPreview().length">
+          <mat-icon>playlist_add</mat-icon> Add {{ bulkPreview().length }} {{ bulkPreview().length === 1 ? 'name' : 'names' }}
+        </button>
+      </div>
+    </div>
+  </mat-tab>
+</mat-tab-group>
+
+<div class="list-head row">
+  <h3>{{ names().length }} {{ names().length === 1 ? 'name' : 'names' }}</h3>
+  @if (names().length > 1) {
+    <span class="muted small">Drag to reorder</span>
+  }
+</div>
+
+@if (!names().length) {
+  <p class="muted empty">No names yet. Add a few above — you can always add more later.</p>
+} @else {
+  <ul class="list" cdkDropList (cdkDropListDropped)="drop($event)" aria-label="Names (drag to reorder)">
+    @for (n of names(); track $index; let i = $index) {
+      <li class="item" cdkDrag>
+        <mat-icon class="handle" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+        <div class="item-main">
+          <span class="name-display nm">{{ n.name }}</span>
+          @if (n.meaning) { <span class="muted small">{{ n.meaning }}</span> }
+          <span class="tags">
+            @if (matches(n.name)) {
+              <span class="tag tag-match">✓ Matches syllables</span>
+            } @else {
+              <span class="tag tag-nomatch">Doesn't match</span>
+            }
+            @if (isDuplicate(n.name)) {
+              <span class="tag tag-warn"><mat-icon>warning</mat-icon>Duplicate</span>
+            }
+            @if (n.origin) { <span class="tag">{{ n.origin }}</span> }
+          </span>
+        </div>
+        <mat-select class="gender-select" [value]="n.gender" (valueChange)="setGender(i, $event)" aria-label="Gender">
+          @for (g of genders; track g) {
+            <mat-option [value]="g">{{ genderLabels[g] }}</mat-option>
+          }
+        </mat-select>
+        <button mat-icon-button type="button" (click)="remove(i)" matTooltip="Remove" [attr.aria-label]="'Remove ' + n.name">
+          <mat-icon>close</mat-icon>
+        </button>
+      </li>
+    }
+  </ul>
+}

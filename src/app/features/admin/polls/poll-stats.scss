@@ -1,0 +1,67 @@
+.stats-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bar-card,
+.table-card {
+  grid-column: 1 / -1;
+}
+
+h3 {
+  margin-bottom: 12px;
+}
+
+.chart {
+  position: relative;
+  width: 100%;
+}
+
+.chart-md {
+  height: 260px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.nm {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 420px;
+  overflow-y: auto;
+
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+}
+
+.feed-text {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.feed-picks {
+  display: block;
+}

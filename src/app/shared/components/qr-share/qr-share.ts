@@ -16,7 +16,7 @@ import { slugify } from '../../../core/utils/csv-export';
   template: `
     <div class="share">
       <div class="left">
-        <mat-form-field class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>{{ label() }}</mat-label>
           <input matInput readonly [value]="url()" (focus)="$any($event.target).select()" />
           <button mat-icon-button matSuffix (click)="copy()" matTooltip="Copy link" aria-label="Copy link">

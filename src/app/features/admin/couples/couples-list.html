@@ -1,0 +1,112 @@
+<div class="page">
+  <app-page-header title="Couples" subtitle="Families you're helping to name their little ones">
+    <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> Add couple</button>
+  </app-page-header>
+
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-label>Search by names or city</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [value]="search()" (input)="onSearch($any($event.target).value)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sort">
+      <mat-label>Sort</mat-label>
+      <mat-select [value]="sort()" (valueChange)="sort.set($event)">
+        <mat-option value="newest">Newest first</mat-option>
+        <mat-option value="oldest">Oldest first</mat-option>
+        <mat-option value="name">Name (A–Z)</mat-option>
+        <mat-option value="babies">Most babies</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-button-toggle-group [value]="view()" (change)="setView($event.value)" aria-label="View">
+      <mat-button-toggle value="cards" aria-label="Card view"><mat-icon>grid_view</mat-icon></mat-button-toggle>
+      <mat-button-toggle value="table" aria-label="Table view"><mat-icon>table_rows</mat-icon></mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  @if (store.couples() === undefined) {
+    <app-skeleton [variant]="view() === 'cards' ? 'cards' : 'rows'" [count]="6" />
+  } @else if (!store.couples()?.length) {
+    <app-empty-state icon="family_restroom" title="No couples yet" message="Add the first family to start creating naming polls.">
+      <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> Add couple</button>
+    </app-empty-state>
+  } @else if (!filtered().length) {
+    <app-empty-state icon="search_off" title="No couples match your search">
+      <button mat-button (click)="onSearch('')">Clear search</button>
+    </app-empty-state>
+  } @else {
+    @if (view() === 'cards') {
+      <div class="grid-cards">
+        @for (c of page(); track c.id; let i = $index) {
+          <article class="couple-card nk-card" animate.enter="enter-up" [style.--i]="i">
+            <div class="cc-top" [style.background]="accentOf(c).bg"></div>
+            <span class="avatar cc-avatar" [style.background]="accentOf(c).bg" [style.color]="accentOf(c).fg">
+              {{ c.partner1Name | initials: c.partner2Name }}
+            </span>
+            <h3><a [routerLink]="['/admin/couples', c.id]">{{ c.partner1Name }} &amp; {{ c.partner2Name }}</a></h3>
+            <p class="muted small meta">
+              @if (c.familyName) { {{ c.familyName }} family · }
+              @if (c.city) { <mat-icon>location_on</mat-icon>{{ c.city }} }
+            </p>
+            <div class="row cc-foot">
+              <span class="tag"><mat-icon>child_care</mat-icon>{{ c.babyCount }} {{ c.babyCount === 1 ? 'baby' : 'babies' }}</span>
+              <span class="spacer"></span>
+              <a mat-icon-button [routerLink]="['/admin/couples', c.id]" matTooltip="View" aria-label="View couple"><mat-icon>visibility</mat-icon></a>
+              <button mat-icon-button (click)="edit(c)" matTooltip="Edit" aria-label="Edit couple"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button (click)="remove(c)" matTooltip="Delete" aria-label="Delete couple"><mat-icon>delete</mat-icon></button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table mat-table [dataSource]="page()">
+          <ng-container matColumnDef="avatar">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let c">
+              <span class="avatar" [style.background]="accentOf(c).bg" [style.color]="accentOf(c).fg">{{ c.partner1Name | initials: c.partner2Name }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="names">
+            <th mat-header-cell *matHeaderCellDef>Couple</th>
+            <td mat-cell *matCellDef="let c"><a [routerLink]="['/admin/couples', c.id]">{{ c.partner1Name }} &amp; {{ c.partner2Name }}</a></td>
+          </ng-container>
+          <ng-container matColumnDef="city">
+            <th mat-header-cell *matHeaderCellDef>City</th>
+            <td mat-cell *matCellDef="let c">{{ c.city }}</td>
+          </ng-container>
+          <ng-container matColumnDef="babies">
+            <th mat-header-cell *matHeaderCellDef>Babies</th>
+            <td mat-cell *matCellDef="let c">{{ c.babyCount }}</td>
+          </ng-container>
+          <ng-container matColumnDef="created">
+            <th mat-header-cell *matHeaderCellDef>Added</th>
+            <td mat-cell *matCellDef="let c">{{ formatDate(c.createdAt) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let c" class="actions">
+              <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Actions"><mat-icon>more_vert</mat-icon></button>
+              <mat-menu #menu="matMenu">
+                <a mat-menu-item [routerLink]="['/admin/couples', c.id]"><mat-icon>visibility</mat-icon>View</a>
+                <button mat-menu-item (click)="edit(c)"><mat-icon>edit</mat-icon>Edit</button>
+                <button mat-menu-item (click)="remove(c)"><mat-icon>delete</mat-icon>Delete</button>
+              </mat-menu>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    }
+
+    <mat-paginator
+      [length]="filtered().length"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[12, 24, 48]"
+      (page)="onPage($event)"
+      aria-label="Couples pages"
+    />
+  }
+</div>

@@ -1,0 +1,78 @@
+<div class="page">
+  @if (couple() === undefined) {
+    <app-skeleton variant="block" [count]="1" [height]="160" />
+    <app-skeleton variant="cards" [count]="2" />
+  } @else if (couple() === null) {
+    <app-empty-state icon="search_off" title="Couple not found" message="It may have been deleted.">
+      <a mat-flat-button routerLink="/admin/couples">Back to couples</a>
+    </app-empty-state>
+  } @else if (couple(); as c) {
+    <header class="head nk-card" animate.enter="enter-fade">
+      <div class="head-band" [style.background]="colors[c.coverColor].bg"></div>
+      <span class="avatar big-avatar" [style.background]="colors[c.coverColor].bg" [style.color]="colors[c.coverColor].fg">
+        {{ c.partner1Name | initials: c.partner2Name }}
+      </span>
+      <div class="head-text">
+        <div class="eyebrow">{{ c.familyName ? c.familyName + ' family' : 'Couple' }}</div>
+        <h1>{{ c.partner1Name }} &amp; {{ c.partner2Name }}</h1>
+        <div class="facts muted small">
+          @if (c.city) { <span><mat-icon>location_on</mat-icon>{{ c.city }}</span> }
+          @if (c.email) { <span><mat-icon>mail</mat-icon>{{ c.email }}</span> }
+          @if (c.phone) { <span><mat-icon>call</mat-icon>{{ c.phone }}</span> }
+        </div>
+        @if (c.notes) {
+          <p class="notes">{{ c.notes }}</p>
+        }
+      </div>
+      <div class="head-actions">
+        <button mat-stroked-button (click)="editCouple(c)"><mat-icon>edit</mat-icon> Edit</button>
+        <button mat-icon-button [matMenuTriggerFor]="more" aria-label="More actions"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #more="matMenu">
+          <button mat-menu-item (click)="deleteCouple(c)"><mat-icon>delete</mat-icon>Delete couple</button>
+        </mat-menu>
+      </div>
+    </header>
+
+    <div class="row section-head">
+      <h2>Babies</h2>
+      <span class="spacer"></span>
+      <button mat-flat-button (click)="addBaby(c)"><mat-icon>add</mat-icon> Add baby</button>
+    </div>
+
+    @if (babies() === undefined) {
+      <app-skeleton variant="cards" [count]="2" />
+    } @else if (!babies()?.length) {
+      <app-empty-state icon="child_care" title="No babies yet" message="Add a baby with their birth details to get suggested starting letters and create a poll.">
+        <button mat-flat-button (click)="addBaby(c)"><mat-icon>add</mat-icon> Add baby</button>
+      </app-empty-state>
+    } @else {
+      <div class="grid-cards">
+        @for (b of babies(); track b.id; let i = $index) {
+          <article class="baby nk-card" animate.enter="enter-up" [style.--i]="i">
+            <div class="row baby-top">
+              <span [class]="'baby-icon sex-' + b.sex"><mat-icon class="icon-filled">{{ sexIcons[b.sex] }}</mat-icon></span>
+              <div class="spacer">
+                <h3><a [routerLink]="['babies', b.id]">{{ babyLabel(b) }}</a></h3>
+                <span class="tag" [class.tag-match]="b.status === 'named'">{{ b.status === 'named' ? 'Named' : 'Naming' }}</span>
+                @if (b.finalName) { <span class="tag tag-suggested">{{ b.finalName }}</span> }
+              </div>
+            </div>
+            <dl class="facts-list">
+              <div><dt>Born</dt><dd>{{ formatDate(b.dob) }} · {{ formatTob(b.tob) }}</dd></div>
+              <div><dt>Rashi</dt><dd>{{ rashiLabel(b.rashi) }}</dd></div>
+              <div><dt>Nakshatra</dt><dd>{{ nakshatraLabel(b.nakshatra) }}{{ b.pada ? ' · Pada ' + b.pada : '' }}</dd></div>
+            </dl>
+            <app-syllable-chips [syllables]="b.finalSyllables" [compact]="true" />
+            <div class="row baby-foot">
+              <span class="tag"><mat-icon>how_to_vote</mat-icon>{{ pollCounts().get(b.id) ?? 0 }} polls</span>
+              <span class="spacer"></span>
+              <a mat-button [routerLink]="['babies', b.id]">Open</a>
+              <button mat-icon-button (click)="editBaby(c, b)" aria-label="Edit baby"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button (click)="deleteBaby(c, b)" aria-label="Delete baby"><mat-icon>delete</mat-icon></button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,66 @@
+<div class="page">
+  @if (couple() === undefined || baby() === undefined) {
+    <app-skeleton variant="block" [count]="2" [height]="180" />
+  } @else if (!couple() || !baby()) {
+    <app-empty-state icon="search_off" title="Baby not found" message="It may have been deleted.">
+      <a mat-flat-button [routerLink]="['/admin/couples', coupleId()]">Back to couple</a>
+    </app-empty-state>
+  } @else if (couple(); as c) {
+    @if (baby(); as b) {
+      <header class="summary nk-card hero-bg" animate.enter="enter-fade">
+        <div class="row top">
+          <span [class]="'baby-icon sex-' + b.sex"><mat-icon class="icon-filled">{{ sexIcons[b.sex] }}</mat-icon></span>
+          <div class="spacer">
+            <div class="eyebrow">{{ c.partner1Name }} &amp; {{ c.partner2Name }}</div>
+            <h1>{{ label(b) }}</h1>
+          </div>
+          <button mat-stroked-button (click)="edit(c, b)"><mat-icon>edit</mat-icon> Edit</button>
+          <button mat-icon-button (click)="remove(c, b)" matTooltip="Delete baby" aria-label="Delete baby"><mat-icon>delete</mat-icon></button>
+        </div>
+        <dl class="facts">
+          <div><dt>Sex</dt><dd>{{ sexLabels[b.sex] }}</dd></div>
+          <div><dt>Born</dt><dd>{{ formatDate(b.dob) }} at {{ formatTob(b.tob) }}</dd></div>
+          @if (b.placeOfBirth) { <div><dt>Place</dt><dd>{{ b.placeOfBirth }}</dd></div> }
+          <div><dt>Rashi</dt><dd>{{ rashiLabel(b.rashi) }}</dd></div>
+          <div><dt>Nakshatra</dt><dd>{{ nakshatraLabel(b.nakshatra) }}{{ b.pada ? ' · Pada ' + b.pada : '' }}</dd></div>
+          <div><dt>Status</dt><dd>{{ b.status === 'named' ? 'Named' + (b.finalName ? ' — ' + b.finalName : '') : 'Naming' }}</dd></div>
+        </dl>
+        <app-syllable-chips [syllables]="b.finalSyllables" label="Names starting with" />
+      </header>
+
+      <div class="row section-head">
+        <h2>Polls</h2>
+        <span class="spacer"></span>
+        @if (revealTarget(); as rp) {
+          <a mat-stroked-button [routerLink]="['/admin/polls', rp.id]" [queryParams]="{ tab: 'reveal' }">
+            <mat-icon>celebration</mat-icon> Reveal name
+          </a>
+        }
+        <button mat-flat-button (click)="createPoll(c, b)"><mat-icon>add</mat-icon> Create poll</button>
+      </div>
+
+      @if (polls() === undefined) {
+        <app-skeleton variant="rows" [count]="2" />
+      } @else if (!polls()?.length) {
+        <app-empty-state icon="how_to_vote" title="No polls yet" message="Create a poll with your shortlist and share the link with family.">
+          <button mat-flat-button (click)="createPoll(c, b)"><mat-icon>add</mat-icon> Create poll</button>
+        </app-empty-state>
+      } @else {
+        <ul class="poll-list">
+          @for (p of polls(); track p.id; let i = $index) {
+            <li class="nk-card poll-item" animate.enter="enter-up" [style.--i]="i">
+              <div class="spacer">
+                <a class="poll-title" [routerLink]="['/admin/polls', p.id]">{{ p.title }}</a>
+                <div class="muted small">Created {{ formatDate(p.createdAt) }}
+                  @if (p.revealStatus !== 'none') { · <mat-icon class="inline-icon">celebration</mat-icon> {{ p.revealStatus }} }
+                </div>
+              </div>
+              <span class="status-chip" [class]="'status-chip ' + effectiveStatus(p)">{{ effectiveStatus(p) }}</span>
+              <a mat-icon-button [routerLink]="['/admin/polls', p.id]" aria-label="Open poll"><mat-icon>chevron_right</mat-icon></a>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</div>

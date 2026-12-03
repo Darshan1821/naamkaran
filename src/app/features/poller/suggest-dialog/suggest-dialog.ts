@@ -42,7 +42,7 @@ export interface SuggestDialogData {
             Names starting with <strong>{{ data.syllables.join(' · ') }}</strong> are traditional for this little one.
           }
         </p>
-        <mat-form-field class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>Name</mat-label>
           <input matInput formControlName="name" maxlength="40" autocomplete="off" cdkFocusInitial />
           <mat-hint align="end">{{ form.controls.name.value.length }}/40</mat-hint>
@@ -57,11 +57,11 @@ export interface SuggestDialogData {
         @if (form.controls.name.valid && matches() === false && data.syllables.length) {
           <p class="hint small"><mat-icon>info</mat-icon> This doesn't start with the suggested syllables — that's okay!</p>
         }
-        <mat-form-field class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>Meaning (optional)</mat-label>
           <input matInput formControlName="meaning" maxlength="200" />
         </mat-form-field>
-        <mat-form-field class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>A note to the parents (optional)</mat-label>
           <textarea matInput formControlName="note" rows="2" maxlength="300"></textarea>
         </mat-form-field>

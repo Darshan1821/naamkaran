@@ -1,0 +1,121 @@
+@if (reveal() === undefined) {
+  <app-skeleton variant="block" [count]="1" [height]="220" />
+} @else if (reveal(); as r) {
+  <section class="nk-card hero-bg current" animate.enter="enter-fade">
+    <div class="eyebrow">{{ poll().revealStatus === 'scheduled' ? 'Reveal scheduled' : 'Revealed' }}</div>
+    <h2 class="name-display big gold-text">{{ r.finalName }}</h2>
+    @if (r.meaning) { <p class="muted">“{{ r.meaning }}”</p> }
+    <p class="small">
+      @if (poll().revealStatus === 'scheduled' && r.revealAt) {
+        <mat-icon class="inline">schedule</mat-icon> Guests will see it on <strong>{{ fmt(r.revealAt) }}</strong>. Until then the name can't be read, even through the API.
+      } @else {
+        <mat-icon class="inline">celebration</mat-icon> Revealed {{ fmt(r.revealAt) }}
+      }
+    </p>
+    <p class="small muted">
+      @if (r.onBallot) { {{ r.voteCount }} votes{{ r.rank ? ' · #' + r.rank + ' on the poll' : '' }} } @else { A special choice by the parents — not on the ballot }
+    </p>
+    <div class="row">
+      <button mat-flat-button (click)="preview()"><mat-icon>visibility</mat-icon> Preview</button>
+      <button mat-stroked-button (click)="editing.set(!editing())"><mat-icon>edit</mat-icon> Edit message / photo</button>
+      <span class="spacer"></span>
+      <button mat-button class="danger" (click)="undo()" [disabled]="busy()"><mat-icon>undo</mat-icon> Undo reveal</button>
+    </div>
+  </section>
+
+  @if (editing()) {
+    <section class="nk-card" [formGroup]="form" animate.enter="enter-up">
+      <h3>Edit reveal details</h3>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Meaning</mat-label><input matInput formControlName="meaning" /></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Origin</mat-label><input matInput formControlName="origin" /></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all"><mat-label>Message from the parents</mat-label><textarea matInput rows="3" formControlName="revealMessage"></textarea></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all">
+          <mat-label>Baby photo URL (optional)</mat-label>
+          <input matInput formControlName="babyPhotoUrl" placeholder="https://…" />
+          <mat-error>Enter a full https:// link</mat-error>
+        </mat-form-field>
+      </div>
+      <div class="row end">
+        <button mat-button (click)="editing.set(false)">Cancel</button>
+        <button mat-flat-button (click)="saveDetails()" [disabled]="busy()">Save</button>
+      </div>
+    </section>
+  }
+
+  <section class="nk-card">
+    <h3>Share the reveal</h3>
+    <app-qr-share [url]="revealUrl()" message="🎉 Our little one has a name! Find out here…" shareTitle="🎉 Meet our little one!" filename="name-reveal" label="Reveal link" />
+  </section>
+} @else {
+  <section class="nk-card" [formGroup]="form">
+    <h3>Pick the final name</h3>
+    <p class="muted small">
+      Choose from the ballot or type any name — families sometimes pick something special.
+      @if (topPick(); as t) {
+        @if (t.votes > 0) { The family favourite is <strong>{{ t.name.name }}</strong> with {{ t.votes }} votes. }
+      }
+    </p>
+    <div class="form-grid">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all">
+        <mat-label>Final name</mat-label>
+        <input matInput formControlName="finalName" [matAutocomplete]="auto" maxlength="40" />
+        <mat-autocomplete #auto="matAutocomplete" (optionSelected)="pick($event)">
+          @for (row of options(); track row.name.id) {
+            <mat-option [value]="row.name.name">
+              <span class="opt">
+                <span class="name-display">{{ row.name.name }}</span>
+                <span class="muted small">{{ medal(row.rank, row.votes) || '#' + row.rank }} · {{ row.votes }} votes</span>
+              </span>
+            </mat-option>
+          }
+        </mat-autocomplete>
+        <mat-error>The final name is required</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Meaning</mat-label><input matInput formControlName="meaning" /></mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Origin</mat-label><input matInput formControlName="origin" /></mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all">
+        <mat-label>Message from the parents</mat-label>
+        <textarea matInput rows="3" formControlName="revealMessage" placeholder="Thank you for helping us choose…"></textarea>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all">
+        <mat-label>Baby photo URL (optional)</mat-label>
+        <input matInput formControlName="babyPhotoUrl" placeholder="https://…" />
+        <mat-error>Enter a full https:// link</mat-error>
+      </mat-form-field>
+    </div>
+
+    <h3>When to reveal</h3>
+    <mat-radio-group formControlName="when" class="when">
+      <mat-radio-button value="now">Reveal now</mat-radio-button>
+      <mat-radio-button value="schedule">Schedule (e.g. at the naming ceremony)</mat-radio-button>
+    </mat-radio-group>
+    @if (when() === 'schedule') {
+      <div class="form-grid" animate.enter="enter-fade">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Date</mat-label>
+          <input matInput [matDatepicker]="dp" formControlName="date" />
+          <mat-datepicker-toggle matIconSuffix [for]="dp" />
+          <mat-datepicker #dp />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Time</mat-label>
+          <input matInput [matTimepicker]="tp" formControlName="time" />
+          <mat-timepicker-toggle matIconSuffix [for]="tp" />
+          <mat-timepicker #tp />
+        </mat-form-field>
+      </div>
+      <p class="muted small">Guests see a countdown until then. The name stays unreadable until that moment — enforced by the security rules.</p>
+    }
+
+    <div class="row end">
+      <button mat-stroked-button (click)="preview()"><mat-icon>visibility</mat-icon> Preview</button>
+      <button mat-flat-button (click)="save()" [disabled]="busy()">
+        @if (busy()) {
+          <mat-spinner diameter="18" />
+        }
+        {{ when() === 'schedule' ? 'Schedule reveal' : 'Reveal now' }}
+      </button>
+    </div>
+  </section>
+}

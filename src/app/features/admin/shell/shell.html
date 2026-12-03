@@ -1,0 +1,76 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    #drawer
+    class="side"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="!isMobile()"
+    [fixedInViewport]="isMobile()"
+  >
+    <a class="brand" routerLink="/admin/dashboard" (click)="isMobile() && drawer.close()">
+      <img src="favicon.svg" alt="" width="32" height="32" />
+      <span>Naamkaran</span>
+    </a>
+    <mat-nav-list>
+      @for (item of nav(); track item.link) {
+        <a
+          mat-list-item
+          [routerLink]="item.link"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [activated]="rla.isActive"
+          (click)="isMobile() && drawer.close()"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+          @if (item.badge > 0) {
+            <span matListItemMeta class="count-badge" [attr.aria-label]="item.badge + ' pending'">{{ item.badge }}</span>
+          }
+        </a>
+      }
+    </mat-nav-list>
+    <div class="side-foot">
+      <a mat-button routerLink="/" target="_blank"><mat-icon>open_in_new</mat-icon> Public site</a>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <mat-toolbar class="topbar">
+      @if (isMobile()) {
+        <button mat-icon-button (click)="drawer.toggle()" aria-label="Open navigation">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <nav class="crumbs" aria-label="Breadcrumb">
+        @for (c of crumbs(); track $index; let last = $last) {
+          @if (c.link && !last) {
+            <a [routerLink]="c.link">{{ c.label }}</a>
+            <mat-icon class="sep" aria-hidden="true">chevron_right</mat-icon>
+          } @else {
+            <span [attr.aria-current]="last ? 'page' : null">{{ c.label }}</span>
+          }
+        }
+      </nav>
+      <span class="spacer"></span>
+      <button
+        mat-icon-button
+        (click)="theme.toggle()"
+        [matTooltip]="theme.mode() === 'dark' ? 'Light mode' : 'Dark mode'"
+        [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      >
+        <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+      <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+        <span class="avatar small-avatar">{{ auth.user()?.email ?? 'A' | initials }}</span>
+      </button>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <div class="menu-email" mat-menu-item disabled>{{ auth.user()?.email }}</div>
+        <mat-divider />
+        <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon> Logout</button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main class="main">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

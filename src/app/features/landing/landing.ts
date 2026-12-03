@@ -29,7 +29,7 @@ import { ThemeService } from '../../core/services/theme.service';
         </p>
 
         <form class="open-link nk-card" (ngSubmit)="open()">
-          <mat-form-field class="full-width">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
             <mat-label>Paste your poll link</mat-label>
             <mat-icon matPrefix>link</mat-icon>
             <input matInput name="link" [ngModel]="link()" (ngModelChange)="link.set($event)" placeholder="https://…/p/abc123" />

@@ -1,0 +1,44 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.current {
+  text-align: left;
+}
+
+.big {
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  margin: 4px 0;
+}
+
+.inline {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+
+.end {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.opt {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.danger {
+  color: var(--mat-sys-error);
+}

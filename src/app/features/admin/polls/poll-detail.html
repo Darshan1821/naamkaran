@@ -1,0 +1,88 @@
+<div class="page">
+  @if (poll() === undefined) {
+    <app-skeleton variant="block" [count]="2" [height]="200" />
+  } @else if (poll() === null) {
+    <app-empty-state icon="search_off" title="Poll not found" message="It may have been deleted.">
+      <a mat-flat-button routerLink="/admin/polls">Back to polls</a>
+    </app-empty-state>
+  } @else if (poll(); as p) {
+    <header class="head">
+      <div class="spacer">
+        <div class="eyebrow">{{ p.coupleDisplayName }} · {{ p.babyLabel }}</div>
+        <h1>{{ p.title }}</h1>
+        <div class="row meta">
+          <span [class]="'status-chip ' + status(p)">{{ status(p) }}</span>
+          <span class="muted small">{{ votes()?.length ?? 0 }} votes · {{ names()?.length ?? 0 }} names</span>
+          @if (p.revealStatus !== 'none') {
+            <span class="tag tag-warn"><mat-icon>celebration</mat-icon>{{ p.revealStatus === 'revealed' ? 'Revealed' : 'Reveal scheduled' }}</span>
+          }
+        </div>
+      </div>
+      <div class="row">
+        <a mat-stroked-button [href]="pollUrl()" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> View as guest</a>
+        <a mat-button [routerLink]="['/admin/couples', p.coupleId, 'babies', p.babyId]"><mat-icon>child_care</mat-icon> Baby</a>
+      </div>
+    </header>
+
+    <mat-tab-group [selectedIndex]="selectedIndex()" (selectedIndexChange)="onTab($event)" animationDuration="200ms" mat-stretch-tabs="false" class="tabs">
+      <mat-tab label="Results">
+        <ng-template matTabContent>
+          <div class="tab-body">
+            @if (names() === undefined || votes() === undefined) {
+              <app-skeleton variant="block" [count]="2" [height]="240" />
+            } @else {
+              <app-poll-stats [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" />
+            }
+          </div>
+        </ng-template>
+      </mat-tab>
+      <mat-tab label="Names">
+        <ng-template matTabContent>
+          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="votes() ?? []" /></div>
+        </ng-template>
+      </mat-tab>
+      <mat-tab label="Voters">
+        <ng-template matTabContent>
+          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="votes()" /></div>
+        </ng-template>
+      </mat-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          Suggestions
+          @if (pendingCount() > 0) {
+            <span class="tab-badge">{{ pendingCount() }}</span>
+          }
+        </ng-template>
+        <ng-template matTabContent>
+          <div class="tab-body"><app-suggestions-table [pollId]="p.id" /></div>
+        </ng-template>
+      </mat-tab>
+      <mat-tab label="Share">
+        <ng-template matTabContent>
+          <div class="tab-body">
+            @if (p.status === 'draft') {
+              <div class="banner"><mat-icon>info</mat-icon> Pollers can't open this link until you publish.</div>
+            }
+            <section class="nk-card share-card">
+              <div class="row">
+                <h3>Share the poll</h3>
+                <span [class]="'status-chip ' + status(p)">{{ status(p) }}</span>
+              </div>
+              <app-qr-share [url]="pollUrl()" [message]="shareMessage()" [shareTitle]="p.title" [filename]="p.title" label="Poll link" />
+            </section>
+          </div>
+        </ng-template>
+      </mat-tab>
+      <mat-tab label="Reveal">
+        <ng-template matTabContent>
+          <div class="tab-body"><app-reveal-admin [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" /></div>
+        </ng-template>
+      </mat-tab>
+      <mat-tab label="Settings">
+        <ng-template matTabContent>
+          <div class="tab-body"><app-poll-settings-tab [poll]="p" /></div>
+        </ng-template>
+      </mat-tab>
+    </mat-tab-group>
+  }
+</div>

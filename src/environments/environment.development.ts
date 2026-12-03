@@ -8,11 +8,12 @@ export const environment: AppEnvironment = {
   production: false,
   useEmulators: false,
   firebase: {
-    apiKey: 'YOUR_API_KEY',
-    authDomain: 'your-firebase-project-id.firebaseapp.com',
-    projectId: 'your-firebase-project-id',
-    storageBucket: 'your-firebase-project-id.firebasestorage.app',
-    messagingSenderId: '000000000000',
-    appId: '1:000000000000:web:0000000000000000000000',
+    apiKey: 'AIzaSyDRs2Mm9NpslpPKmiBwtQOxyPkqK6JsleQ',
+    authDomain: 'naam-karan-c4dc8.firebaseapp.com',
+    projectId: 'naam-karan-c4dc8',
+    storageBucket: 'naam-karan-c4dc8.firebasestorage.app',
+    messagingSenderId: '921071316493',
+    appId: '1:921071316493:web:c28657e13b14b62312ef44',
+    measurementId: 'G-GVZFRYPY5J',
   },
 };

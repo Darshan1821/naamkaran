@@ -1,0 +1,133 @@
+<h2 mat-dialog-title>{{ data.baby ? 'Edit baby' : 'Add a baby' }}</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nickname (optional)</mat-label>
+        <input matInput formControlName="nickname" placeholder="e.g. Baby Sharma #2" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Place of birth (optional)</mat-label>
+        <input matInput formControlName="placeOfBirth" />
+      </mat-form-field>
+
+      <div class="span-all sex">
+        <span class="lbl">Sex *</span>
+        <mat-button-toggle-group formControlName="sex" aria-label="Sex">
+          <mat-button-toggle value="male"><mat-icon>male</mat-icon> Male</mat-button-toggle>
+          <mat-button-toggle value="female"><mat-icon>female</mat-icon> Female</mat-button-toggle>
+          <mat-button-toggle value="unspecified">Prefer not to say</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Date of birth</mat-label>
+        <input matInput [matDatepicker]="dp" formControlName="dob" [max]="maxDob" required />
+        <mat-datepicker-toggle matIconSuffix [for]="dp" />
+        <mat-datepicker #dp />
+        @if (form.controls.dob.hasError('matDatepickerMax')) {
+          <mat-error>Date of birth can't be in the future</mat-error>
+        } @else {
+          <mat-error>Required</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Time of birth</mat-label>
+        <input matInput [matTimepicker]="tp" formControlName="tob" required />
+        <mat-timepicker-toggle matIconSuffix [for]="tp" />
+        <mat-timepicker #tp interval="5m" />
+        <mat-error>Enter a valid time</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Rashi</mat-label>
+        <mat-select formControlName="rashi" required>
+          @for (r of rashis; track r.key) {
+            <mat-option [value]="r.key">{{ r.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>Required</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nakshatra</mat-label>
+        <mat-select formControlName="nakshatra" required>
+          @for (n of nakshatras(); track n.key) {
+            <mat-option [value]="n.key">{{ n.label }}</mat-option>
+          }
+        </mat-select>
+        @if (!nakshatras().length) {
+          <mat-hint>Choose a rashi first</mat-hint>
+        }
+        <mat-error>Required</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Pada (optional)</mat-label>
+        <mat-select formControlName="pada">
+          <mat-option [value]="null">Not known</mat-option>
+          @for (p of padas(); track p) {
+            <mat-option [value]="p">Pada {{ p }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <section class="syl-card" aria-live="polite">
+      <div class="row">
+        <div class="spacer">
+          <div class="eyebrow">Suggested starting letters</div>
+          <p class="muted small sub">
+            @if (computedSyllables().length) {
+              Computed: {{ computedSyllables().join(' · ') }}
+            } @else {
+              Choose a rashi and nakshatra to see the traditional syllables.
+            }
+          </p>
+        </div>
+        @if (isCustom() && computedSyllables().length) {
+          <button mat-button type="button" (click)="resetSyllables()"><mat-icon>restart_alt</mat-icon> Reset to computed</button>
+        }
+      </div>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+        <mat-label>Starting syllables shown to pollers</mat-label>
+        <mat-chip-grid #grid aria-label="Starting syllables">
+          @for (s of finalSyllables(); track s) {
+            <mat-chip-row (removed)="removeSyllable(s)" class="syl-chip">
+              {{ s }}
+              <button matChipRemove [attr.aria-label]="'Remove ' + s"><mat-icon>cancel</mat-icon></button>
+            </mat-chip-row>
+          }
+          <input
+            placeholder="Add a syllable…"
+            [matChipInputFor]="grid"
+            [matChipInputSeparatorKeyCodes]="separators"
+            (matChipInputTokenEnd)="addSyllable($event)"
+          />
+        </mat-chip-grid>
+        <mat-hint>Families often follow their own traditions — add or remove freely.</mat-hint>
+      </mat-form-field>
+    </section>
+
+    <div class="form-grid">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Final name (optional)</mat-label>
+        <input matInput formControlName="finalName" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option value="naming">Naming</mat-option>
+          <mat-option value="named">Named</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="busy()">
+      @if (busy()) {
+        <mat-spinner diameter="18" />
+      }
+      {{ data.baby ? 'Save changes' : 'Add baby' }}
+    </button>
+  </mat-dialog-actions>
+</form>

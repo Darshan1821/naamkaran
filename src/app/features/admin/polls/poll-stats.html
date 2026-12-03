@@ -1,0 +1,92 @@
+@if (votes().length === 0) {
+  <app-empty-state icon="how_to_vote" title="No votes yet — share your poll link" message="Charts and the leaderboard will appear here, live, as family members vote." />
+} @else {
+  <div class="stats-grid">
+    <section class="nk-card chart-card bar-card">
+      <h3>Votes per name</h3>
+      <div class="chart" [style.height.px]="barHeight()">
+        <canvas baseChart type="bar" [data]="barData()" [options]="barOptions()" aria-label="Bar chart of votes per name" role="img"></canvas>
+      </div>
+    </section>
+
+    <section class="nk-card chart-card">
+      <h3>Votes over time</h3>
+      <div class="chart chart-md">
+        <canvas baseChart type="line" [data]="lineData()" [options]="lineOptions()" aria-label="Cumulative votes over time" role="img"></canvas>
+      </div>
+    </section>
+
+    <section class="nk-card chart-card">
+      <h3>Share of votes</h3>
+      <div class="chart chart-md">
+        <canvas baseChart type="doughnut" [data]="doughnutData()" [options]="doughnutOptions()" aria-label="Share of votes for the top 5 names" role="img"></canvas>
+      </div>
+    </section>
+
+    <section class="nk-card table-card">
+      <h3>Leaderboard <span class="muted small">· {{ tally().totalVoters }} voters</span></h3>
+      <div class="table-scroll">
+        <table mat-table [dataSource]="tally().rows" class="lb-table">
+          <ng-container matColumnDef="rank">
+            <th mat-header-cell *matHeaderCellDef>#</th>
+            <td mat-cell *matCellDef="let r">{{ medal(r.rank, r.votes) || r.rank }}</td>
+          </ng-container>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Name</th>
+            <td mat-cell *matCellDef="let r">
+              <span class="name-display nm">{{ r.name.name }}</span>
+              @if (!r.name.isActive) { <span class="tag">hidden</span> }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="meaning">
+            <th mat-header-cell *matHeaderCellDef>Meaning</th>
+            <td mat-cell *matCellDef="let r" class="muted">{{ r.name.meaning }}</td>
+          </ng-container>
+          <ng-container matColumnDef="votes">
+            <th mat-header-cell *matHeaderCellDef class="num">Votes</th>
+            <td mat-cell *matCellDef="let r" class="num"><strong>{{ r.votes }}</strong></td>
+          </ng-container>
+          <ng-container matColumnDef="pct">
+            <th mat-header-cell *matHeaderCellDef class="num">% voters</th>
+            <td mat-cell *matCellDef="let r" class="num">{{ r.pct.toFixed(0) }}%</td>
+          </ng-container>
+          <ng-container matColumnDef="match">
+            <th mat-header-cell *matHeaderCellDef>Syllables</th>
+            <td mat-cell *matCellDef="let r">
+              @if (r.name.startsWithSyllable) {
+                <span class="tag tag-match">✓ Matches</span>
+              } @else {
+                <span class="tag tag-nomatch">Doesn't match</span>
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="nk-card feed-card">
+      <h3>Recent activity</h3>
+      <ul class="feed">
+        @for (a of activity(); track a.id) {
+          <li animate.enter="enter-fade">
+            <span class="avatar">
+              @if (a.photo) {
+                <img [src]="a.photo" alt="" referrerpolicy="no-referrer" />
+              } @else {
+                <mat-icon>person</mat-icon>
+              }
+            </span>
+            <span class="feed-text">
+              <strong>{{ a.who }}</strong> <span class="muted">({{ a.email }})</span>
+              voted for {{ a.picks.length }} {{ a.picks.length === 1 ? 'name' : 'names' }}
+              <span class="muted small">· {{ a.at | relativeTime }}</span>
+              <span class="feed-picks muted small">{{ a.picks.join(', ') }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+}

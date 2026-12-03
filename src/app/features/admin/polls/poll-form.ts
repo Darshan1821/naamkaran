@@ -1,0 +1,212 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTimepickerModule } from '@angular/material/timepicker';
+import { PollSettings, ResultsMode, ResultsVisibility, VISIBILITY_LABELS } from '../../../core/models/poll.model';
+import { combineDateTime } from '../../../core/utils/date-utils';
+
+export type PollForm = FormGroup<{
+  title: FormControl<string>;
+  message: FormControl<string>;
+  opensDate: FormControl<Date | null>;
+  opensTime: FormControl<Date | null>;
+  closesDate: FormControl<Date | null>;
+  closesTime: FormControl<Date | null>;
+  minSelections: FormControl<number>;
+  maxSelections: FormControl<number>;
+  allowSuggestions: FormControl<boolean>;
+  maxSuggestionsPerUser: FormControl<number>;
+  resultsVisibility: FormControl<ResultsVisibility>;
+  resultsMode: FormControl<ResultsMode>;
+}>;
+
+function crossValidator(group: AbstractControl): ValidationErrors | null {
+  const g = group as PollForm;
+  const errors: ValidationErrors = {};
+  const v = g.getRawValue();
+  if (v.maxSelections < v.minSelections) errors['minMax'] = true;
+  const opens = combineDateTime(v.opensDate, v.opensTime);
+  const closes = combineDateTime(v.closesDate, v.closesTime);
+  if (opens && closes && closes <= opens) errors['closeBeforeOpen'] = true;
+  return Object.keys(errors).length ? errors : null;
+}
+
+export function createPollForm(s: PollSettings): PollForm {
+  const nn = { nonNullable: true } as const;
+  return new FormGroup(
+    {
+      title: new FormControl(s.title, { ...nn, validators: [Validators.required, Validators.maxLength(80)] }),
+      message: new FormControl(s.message, { ...nn, validators: Validators.maxLength(500) }),
+      opensDate: new FormControl<Date | null>(s.opensAt),
+      opensTime: new FormControl<Date | null>(s.opensAt),
+      closesDate: new FormControl<Date | null>(s.closesAt),
+      closesTime: new FormControl<Date | null>(s.closesAt),
+      minSelections: new FormControl(s.minSelections, { ...nn, validators: [Validators.required, Validators.min(1), Validators.max(50)] }),
+      maxSelections: new FormControl(s.maxSelections, { ...nn, validators: [Validators.required, Validators.min(1), Validators.max(50)] }),
+      allowSuggestions: new FormControl(s.allowSuggestions, nn),
+      maxSuggestionsPerUser: new FormControl(s.maxSuggestionsPerUser, {
+        ...nn,
+        validators: [Validators.required, Validators.min(1), Validators.max(20)],
+      }),
+      resultsVisibility: new FormControl<ResultsVisibility>(s.resultsVisibility, nn),
+      resultsMode: new FormControl<ResultsMode>(s.resultsMode, nn),
+    },
+    { validators: crossValidator },
+  );
+}
+
+export function readPollForm(form: PollForm): PollSettings {
+  const v = form.getRawValue();
+  return {
+    title: v.title,
+    message: v.message,
+    opensAt: combineDateTime(v.opensDate, v.opensTime),
+    closesAt: combineDateTime(v.closesDate, v.closesTime),
+    minSelections: Number(v.minSelections),
+    maxSelections: Number(v.maxSelections),
+    allowSuggestions: v.allowSuggestions,
+    maxSuggestionsPerUser: Number(v.maxSuggestionsPerUser),
+    resultsVisibility: v.resultsVisibility,
+    resultsMode: v.resultsMode,
+  };
+}
+
+/** Form fields for the poll "Basics" or "Rules" section. */
+@Component({
+  selector: 'app-poll-form-fields',
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatDatepickerModule,
+    MatTimepickerModule,
+    MatSlideToggleModule,
+    MatRadioModule,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div [formGroup]="form()">
+      @if (section() === 'basics') {
+        <div class="form-grid">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all">
+            <mat-label>Title</mat-label>
+            <input matInput formControlName="title" maxlength="80" />
+            <mat-error>A title is required</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="span-all">
+            <mat-label>Welcome message from the parents</mat-label>
+            <textarea matInput formControlName="message" rows="3" maxlength="500" placeholder="We can't wait to hear your favourites…"></textarea>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Opens on (optional)</mat-label>
+            <input matInput [matDatepicker]="od" formControlName="opensDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="od" />
+            <mat-datepicker #od />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Opening time</mat-label>
+            <input matInput [matTimepicker]="ot" formControlName="opensTime" />
+            <mat-timepicker-toggle matIconSuffix [for]="ot" />
+            <mat-timepicker #ot />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Closes on (optional)</mat-label>
+            <input matInput [matDatepicker]="cd" formControlName="closesDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="cd" />
+            <mat-datepicker #cd />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Closing time</mat-label>
+            <input matInput [matTimepicker]="ct" formControlName="closesTime" />
+            <mat-timepicker-toggle matIconSuffix [for]="ct" />
+            <mat-timepicker #ct />
+          </mat-form-field>
+        </div>
+        @if (form().hasError('closeBeforeOpen')) {
+          <p class="form-err" role="alert">The closing time must be after the opening time.</p>
+        }
+      } @else {
+        <div class="form-grid">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Minimum picks per voter</mat-label>
+            <input matInput type="number" min="1" max="50" formControlName="minSelections" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Maximum picks per voter</mat-label>
+            <input matInput type="number" min="1" max="50" formControlName="maxSelections" />
+          </mat-form-field>
+        </div>
+        @if (form().hasError('minMax')) {
+          <p class="form-err" role="alert">The maximum must be at least the minimum.</p>
+        }
+        <div class="toggle-row">
+          <mat-slide-toggle formControlName="allowSuggestions">Allow family to suggest names</mat-slide-toggle>
+          @if (form().controls.allowSuggestions.value) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="small-field">
+              <mat-label>Max suggestions per person</mat-label>
+              <input matInput type="number" min="1" max="20" formControlName="maxSuggestionsPerUser" />
+            </mat-form-field>
+          }
+        </div>
+        <div class="radio-block">
+          <span class="lbl" id="vis-lbl">Who can see results?</span>
+          <mat-radio-group formControlName="resultsVisibility" aria-labelledby="vis-lbl">
+            @for (v of visibilities; track v.key) {
+              <mat-radio-button [value]="v.key">{{ v.label }}</mat-radio-button>
+            }
+          </mat-radio-group>
+        </div>
+        <div class="radio-block">
+          <span class="lbl" id="mode-lbl">Results detail</span>
+          <mat-radio-group formControlName="resultsMode" aria-labelledby="mode-lbl">
+            <mat-radio-button value="full">Full leaderboard</mat-radio-button>
+            <mat-radio-button value="top3">Top 3 only</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      }
+    </div>
+  `,
+  styles: `
+    .form-err {
+      color: var(--mat-sys-error);
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+    }
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin: 12px 0;
+    }
+    .small-field {
+      width: 220px;
+    }
+    .radio-block {
+      display: flex;
+      flex-direction: column;
+      margin: 12px 0;
+    }
+    .radio-block mat-radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 12px;
+    }
+    .lbl {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+  `,
+})
+export class PollFormFields {
+  readonly form = input.required<PollForm>();
+  readonly section = input<'basics' | 'rules'>('basics');
+  protected readonly visibilities = (Object.keys(VISIBILITY_LABELS) as ResultsVisibility[]).map((key) => ({
+    key,
+    label: VISIBILITY_LABELS[key],
+  }));
+}

@@ -5,6 +5,7 @@ import {
   collection,
   collectionGroup,
   doc,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -38,6 +39,27 @@ export class SuggestionsService {
         collectionGroup(this.db, 'suggestions').withConverter(suggestionConverter),
         where('status', '==', status),
         orderBy('createdAt', 'desc'),
+      ),
+    );
+  }
+
+  /** Admin: lower-cased existing names per poll (collection-group), for duplicate warnings. */
+  nameKeysByPoll$(): Observable<Map<string, Set<string>>> {
+    return new Observable((sub) =>
+      onSnapshot(
+        collectionGroup(this.db, 'names'),
+        (snap) => {
+          const map = new Map<string, Set<string>>();
+          for (const d of snap.docs) {
+            const pollId = d.ref.parent.parent?.id ?? '';
+            const key = d.get('nameLower');
+            if (typeof key !== 'string') continue;
+            if (!map.has(pollId)) map.set(pollId, new Set());
+            map.get(pollId)?.add(key);
+          }
+          sub.next(map);
+        },
+        (err) => sub.error(err),
       ),
     );
   }

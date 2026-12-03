@@ -34,13 +34,13 @@ export interface ConfirmData {
     <mat-dialog-content>
       <p class="msg">{{ data.message }}</p>
       @if (data.requireText) {
-        <mat-form-field class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>Type “{{ data.requireText }}” to confirm</mat-label>
           <input matInput [ngModel]="typed()" (ngModelChange)="typed.set($event)" autocomplete="off" cdkFocusInitial />
         </mat-form-field>
       }
       @if (data.inputLabel) {
-        <mat-form-field class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>{{ data.inputLabel }}</mat-label>
           <textarea matInput rows="2" maxlength="300" [ngModel]="typed()" (ngModelChange)="typed.set($event)"></textarea>
         </mat-form-field>

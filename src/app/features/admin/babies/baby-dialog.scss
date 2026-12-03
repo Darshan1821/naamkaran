@@ -1,0 +1,32 @@
+.sex {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+
+  .lbl {
+    font-size: 0.85rem;
+    color: var(--nk-ink-soft);
+  }
+
+  mat-button-toggle-group {
+    flex-wrap: wrap;
+  }
+}
+
+.syl-card {
+  margin: 8px 0 16px;
+  padding: 16px;
+  border-radius: var(--nk-radius);
+  background: var(--nk-hero);
+  border: 1px solid rgba(232, 163, 61, 0.35);
+
+  .sub {
+    margin: 2px 0 10px;
+  }
+}
+
+.syl-chip {
+  font-family: var(--nk-font-display);
+  font-weight: 600;
+}

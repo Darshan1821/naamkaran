@@ -4,30 +4,30 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 
 ## ✅ Done
 - [x] Project scaffold: Angular 22.3 (zoneless, standalone, OnPush), SCSS, no SSR, no test setup, strict TS
-- [x] Dependencies: Angular Material/CDK 22, Firebase JS SDK 13 (AngularFire 21 doesn't support Angular 22), ng2-charts, chart.js, canvas-confetti, qrcode
-- [x] Firebase config: `firebase.json` (SPA rewrite, cache headers, emulators), `.firebaserc`, `firestore.rules`, `firestore.indexes.json`
-- [x] Environments (`environment.ts` / `environment.development.ts`) + lazy Firebase DI tokens (SDK stays out of the initial bundle)
-- [x] Jyotish reference data + `getSyllables()` (`core/data/jyotish.data.ts`)
-- [x] Models, typed Firestore converters, Firestore → Observable helpers, chunked batches
-- [x] Utilities: friendly error messages, CSV export, dates, tally/ranking with ties, `.ics`, confetti, PNG announcement card
-- [x] Services: auth, couples, babies, polls, votes, suggestions, reveal, theme, toast, network, meta, breadcrumb
-- [x] Guards: `adminGuard`, `adminLoginRedirectGuard`
-- [x] Theme: custom M3 palette from brand colours, warm ivory light mode, plum dark mode, typography, tokens, mandala pattern
-- [x] Shared components: confirm dialog, empty state, page header, KPI tile (count-up), syllable chips, skeleton, QR share, countdown, name card, animated leaderboard; pipes
-- [x] Landing page and styled 404
-- [x] Poller area: poll page (all states + ballot + sticky bar + filters), Google sign-in gate, suggest dialog, confirm-vote dialog, thank-you, results, reveal page + reveal experience
-- [x] Initial bundle kept under budget (Material DI tokens removed from root config)
+- [x] Dependencies: Angular Material/CDK 22, Firebase JS SDK 13, ng2-charts, chart.js, canvas-confetti, qrcode
+- [x] Firebase: `firebase.json`, `.firebaserc` (naam-karan-c4dc8), `firestore.rules`, `firestore.indexes.json`, real web config in environments
+- [x] Jyotish data + `getSyllables()`; models; typed converters; services; guards
+- [x] Theme (custom M3 palette, ivory light / plum dark), typography, motion, reduced-motion
+- [x] Shared components (confirm, empty state, page header, KPI tile, syllable chips, skeleton, QR share, countdown, name card, leaderboard)
+- [x] Landing page, 404
+- [x] Poller: poll page (all states, ballot, filters, sticky bar), Google sign-in, suggestions, confirm vote, thank-you, results, reveal page + reveal experience
+- [x] Admin: login, shell (sidenav, breadcrumbs, pending badge, theme toggle, logout)
+- [x] Admin: dashboard (KPIs, poll selector, bar/line/doughnut charts, leaderboard, activity feed)
+- [x] Admin: couples list (cards/table, search, sort, pagination), couple dialog, cascade delete
+- [x] Admin: couple detail + babies, baby dialog (Rashi → Nakshatra → Pada, editable syllable chips, linked-poll sync)
+- [x] Admin: baby detail + create-poll stepper (basics, rules, names with bulk paste + drag reorder, review)
+- [x] Admin: polls list; poll detail tabs (Results, Names, Voters + CSV, Suggestions, Share, Reveal, Settings)
+- [x] Admin: suggestions moderation (status/poll filters, approve with edit, reject with reason, bulk)
+- [x] Admin: reveal (pick from ballot or free text, now/schedule, live preview, apply to sibling polls, edit, undo, share)
+- [x] README (setup, admin creation, dev/build/deploy, emulators, decisions)
+- [x] `ng build`: zero errors, zero warnings; initial bundle 353 kB (budget 500 kB)
+- [x] Headless smoke test: landing, admin login and 404 render without console errors
 
-## ⏳ Pending
-- [ ] Admin routes + shell (sidenav, top bar, breadcrumb, pending-suggestions badge, theme toggle)
-- [ ] Admin login (email/password, forgot password, show/hide)
-- [ ] Dashboard (KPIs, poll selector, bar/line/doughnut charts, leaderboard, activity feed)
-- [ ] Couples list + create/edit dialog + cascade delete
-- [ ] Couple detail + babies (add/edit dialog with Rashi → Nakshatra → Pada + syllable editor)
-- [ ] Baby detail + create-poll stepper (basics, rules, names incl. bulk paste & drag reorder, review)
-- [ ] Polls list
-- [ ] Poll detail tabs: Results, Names, Voters (CSV, remove vote), Suggestions, Share, Reveal (with preview / schedule / undo), Settings
-- [ ] Suggestions moderation page (filters, approve with edit, reject with reason, bulk)
-- [ ] Apply `appearance="outline"` to all form fields
-- [ ] README (setup, creating an admin, dev/build/deploy, emulators, decisions)
-- [ ] Final `ng build` with zero errors and zero warnings
+## ⏳ Pending (needs you / the Firebase console)
+- [ ] Create the Firestore database (Standard edition, `(default)`, production mode)
+- [ ] Enable Email/Password and Google sign-in providers
+- [ ] `firebase deploy --only firestore` (rules + indexes)
+- [ ] Create the first admin (Auth user + `admins/{uid}` doc)
+- [ ] End-to-end test against the live project: vote twice from two tabs, scheduled reveal, suggestion approval
+- [ ] `firebase deploy --only hosting`
+- [ ] Push to GitHub: no git credentials are configured on this machine (see final notes)

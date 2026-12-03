@@ -1,0 +1,81 @@
+<div class="filters">
+  <mat-chip-listbox aria-label="Filter by status" [value]="status()" (change)="setStatus($event.value)" [hideSingleSelectionIndicator]="false">
+    <mat-chip-option value="pending">Pending</mat-chip-option>
+    <mat-chip-option value="approved">Approved</mat-chip-option>
+    <mat-chip-option value="rejected">Rejected</mat-chip-option>
+  </mat-chip-listbox>
+  @if (!pollId()) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="poll-filter">
+      <mat-label>Poll</mat-label>
+      <mat-select [value]="pollFilter()" (valueChange)="pollFilter.set($event)">
+        <mat-option [value]="null">All polls</mat-option>
+        @for (p of polls() ?? []; track p.id) {
+          <mat-option [value]="p.id">{{ p.coupleDisplayName }} — {{ p.title }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+</div>
+
+@if (status() === 'pending' && rows().length) {
+  <div class="bulk row">
+    <mat-checkbox [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($event.checked)">
+      {{ selected().size ? selected().size + ' selected' : 'Select all' }}
+    </mat-checkbox>
+    <span class="spacer"></span>
+    @if (selected().size) {
+      <button mat-stroked-button (click)="bulkReject()" [disabled]="busy()"><mat-icon>close</mat-icon> Reject</button>
+      <button mat-flat-button (click)="bulkApprove()" [disabled]="busy()"><mat-icon>check</mat-icon> Approve</button>
+    }
+  </div>
+}
+
+@if (loading()) {
+  <app-skeleton variant="rows" [count]="4" />
+} @else if (failed()) {
+  <app-empty-state icon="cloud_off" title="Couldn't load suggestions" message="If this is a new project, deploy firestore.indexes.json and wait a few minutes for the index to build." />
+} @else if (!rows().length) {
+  <app-empty-state
+    icon="lightbulb"
+    [title]="status() === 'pending' ? 'All caught up!' : 'Nothing here yet'"
+    [message]="status() === 'pending' ? 'New suggestions from family will appear here in real time.' : ''"
+  />
+} @else {
+  <ul class="list">
+    @for (r of rows(); track r.s.id) {
+      <li class="item nk-card" animate.enter="enter-fade">
+        @if (status() === 'pending') {
+          <mat-checkbox [checked]="selected().has(r.s.id)" (change)="toggle(r.s.id, $event.checked)" [aria-label]="'Select ' + r.s.name" />
+        }
+        <div class="main">
+          <div class="row title-row">
+            <span class="name-display nm">{{ r.s.name }}</span>
+            @if (r.matches) {
+              <span class="tag tag-match">✓ Matches syllables</span>
+            } @else {
+              <span class="tag tag-nomatch">Doesn't match</span>
+            }
+            @if (r.duplicate && r.s.status === 'pending') {
+              <span class="tag tag-warn"><mat-icon>warning</mat-icon>Already on ballot</span>
+            }
+          </div>
+          @if (r.s.meaning) { <div class="muted">{{ r.s.meaning }}</div> }
+          @if (r.s.note) { <blockquote class="note">“{{ r.s.note }}”</blockquote> }
+          <div class="muted small meta">
+            by <strong>{{ r.s.suggestedByName || 'Someone' }}</strong> ({{ r.s.suggestedByEmail }}) · {{ r.s.createdAt | relativeTime }}
+            @if (!pollId() && r.poll) {
+              · <a [routerLink]="['/admin/polls', r.poll.id]" [queryParams]="{ tab: 'suggestions' }">{{ r.poll.coupleDisplayName }} — {{ r.poll.babyLabel }}</a>
+            }
+            @if (r.s.status === 'rejected' && r.s.rejectReason) { · Reason: {{ r.s.rejectReason }} }
+          </div>
+        </div>
+        @if (r.s.status === 'pending') {
+          <div class="actions">
+            <button mat-icon-button (click)="rejectOne(r.s)" [disabled]="busy()" matTooltip="Reject" aria-label="Reject"><mat-icon>close</mat-icon></button>
+            <button mat-flat-button (click)="approveOne(r.s)" [disabled]="busy()"><mat-icon>check</mat-icon> Approve</button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

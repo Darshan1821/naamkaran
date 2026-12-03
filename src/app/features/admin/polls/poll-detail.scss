@@ -1,0 +1,44 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 4px 0 8px;
+  }
+}
+
+.meta {
+  gap: 10px;
+}
+
+.tab-body {
+  padding: 20px 2px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tab-badge {
+  margin-left: 8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--nk-rose-deep);
+  color: #fff;
+}
+
+.share-card h3 {
+  margin: 0;
+}
+
+.share-card .row {
+  margin-bottom: 16px;
+}
