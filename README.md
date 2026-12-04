@@ -86,6 +86,8 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 
 ## 6. Phase 2 (not built)
 
-Server-side tallies via Cloud Functions (only needed well beyond ~2,000 votes per poll), App Check, server-rendered per-poll OG previews, PWA, multi-language UI.
+Couple self-service portal (see `docs/PRD-phase-2.md`). Earlier ideas: server-side tallies via Cloud Functions (only needed well beyond ~2,000 votes per poll), App Check, server-rendered per-poll OG previews, PWA, multi-language UI.
+
+Phase 2 (couple self-registration with admin approval, plus a prioritised feature backlog) is specified in [`docs/PRD-phase-2.md`](docs/PRD-phase-2.md). The original spec is in [`docs/PRD.md`](docs/PRD.md).
 
 See `PROGRESS.md` for the build checklist.

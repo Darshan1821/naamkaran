@@ -31,3 +31,16 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [ ] Create the first admin (Auth user + `admins/{uid}` doc)
 - [ ] End-to-end test against the live project: vote twice from two tabs, scheduled reveal, suggestion approval
 - [ ] `firebase deploy --only hosting`
+
+## 🧭 Phase 2 — couple self-service (spec: `docs/PRD-phase-2.md`)
+- [x] PRD written: roles, approval state machine, routes, data model, rules, admin + couple portal, edge cases, backlog
+- [ ] Data model + indexes (`owners/{uid}`, couple approval fields, `coupleId` on suggestions/votes)
+- [ ] Firestore rules deltas (`canManageCouple` / `canManagePoll`, self-registration, status transitions)
+- [ ] Migration action (mark existing couples approved, backfill `coupleId`)
+- [ ] `WORKSPACE` token + `WorkspaceStore` (refactor admin components to be scope-aware)
+- [ ] `/family` landing, Google sign-in, register form, guards
+- [ ] Couple portal shell, overview, profile, locked states, preview-mode baby form
+- [ ] Scoped babies / polls / suggestions / reveal in the portal; `familyPollGuard` → `/p/:id`
+- [ ] Admin approvals page, pending badge, KPI tile, couple status column/actions
+- [ ] Poller "You're a host · Manage" chip
+- [ ] README + rules deploy; acceptance checklist (§11)
