@@ -46,6 +46,9 @@
 }
 
 .cc-avatar {
+  /* .cc-top's opacity puts it in a stacking layer above in-flow siblings; lift the avatar over it. */
+  position: relative;
+  z-index: 1;
   width: 56px;
   height: 56px;
   margin-top: -28px;
