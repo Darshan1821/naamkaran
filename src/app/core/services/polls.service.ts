@@ -98,6 +98,7 @@ export class PollsService {
     return {
       coupleDisplayName: coupleDisplayName(couple),
       babyLabel: babyLabel(baby),
+      babyNickname: baby.nickname?.trim() || null,
       babySex: baby.sex,
       babyDob: Timestamp.fromDate(baby.dob),
       rashiLabel: rashiLabel(baby.rashi),

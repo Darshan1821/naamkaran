@@ -144,6 +144,16 @@ export const babyConverter = readConverter<Baby>((id, d, snap) => {
   };
 });
 
+/**
+ * Polls written before `babyNickname` existed only have `babyLabel`, which is the nickname when one
+ * was set, or a generated "Boy · born …" label otherwise.
+ */
+function pollNickname(d: DocumentData): string | undefined {
+  if ('babyNickname' in d) return str(d['babyNickname'])?.trim() || undefined;
+  const label = str(d['babyLabel'])?.trim();
+  return label && !label.includes(' · born ') ? label : undefined;
+}
+
 export const pollConverter = readConverter<Poll>((id, d) => ({
   id,
   coupleId: str(d['coupleId']) ?? '',
@@ -152,6 +162,7 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   message: str(d['message']),
   coupleDisplayName: str(d['coupleDisplayName']) ?? '',
   babyLabel: str(d['babyLabel']) ?? 'Baby',
+  babyNickname: pollNickname(d),
   babySex: oneOf<BabySex>(d['babySex'], ['male', 'female', 'unspecified'], 'unspecified'),
   babyDob: toDate(d['babyDob']),
   rashiLabel: str(d['rashiLabel']) ?? '',

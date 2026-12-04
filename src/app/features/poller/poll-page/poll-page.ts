@@ -154,7 +154,7 @@ export class PollPage {
       if (p) {
         this.meta.set({
           title: `${p.title} · ${p.coupleDisplayName}`,
-          description: `${p.coupleDisplayName} need your help choosing a name. Pick your favourites!`,
+          description: `${p.coupleDisplayName} need your help choosing a name${p.babyNickname ? ` for ${p.babyNickname}` : ''}. Pick your favourites!`,
         });
       }
     });

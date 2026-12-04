@@ -10,7 +10,8 @@
     <div class="form-grid">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Nickname (optional)</mat-label>
-        <input matInput formControlName="nickname" placeholder="e.g. Baby Sharma #2" />
+        <input matInput formControlName="nickname" maxlength="40" placeholder="e.g. Chhotu, Jack" />
+        <mat-hint>Shown to family on the poll page.</mat-hint>
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Place of birth (optional)</mat-label>

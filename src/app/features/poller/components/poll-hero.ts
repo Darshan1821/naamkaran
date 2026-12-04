@@ -28,9 +28,14 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
             <mat-icon class="icon-filled">{{ sexIcon() }}</mat-icon>
           </span>
           <div class="baby-meta">
-            <strong>{{ sexLabel() }}</strong>
-            @if (poll().babyDob) {
-              <span>Born {{ dob() }}</span>
+            @if (poll().babyNickname; as nick) {
+              <strong class="nickname name-display">“{{ nick }}”</strong>
+              <span>{{ sexLabel() }}@if (poll().babyDob) { · born {{ dob() }} }</span>
+            } @else {
+              <strong>{{ sexLabel() }}</strong>
+              @if (poll().babyDob) {
+                <span>Born {{ dob() }}</span>
+              }
             }
             @if (poll().rashiLabel) {
               <span class="muted">{{ poll().rashiLabel }} · {{ poll().nakshatraLabel }}</span>

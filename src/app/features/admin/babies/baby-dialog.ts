@@ -183,7 +183,7 @@ export class BabyDialog {
         if (count > 0) {
           sync = await this.confirm.confirm({
             title: 'Update linked polls?',
-            message: `Update the ${count} linked ${count === 1 ? 'poll' : 'polls'} too? Pollers will see the new rashi, nakshatra and starting syllables.`,
+            message: `Update the ${count} linked ${count === 1 ? 'poll' : 'polls'} too? Pollers will see the new nickname, rashi, nakshatra and starting syllables.`,
             confirmText: 'Update polls',
             cancelText: 'Only the baby',
             icon: 'sync',

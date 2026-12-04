@@ -17,6 +17,8 @@ export interface Poll {
   coupleDisplayName: string;
   /** Admin-facing label for the baby (nickname or "Girl · born …"). */
   babyLabel: string;
+  /** The parents' nickname for the baby, shown to pollers. */
+  babyNickname?: string;
   babySex: BabySex;
   babyDob: Date | null;
   rashiLabel: string;
