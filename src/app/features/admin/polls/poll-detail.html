@@ -83,6 +83,17 @@
           <div class="tab-body"><app-reveal-admin [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" [readonly]="!ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          Blessings
+          @if (pendingBlessings()) {
+            <span class="tab-badge">{{ pendingBlessings() }}</span>
+          }
+        </ng-template>
+        <ng-template matTabContent>
+          <div class="tab-body"><app-poll-blessings-tab [poll]="p" [blessings]="blessings()" [readonly]="!ws.canModerate()" /></div>
+        </ng-template>
+      </mat-tab>
       <mat-tab label="Settings">
         <ng-template matTabContent>
           <div class="tab-body"><app-poll-settings-tab [poll]="p" [readonly]="!ws.canEdit()" /></div>

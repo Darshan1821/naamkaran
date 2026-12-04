@@ -7,17 +7,21 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { Guess } from '../../../core/models/keepsake.model';
 import { DEFAULT_REVEAL_STYLE, Reveal, RevealStyle } from '../../../core/models/poll.model';
+import { nameKey } from '../../../core/utils/name-utils';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatDate } from '../../../core/utils/date-utils';
 import { celebrate, prefersReducedMotion } from '../../../core/utils/motion';
-import { downloadRevealCard } from '../../../core/utils/reveal-card';
+import { downloadRevealCard, RevealCardFormat } from '../../../core/utils/reveal-card';
 import { ordinal } from '../../../core/utils/tally';
 
 type Phase = 'sealed' | 'opening' | 'name' | 'done';
@@ -35,7 +39,7 @@ const PETALS = Array.from({ length: 16 }, (_, i) => ({
  */
 @Component({
   selector: 'app-reveal-experience',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reveal-experience.html',
 })
@@ -53,6 +57,24 @@ export class RevealExperience {
   readonly preview = input(false);
   /** The family's choice of animation, celebration and extras. */
   readonly revealStyle = input<RevealStyle>(DEFAULT_REVEAL_STYLE);
+  /** The viewer's own "Guess the name" pick, if they made one. */
+  readonly myGuess = input<Guess | null>(null);
+  /** The name and details are on screen (after the animation). */
+  readonly finished = output<void>();
+
+  /** Guess results: shown when the family ran the game and someone guessed. */
+  protected readonly guesses = computed(() => {
+    const g = this.reveal().guesses;
+    return this.revealStyle().guessing && g && g.total > 0 ? g : null;
+  });
+  protected readonly guessedRight = computed(() => {
+    const g = this.myGuess();
+    return !!g && nameKey(g.name) === nameKey(this.reveal().finalName);
+  });
+  protected readonly moreGuessers = computed(() => {
+    const g = this.guesses();
+    return g ? Math.max(0, g.correct - g.names.length) : 0;
+  });
   protected readonly showPetals = computed(() => ['confetti', 'petals', 'diyas'].includes(this.revealStyle().celebration));
 
   protected readonly phase = signal<Phase>('sealed');
@@ -83,6 +105,7 @@ export class RevealExperience {
     this.clearTimers();
     if (prefersReducedMotion()) {
       this.phase.set('done');
+      this.finished.emit();
       return;
     }
     if (this.revealStyle().style === 'simple') {
@@ -106,6 +129,7 @@ export class RevealExperience {
     const lettersMs = this.letters().length * 110 + 500;
     this.later(() => {
       this.phase.set('done');
+      this.finished.emit();
       if (this.revealStyle().celebration === 'confetti') void celebrate('reveal');
     }, lettersMs);
   }
@@ -133,7 +157,7 @@ export class RevealExperience {
     }
   }
 
-  protected async downloadCard(): Promise<void> {
+  protected async downloadCard(format: RevealCardFormat): Promise<void> {
     const r = this.reveal();
     try {
       await downloadRevealCard({
@@ -141,6 +165,11 @@ export class RevealExperience {
         meaning: r.meaning,
         coupleDisplayName: this.coupleDisplayName(),
         dateLabel: this.dateLabel(),
+        format,
+        stats:
+          this.revealStyle().showStats && r.onBallot && r.voteCount > 0
+            ? { votes: r.voteCount, rank: r.rank, voters: r.totalVoters }
+            : null,
       });
     } catch (err) {
       this.toast.error(err, 'Couldn’t create the card on this device.');

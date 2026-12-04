@@ -6,6 +6,7 @@ import { firstName } from '../../../core/utils/name-utils';
 import { QrShare } from '../../../shared/components/qr-share/qr-share';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { NotFound } from '../../not-found/not-found';
+import { GuessCard } from '../components/guess-card';
 import { PollHero } from '../components/poll-hero';
 import { ResultsSection } from '../components/results-section';
 import { RevealCountdownCard } from '../components/reveal-countdown-card';
@@ -18,6 +19,7 @@ import { PollerContext } from '../poller-context';
   selector: 'app-thank-you',
   imports: [
     PollHero,
+    GuessCard,
     SignInCard,
     ResultsSection,
     RevealCountdownCard,
@@ -109,6 +111,8 @@ import { PollerContext } from '../poller-context';
               </div>
             }
           </section>
+
+          <app-guess-card />
 
           <section class="nk-card">
             <h3>Share this poll with family</h3>

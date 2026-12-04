@@ -10,9 +10,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { catchError, of, switchMap } from 'rxjs';
-import { DEFAULT_REVEAL_STYLE, Poll, PollName, Reveal, RevealInput, Vote } from '../../../core/models/poll.model';
+import { BLESSINGS_MODE_LABELS, BLESSINGS_MODES, BlessingsMode, DEFAULT_REVEAL_STYLE, Poll, PollName, Reveal, RevealInput, RevealStyle, Vote } from '../../../core/models/poll.model';
+import { Guess } from '../../../core/models/keepsake.model';
+import { KeepsakeService } from '../../../core/services/keepsake.service';
 import { PollsService } from '../../../core/services/polls.service';
 import { RevealDetails, RevealService, statsDiffer } from '../../../core/services/reveal.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -40,7 +44,9 @@ type Stats = Omit<RevealInput, keyof RevealDetails>;
     MatInputModule,
     MatProgressSpinnerModule,
     MatRadioModule,
+    MatSlideToggleModule,
     MatTimepickerModule,
+    RouterLink,
     QrShare,
     Skeleton,
     RevealStyleFields,
@@ -61,8 +67,25 @@ export class RevealAdmin {
   private readonly injector = inject(Injector);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly keepsake = inject(KeepsakeService);
 
   protected readonly medal = medal;
+  protected readonly blessingModes = BLESSINGS_MODES.map((key) => ({ key, label: BLESSINGS_MODE_LABELS[key] }));
+  protected readonly savingGames = signal(false);
+
+  /** Live guesses (family only), for the "Guess the name" card. */
+  protected readonly guesses = toSignal<Guess[] | null>(
+    toObservable(computed(() => (this.poll().revealStyle.guessing ? this.poll().id : null))).pipe(
+      switchMap((id) => (id ? this.keepsake.guesses$(id).pipe(catchError(() => of(null))) : of(null))),
+    ),
+    { initialValue: null },
+  );
+  /** Most-guessed names so far: [name, count]. */
+  protected readonly topGuesses = computed(() => {
+    const counts = new Map<string, number>();
+    for (const g of this.guesses() ?? []) counts.set(g.name, (counts.get(g.name) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  });
   protected readonly fmt = formatDateTime;
   protected readonly busy = signal(false);
   protected readonly editing = signal(false);
@@ -238,10 +261,8 @@ export class RevealAdmin {
         if (applyAll) targets = [poll, ...others];
       }
       // Latest votes from the server, not what this page last rendered.
-      const statsByPoll = new Map<string, Stats>([[poll.id, await this.revealSvc.statsFor(poll.id, d.finalName, poll.syllables)]]);
-      for (const p of targets.slice(1)) {
-        statsByPoll.set(p.id, await this.revealSvc.statsFor(p.id, d.finalName, p.syllables));
-      }
+      const statsByPoll = new Map<string, Stats>();
+      for (const p of targets) statsByPoll.set(p.id, await this.revealSvc.statsFor(p, d.finalName));
       await this.revealSvc.saveReveal({
         polls: targets,
         details: d,
@@ -294,6 +315,33 @@ export class RevealAdmin {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Saves the guessing game / blessings wall straight away (they matter while voting is open). */
+  protected async setGames(change: Partial<Pick<RevealStyle, 'guessing' | 'blessings'>>): Promise<void> {
+    const p = this.poll();
+    const next: RevealStyle = { ...p.revealStyle, ...change };
+    this.savingGames.set(true);
+    try {
+      await this.revealSvc.updateStyle(p.id, next);
+      // Keep the look form in step, so a later reveal save doesn't undo this.
+      this.styleForm.patchValue(change, { emitEvent: false });
+      // The guess tally is part of the reveal: refresh it when the game changes after a reveal.
+      if (this.reveal() && 'guessing' in change) await this.revealSvc.refreshStats({ ...p, revealStyle: next });
+      this.toast.success(
+        'guessing' in change
+          ? change.guessing ? 'Guess the name is on' : 'Guess the name is off'
+          : change.blessings === 'off' ? 'Blessings wall is off' : 'Blessings wall is on',
+      );
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.savingGames.set(false);
+    }
+  }
+
+  protected setBlessings(mode: BlessingsMode): void {
+    void this.setGames({ blessings: mode });
   }
 
   protected revealUrl(): string {

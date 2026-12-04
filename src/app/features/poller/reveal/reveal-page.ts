@@ -3,7 +3,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { SEX_ICONS } from '../../../core/models/baby.model';
+import { Guess } from '../../../core/models/keepsake.model';
 import { DEFAULT_REVEAL_STYLE, Reveal } from '../../../core/models/poll.model';
+import { KeepsakeService } from '../../../core/services/keepsake.service';
 import { MetaService } from '../../../core/services/meta.service';
 import { RevealService } from '../../../core/services/reveal.service';
 import { formatDate } from '../../../core/utils/date-utils';
@@ -13,6 +15,7 @@ import { Countdown } from '../../../shared/components/countdown/countdown';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { NotFound } from '../../not-found/not-found';
 import { PollerContext } from '../poller-context';
+import { BlessingsWall } from '../components/blessings-wall';
 import { RevealExperience } from './reveal-experience';
 
 const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
@@ -20,8 +23,14 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
 /** Public reveal page: no sign-in needed. */
 @Component({
   selector: 'app-reveal-page',
-  imports: [RevealExperience, Countdown, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
+  imports: [RevealExperience, BlessingsWall, Countdown, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .keepsake-links {
+      justify-content: center;
+      margin: 16px auto 0;
+    }
+  `,
   template: `
     @switch (view()) {
       @case ('loading') {
@@ -85,7 +94,19 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
             [pickedByMe]="pickedByMe()"
             [showRashi]="ctx.poll()?.display?.showRashi ?? true"
             [revealStyle]="ctx.poll()?.revealStyle ?? defaultStyle"
+            [myGuess]="myGuess()"
+            (finished)="shown.set(true)"
           />
+          @if (shown()) {
+            @if (ctx.poll(); as poll) {
+              @if (poll.revealStyle.blessings !== 'off') {
+                <app-blessings-wall [babyName]="r.finalName" [mode]="poll.revealStyle.blessings" />
+              }
+            }
+            <div class="row keepsake-links">
+              <a mat-stroked-button [routerLink]="['/p', pollId(), 'certificate']"><mat-icon>workspace_premium</mat-icon> Naming certificate</a>
+            </div>
+          }
           <p class="poller-foot muted small"><a [routerLink]="['/p', pollId()]">Back to the poll</a></p>
         }
       }
@@ -97,8 +118,13 @@ export class RevealPage {
   protected readonly ctx = inject(PollerContext);
   private readonly revealSvc = inject(RevealService);
   private readonly meta = inject(MetaService);
+  private readonly keepsake = inject(KeepsakeService);
 
   protected readonly reveal = signal<Reveal | null>(null);
+  /** The animation has finished: show the blessings wall (it may mention the name). */
+  protected readonly shown = signal(false);
+  /** The viewer's own guess, read once the name is out. */
+  protected readonly myGuess = signal<Guess | null>(null);
   protected readonly defaultStyle = DEFAULT_REVEAL_STYLE;
   private readonly fetching = signal(false);
   protected readonly fetchMessage = signal('');
@@ -149,11 +175,25 @@ export class RevealPage {
       untracked(() => void this.fetch());
     });
 
+    // Their own guess ("You guessed right!"), once the reveal is out and they're signed in.
+    effect(() => {
+      const p = this.ctx.poll();
+      const u = this.ctx.voter();
+      if (!p || !u || !this.reveal() || !p.revealStyle.guessing) return;
+      untracked(() => {
+        this.keepsake
+          .myGuess(p.id, u.uid)
+          .then((g) => this.myGuess.set(g))
+          .catch(() => this.myGuess.set(null));
+      });
+    });
+
     // Reveal undone by the admin → reset.
     effect(() => {
       const p = this.ctx.poll();
       if (p && p.revealStatus === 'none' && untracked(() => this.reveal())) {
         this.reveal.set(null);
+        this.shown.set(false);
         this.fetchedFor = '';
       }
     });

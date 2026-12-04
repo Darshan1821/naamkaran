@@ -94,10 +94,11 @@ service cloud.firestore {
     // How the name reveal looks (missing = envelope + confetti).
     function validRevealStyle(r) {
       return r is map
-        && r.keys().hasOnly(['style', 'celebration', 'showStats', 'runnersUp', 'thanksNote'])
+        && r.keys().hasOnly(['style', 'celebration', 'showStats', 'runnersUp', 'thanksNote', 'guessing', 'blessings'])
         && (!('style' in r) || r.style in ['envelope', 'simple'])
         && (!('celebration' in r) || r.celebration in ['confetti', 'petals', 'diyas', 'none'])
-        && optBool(r, 'showStats') && optBool(r, 'runnersUp')
+        && optBool(r, 'showStats') && optBool(r, 'runnersUp') && optBool(r, 'guessing')
+        && (!('blessings' in r) || r.blessings in ['off', 'review', 'open'])
         && optString(r, 'thanksNote', 300);
     }
     // Poll: public copy of the look, what pollers see, vote/suggestion rules and the reveal look.
@@ -482,6 +483,83 @@ service cloud.firestore {
               || (request.resource.data.get('meaning', '') is string && request.resource.data.get('meaning', '').size() >= 2))
           && request.resource.data.createdAt == request.time;
         allow update, delete: if canModeratePoll(pollId);
+      }
+
+      // ---------- Guess the name & blessings ----------
+      function revealOption(key, fallback) { return poll(pollId).get('revealStyle', {}).get(key, fallback); }
+      function revealLive() {
+        let p = poll(pollId);
+        return p.get('revealStatus', 'none') == 'revealed'
+          || (p.get('revealStatus', 'none') == 'scheduled' && p.get('revealAt', null) != null && request.time >= p.revealAt);
+      }
+
+      // One private guess per voter, while voting is open and the family runs the game. Only the
+      // family reads them; the reveal stores the tally (count + names of those who guessed right).
+      function validGuess(d) {
+        let namePath = /databases/$(db)/documents/polls/$(pollId)/names/$(d.nameId);
+        return d.nameId is string && d.nameId.size() >= 1 && d.nameId.size() <= 64
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+          && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 60
+          && exists(namePath)
+          && get(namePath).data.name == d.name
+          && get(namePath).data.get('isActive', true) == true;
+      }
+      match /guesses/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid) || canReadPoll(pollId);
+        allow list: if canReadPoll(pollId);
+        allow create: if isGoogleVoter()
+          && request.auth.uid == uid
+          && pollOpen(pollId)
+          && revealOption('guessing', false) == true
+          && request.resource.data.keys().hasOnly(['nameId', 'name', 'displayName', 'createdAt'])
+          && validGuess(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isGoogleVoter()
+          && request.auth.uid == uid
+          && pollOpen(pollId)
+          && revealOption('guessing', false) == true
+          && changed().hasOnly(['nameId', 'name', 'displayName', 'updatedAt'])
+          && validGuess(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if (isGoogleVoter() && request.auth.uid == uid && pollOpen(pollId)) || canManagePoll(pollId);
+      }
+
+      // Blessings wall: one wish per guest after the reveal. Approved wishes are public; in
+      // 'review' mode a wish waits for the family, in 'open' mode it shows straight away.
+      function blessingsMode() { return revealOption('blessings', 'off'); }
+      function validBlessing(d) {
+        return d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && d.text is string && d.text.size() >= 2 && d.text.size() <= 280
+          && (!('relation' in d) || isRelation(d.relation))
+          && d.status == (blessingsMode() == 'open' ? 'approved' : 'pending');
+      }
+      match /blessings/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid)
+          || canReadPoll(pollId)
+          || (resource != null && resource.data.status == 'approved');
+        allow list: if canReadPoll(pollId) || resource.data.status == 'approved';
+        allow create: if isGoogleVoter()
+          && request.auth.uid == uid
+          && revealLive()
+          && blessingsMode() in ['review', 'open']
+          && request.resource.data.keys().hasOnly(['name', 'relation', 'text', 'status', 'createdAt'])
+          && validBlessing(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        // The guest edits their wish (it goes back for approval in 'review' mode). A hidden wish stays hidden.
+        allow update: if isGoogleVoter()
+          && request.auth.uid == uid
+          && revealLive()
+          && blessingsMode() in ['review', 'open']
+          && resource.data.status != 'hidden'
+          && changed().hasOnly(['name', 'relation', 'text', 'status', 'updatedAt'])
+          && validBlessing(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+        // The family shows, hides or pins a wish to the naming certificate.
+        allow update: if canModeratePoll(pollId)
+          && changed().hasOnly(['status', 'featured', 'reviewedAt'])
+          && request.resource.data.status in ['pending', 'approved', 'hidden']
+          && optBool(request.resource.data, 'featured');
+        allow delete: if (signedIn() && request.auth.uid == uid) || canModeratePoll(pollId);
       }
     }
 

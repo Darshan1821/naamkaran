@@ -17,6 +17,9 @@
     </p>
     <div class="row">
       <button mat-flat-button (click)="preview()"><mat-icon>visibility</mat-icon> Preview</button>
+      @if (poll().revealStatus === 'revealed') {
+        <a mat-stroked-button [href]="'/p/' + poll().id + '/certificate'" target="_blank" rel="noopener"><mat-icon>workspace_premium</mat-icon> Certificate</a>
+      }
       @if (!readonly()) {
         <button mat-stroked-button (click)="editing.set(!editing())"><mat-icon>edit</mat-icon> Edit message, photo &amp; look</button>
         <span class="spacer"></span>
@@ -39,7 +42,7 @@
         </mat-form-field>
       </div>
       <h3>How the reveal looks</h3>
-      <app-reveal-style-fields [form]="styleForm" />
+      <app-reveal-style-fields [form]="styleForm" [showGames]="false" />
       <div class="row end">
         <button mat-button (click)="editing.set(false)">Cancel</button>
         <button mat-flat-button (click)="saveDetails()" [disabled]="busy()">Save</button>
@@ -95,7 +98,7 @@
     </div>
 
     <h3>How the reveal looks</h3>
-    <app-reveal-style-fields [form]="styleForm" />
+    <app-reveal-style-fields [form]="styleForm" [showGames]="false" />
 
     <h3>When to reveal</h3>
     <mat-radio-group formControlName="when" class="when">
@@ -131,3 +134,41 @@
     </div>
   </section>
 }
+
+<section class="nk-card games" aria-labelledby="games-h">
+  <h3 id="games-h">Guess the name &amp; blessings</h3>
+  <div class="game">
+    <mat-slide-toggle [checked]="poll().revealStyle.guessing" [disabled]="readonly() || savingGames()" (change)="setGames({ guessing: $event.checked })">
+      Guess the name
+    </mat-slide-toggle>
+    <p class="muted small">
+      While voting is open, voters can also guess which name you'll pick. Guesses stay private: at the reveal, everyone sees how many guessed right and who.
+    </p>
+    @if (poll().revealStyle.guessing) {
+      @if (reveal()?.guesses; as g) {
+        <p class="small"><mat-icon class="inline">track_changes</mat-icon> <strong>{{ g.correct }} of {{ g.total }}</strong> guessed {{ reveal()?.finalName }}.</p>
+      } @else if (guesses(); as list) {
+        <p class="small">
+          <mat-icon class="inline">track_changes</mat-icon>
+          <strong>{{ list.length }} {{ list.length === 1 ? 'guess' : 'guesses' }}</strong> so far
+          @if (topGuesses().length) {
+            · most guessed:
+            @for (t of topGuesses(); track t[0]; let last = $last) { <span class="name-display">{{ t[0] }}</span> ({{ t[1] }}){{ last ? '' : ', ' }} }
+          }
+        </p>
+      }
+    }
+  </div>
+  <div class="game">
+    <span class="lbl" id="bl-mode">Blessings wall</span>
+    <mat-radio-group [value]="poll().revealStyle.blessings" [disabled]="readonly() || savingGames()" (change)="setBlessings($event.value)" aria-labelledby="bl-mode" class="when">
+      @for (b of blessingModes; track b.key) {
+        <mat-radio-button [value]="b.key">{{ b.label }}</mat-radio-button>
+      }
+    </mat-radio-group>
+    <p class="muted small">
+      After the reveal, guests can leave a short wish for the baby on the reveal page.
+      @if (poll().revealStyle.blessings !== 'off') { Show, hide or pin them in the <a [routerLink]="[]" [queryParams]="{ tab: 'blessings' }" queryParamsHandling="merge">Blessings tab</a>. }
+    </p>
+  </div>
+</section>

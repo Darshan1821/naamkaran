@@ -28,6 +28,11 @@ export const POLLER_ROUTES: Routes = [
         title: '🎉 Meet our little one! · Naamkaran',
         loadComponent: () => import('./reveal/reveal-page').then((m) => m.RevealPage),
       },
+      {
+        path: 'certificate',
+        title: 'Naming certificate · Naamkaran',
+        loadComponent: () => import('./certificate/certificate-page').then((m) => m.CertificatePage),
+      },
     ],
   },
 ];

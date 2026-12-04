@@ -118,13 +118,29 @@ export interface RevealStyle {
   runnersUp: boolean;
   /** Shown to everyone on the reveal page. */
   thanksNote: string;
+  /** "Guess the name": voters predict the final name while the poll is open (missing = off). */
+  guessing: boolean;
+  /** Blessings wall on the reveal page (missing = off). */
+  blessings: BlessingsMode;
 }
+
+/** off: no wall · review: the family approves each wish first · open: wishes show straight away. */
+export const BLESSINGS_MODES = ['off', 'review', 'open'] as const;
+export type BlessingsMode = (typeof BLESSINGS_MODES)[number];
+export const BLESSINGS_MODE_LABELS: Readonly<Record<BlessingsMode, string>> = {
+  off: 'Off',
+  review: 'On, I approve each one first',
+  open: 'On, show them straight away',
+};
+
 export const DEFAULT_REVEAL_STYLE: RevealStyle = {
   style: 'envelope',
   celebration: 'confetti',
   showStats: true,
   runnersUp: false,
   thanksNote: '',
+  guessing: true,
+  blessings: 'review',
 };
 
 /** Fields the admin edits in the create stepper / settings tab. */
@@ -241,8 +257,18 @@ export interface Reveal {
   nakshatraLabel?: string;
   /** Other favourites (only when the family chose to show them). */
   runnersUp?: RunnerUp[];
+  /** "Guess the name" results (only when the family ran the game). */
+  guesses?: GuessStats | null;
   createdAt: Date | null;
   updatedAt: Date | null;
+}
+
+/** Snapshot of the guessing game saved with the reveal (guesses themselves stay private). */
+export interface GuessStats {
+  total: number;
+  correct: number;
+  /** Names of the people who guessed right, as they chose to be shown (first 40). */
+  names: string[];
 }
 
 export interface RunnerUp {

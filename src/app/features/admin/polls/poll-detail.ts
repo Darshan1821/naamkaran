@@ -5,7 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
+import { Blessing } from '../../../core/models/keepsake.model';
 import { effectiveStatus, Poll, PollName, Suggestion, Vote } from '../../../core/models/poll.model';
+import { KeepsakeService } from '../../../core/services/keepsake.service';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { PollsService } from '../../../core/services/polls.service';
 import { SuggestionsService } from '../../../core/services/suggestions.service';
@@ -16,12 +18,13 @@ import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { RevealAdmin } from '../reveal/reveal-admin';
 import { Workspace } from '../workspace';
 import { SuggestionsTable } from '../suggestions/suggestions-table';
+import { PollBlessingsTab } from './poll-blessings-tab';
 import { PollNamesTab } from './poll-names-tab';
 import { PollSettingsTab } from './poll-settings-tab';
 import { PollStats } from './poll-stats';
 import { PollVotersTab } from './poll-voters-tab';
 
-const TABS = ['results', 'names', 'voters', 'suggestions', 'share', 'reveal', 'settings'] as const;
+const TABS = ['results', 'names', 'voters', 'suggestions', 'share', 'reveal', 'blessings', 'settings'] as const;
 type Tab = (typeof TABS)[number];
 
 @Component({
@@ -40,6 +43,7 @@ type Tab = (typeof TABS)[number];
     PollSettingsTab,
     SuggestionsTable,
     RevealAdmin,
+    PollBlessingsTab,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './poll-detail.html',
@@ -52,6 +56,7 @@ export class PollDetail {
   private readonly pollsSvc = inject(PollsService);
   private readonly votesSvc = inject(VotesService);
   private readonly suggestionsSvc = inject(SuggestionsService);
+  private readonly keepsake = inject(KeepsakeService);
   private readonly router = inject(Router);
   private readonly crumbs = inject(BreadcrumbService);
   protected readonly ws = inject(Workspace);
@@ -74,6 +79,12 @@ export class PollDetail {
     toObservable(this.pollId).pipe(switchMap((id) => this.suggestionsSvc.forPoll$(id).pipe(catchError(() => of(null))))),
     { initialValue: undefined },
   );
+
+  protected readonly blessings = toSignal<Blessing[] | null | undefined>(
+    toObservable(this.pollId).pipe(switchMap((id) => this.keepsake.allBlessings$(id).pipe(catchError(() => of(null))))),
+    { initialValue: undefined },
+  );
+  protected readonly pendingBlessings = computed(() => (this.blessings() ?? []).filter((b) => b.status === 'pending').length);
 
   protected readonly selectedIndex = linkedSignal(() => Math.max(0, TABS.indexOf((this.tab() ?? 'results') as Tab)));
   protected readonly pendingCount = computed(() => (this.suggestions() ?? []).filter((s) => s.status === 'pending').length);

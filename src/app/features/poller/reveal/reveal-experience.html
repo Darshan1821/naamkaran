@@ -95,6 +95,29 @@
           </span>
         </div>
       }
+      @if (guesses(); as g) {
+        <div class="rx-fact rx-guess">
+          <mat-icon>track_changes</mat-icon>
+          <span>
+            @if (g.correct > 0) {
+              <strong>{{ g.correct }} of {{ g.total }}</strong> guessed {{ reveal().finalName }}!
+              <span class="rx-guessers">
+                @for (n of g.names; track $index) { <span class="tag">{{ n }}</span> }
+                @if (moreGuessers()) { <span class="muted small">and {{ moreGuessers() }} more</span> }
+              </span>
+            } @else {
+              Nobody guessed it! {{ g.total }} {{ g.total === 1 ? 'guess' : 'guesses' }}, and the parents surprised everyone.
+            }
+          </span>
+        </div>
+      }
+      @if (myGuess(); as mg) {
+        @if (guessedRight()) {
+          <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">emoji_events</mat-icon><span>You guessed right! 🎯</span></div>
+        } @else if (revealStyle().guessing) {
+          <div class="rx-fact"><mat-icon>track_changes</mat-icon><span>You guessed <span class="name-display">{{ mg.name }}</span>. So close!</span></div>
+        }
+      }
       @if (pickedByMe()) {
         <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">celebration</mat-icon><span>You picked this name! 🎉</span></div>
       }
@@ -126,7 +149,17 @@
         }
         <button mat-stroked-button (click)="copy()"><mat-icon>link</mat-icon> Copy link</button>
       }
-      <button mat-stroked-button (click)="downloadCard()"><mat-icon>download</mat-icon> Download card</button>
+      <button mat-stroked-button [matMenuTriggerFor]="cardMenu"><mat-icon>image</mat-icon> Download card</button>
+      <mat-menu #cardMenu="matMenu">
+        <button mat-menu-item (click)="downloadCard('story')">
+          <mat-icon>smartphone</mat-icon>
+          <span>Tall, for WhatsApp status &amp; stories</span>
+        </button>
+        <button mat-menu-item (click)="downloadCard('post')">
+          <mat-icon>crop_portrait</mat-icon>
+          <span>Post, for Instagram &amp; chats</span>
+        </button>
+      </mat-menu>
       <button mat-button (click)="replay()"><mat-icon>replay</mat-icon> Replay reveal</button>
     </div>
   </section>

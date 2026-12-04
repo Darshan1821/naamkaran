@@ -2,7 +2,7 @@
 
 A single Angular app with three areas:
 
-- **Poller** (`/p/:pollId`): family members sign in with Google, see the baby's details and traditional starting syllables, vote for their favourite names (once), suggest names, watch live results, and join the final **name reveal**.
+- **Poller** (`/p/:pollId`): family members sign in with Google, see the baby's details and traditional starting syllables, vote for their favourite names (once), suggest names, watch live results, guess the final name, join the **name reveal**, leave a blessing for the baby, and download the reveal card or naming certificate.
 - **Family portal** (`/family`, Phase 2): parents sign up with Google and request approval. Once approved, they run everything for **their own** babies: syllable calculator, polls, name moderation, reveal, co-owner invites, a name library and an activity log.
 - **Admin** (`/admin`): approve families; manage all couples → babies (Rashi / Nakshatra / Pada → syllables) → polls, with live charts, voter list, a results + voters spreadsheet (.xlsx) download, suggestion moderation, share links/QR codes, and a scheduled name reveal.
 
@@ -114,6 +114,13 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **Feedback**: signed-in Google users (pollers and families) send feedback, ideas or bug reports from the account menu. The dialog writes `feedback/{id}` (`type`, `message` 5–2000 chars, `page` path, `context`, `coupleId?`, `uid`, `email`, `name`, `userAgent`, `status: 'new'`). Rules: create only as yourself, and only admins can read, change `status` or delete. The admin inbox is `/admin/feedback`.
 - **Footer**: `AppFooter` is rendered by the root app on every page, except inside the admin/family portal shells, which draw it in their content area. It doesn't load Firebase.
 - **About** (`/about`): what Naamkaran is, a developer card and feedback buttons. Content lives in `core/config/app-info.ts`.
+
+### Guess the name, blessings & keepsakes
+Both are switched on per poll in the **Reveal** tab (card "Guess the name & blessings", saved straight away) and stored in `revealStyle.guessing` / `revealStyle.blessings` (`off` | `review` | `open`). Polls created before this have neither field and stay off. New polls take the family default from Settings → Name reveal, which is on for families who haven't saved one.
+- **Guess the name**: while the poll is open, a voter picks one name on the thank-you page → `polls/{id}/guesses/{uid}` (`nameId`, `name`, `displayName`). Rules: only yourself, only while open and the game is on, and the name must be an active ballot name. Only the family can read guesses. When the reveal is saved (or edited), `RevealService.statsFor` adds `guesses: { total, correct, names[≤40] }` to `reveal/main`, so the public sees "3 of 4 guessed Kabir" and who, never anyone's wrong guess. Signed-in guests also see "You guessed right!".
+- **Blessings wall**: after the reveal is live, a signed-in guest leaves one wish → `polls/{id}/blessings/{uid}` (`name`, `relation?`, `text` 2–280, `status`). In `review` mode it starts `pending`, in `open` mode `approved`. The public can read only `approved` ones, and an edit by the guest goes back for approval. The family (co-parents and helpers) shows, hides or pins wishes (`featured`, up to 6) in the poll's **Blessings** tab. The wall appears under the reveal once the animation finishes.
+- **Reveal card**: "Download card" on the reveal page offers a tall 1080×1920 image (WhatsApp status, stories) or a 1080×1350 post, with the vote line when the family shows the numbers. On phones it opens the share sheet with the image.
+- **Naming certificate** (`/p/:id/certificate`, public once revealed): an A4 page with the name, meaning, birth/rashi details (respecting the poll's display settings), naming date, voter count, the pinned blessings (or the first three), and signature lines, plus an optional page with every blessing. "Save as PDF / Print" uses the browser's print dialog, so any script prints correctly.
 
 ### Secret reveal
 The reveal's vote numbers (`voteCount`, `rank`, `totalVoters`, `onBallot`, `runnersUp`) are a snapshot, because guests can't read ballots. They are computed from the server's latest votes when the reveal is saved or edited, refreshed after a co-parent or admin removes a vote, and re-synced whenever the poll's Reveal tab notices they no longer match the live votes (`RevealService.refreshStats`, which writes only on a real change).

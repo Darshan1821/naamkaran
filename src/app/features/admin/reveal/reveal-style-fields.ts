@@ -5,6 +5,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import {
+  BLESSINGS_MODE_LABELS,
+  BLESSINGS_MODES,
+  BlessingsMode,
   Celebration,
   CELEBRATION_LABELS,
   CELEBRATIONS,
@@ -20,6 +23,8 @@ export type RevealStyleForm = FormGroup<{
   showStats: FormControl<boolean>;
   runnersUp: FormControl<boolean>;
   thanksNote: FormControl<string>;
+  guessing: FormControl<boolean>;
+  blessings: FormControl<BlessingsMode>;
 }>;
 
 export function createRevealStyleForm(r: RevealStyle): RevealStyleForm {
@@ -30,6 +35,8 @@ export function createRevealStyleForm(r: RevealStyle): RevealStyleForm {
     showStats: new FormControl(r.showStats, nn),
     runnersUp: new FormControl(r.runnersUp, nn),
     thanksNote: new FormControl(r.thanksNote, { ...nn, validators: Validators.maxLength(300) }),
+    guessing: new FormControl(r.guessing, nn),
+    blessings: new FormControl<BlessingsMode>(r.blessings, nn),
   });
 }
 
@@ -38,7 +45,7 @@ export function readRevealStyleForm(f: RevealStyleForm): RevealStyle {
   return { ...v, thanksNote: v.thanksNote.trim() };
 }
 
-/** Reveal look: animation, celebration, stats, runners-up and a thank-you note. */
+/** Reveal look: animation, celebration, stats, runners-up, a thank-you note, and (optionally) the games. */
 @Component({
   selector: 'app-reveal-style-fields',
   imports: [ReactiveFormsModule, MatRadioModule, MatSlideToggleModule, MatFormFieldModule, MatInputModule],
@@ -70,6 +77,19 @@ export function readRevealStyleForm(f: RevealStyleForm): RevealStyle {
         <textarea matInput formControlName="thanksNote" rows="2" maxlength="300" placeholder="Thank you for helping us choose 💛"></textarea>
         <mat-hint align="end">{{ form().controls.thanksNote.value.length }}/300</mat-hint>
       </mat-form-field>
+      @if (showGames()) {
+        <div class="rs-toggles">
+          <mat-slide-toggle formControlName="guessing">Guess the name: voters predict your pick while voting is open</mat-slide-toggle>
+        </div>
+        <div class="rs-block">
+          <span class="lbl" [id]="uid + '-bl'">Blessings wall after the reveal</span>
+          <mat-radio-group formControlName="blessings" [attr.aria-labelledby]="uid + '-bl'">
+            @for (b of blessingModes; track b.key) {
+              <mat-radio-button [value]="b.key">{{ b.label }}</mat-radio-button>
+            }
+          </mat-radio-group>
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -106,7 +126,10 @@ export function readRevealStyleForm(f: RevealStyleForm): RevealStyle {
 })
 export class RevealStyleFields {
   readonly form = input.required<RevealStyleForm>();
+  /** Guess-the-name and blessings options (the poll's Reveal tab shows them in their own card). */
+  readonly showGames = input(true);
   protected readonly uid = `rs${Math.random().toString(36).slice(2, 8)}`;
   protected readonly styles = REVEAL_STYLES.map((key) => ({ key, label: REVEAL_STYLE_LABELS[key] }));
   protected readonly celebrations = CELEBRATIONS.map((key) => ({ key, label: CELEBRATION_LABELS[key] }));
+  protected readonly blessingModes = BLESSINGS_MODES.map((key) => ({ key, label: BLESSINGS_MODE_LABELS[key] }));
 }

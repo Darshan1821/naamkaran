@@ -332,6 +332,18 @@
   }
 }
 
+.rx-guess {
+  align-items: flex-start;
+}
+
+.rx-guessers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .rx-runners {
   align-items: flex-start;
 

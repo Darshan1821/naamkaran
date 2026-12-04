@@ -1,4 +1,5 @@
 import {
+  BLESSINGS_MODES,
   CELEBRATIONS,
   DEFAULT_DISPLAY,
   DEFAULT_POLL_SETTINGS,
@@ -98,15 +99,22 @@ export function readDisplayMap(v: unknown): PollDisplay {
   };
 }
 
-export function readRevealStyle(v: unknown): RevealStyle {
+/**
+ * Tolerant reader for a reveal look. On a poll (`newFeatures: 'off'`) a missing guessing game or
+ * blessings wall stays off, so running polls don't change; family defaults use the new defaults.
+ */
+export function readRevealStyle(v: unknown, newFeatures: 'off' | 'default' = 'off'): RevealStyle {
   const r = obj(v);
   const D = DEFAULT_REVEAL_STYLE;
+  const off = newFeatures === 'off';
   return {
     style: pick(r['style'], REVEAL_STYLES, D.style),
     celebration: pick(r['celebration'], CELEBRATIONS, D.celebration),
     showStats: bool(r['showStats'], D.showStats),
     runnersUp: bool(r['runnersUp'], D.runnersUp),
     thanksNote: typeof r['thanksNote'] === 'string' ? r['thanksNote'].slice(0, 300) : D.thanksNote,
+    guessing: bool(r['guessing'], off ? false : D.guessing),
+    blessings: pick(r['blessings'], BLESSINGS_MODES, off ? 'off' : D.blessings),
   };
 }
 
@@ -136,7 +144,7 @@ export function readCouplePrefs(v: unknown): CouplePrefs {
         ? s['blocked'].filter((x): x is string => typeof x === 'string').slice(0, MAX_BLOCKED)
         : [],
     },
-    reveal: readRevealStyle(p['reveal']),
+    reveal: readRevealStyle(p['reveal'], 'default'),
   };
 }
 

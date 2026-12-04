@@ -16,11 +16,13 @@ import {
 } from '../models/couple.model';
 import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/family-prefs.model';
 import { isRelation } from '../models/relation.model';
+import { Blessing, BlessingStatus, Guess } from '../models/keepsake.model';
 import { FEEDBACK_STATUSES, FEEDBACK_TYPES, Feedback, FeedbackStatus, FeedbackType } from '../models/feedback.model';
 import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OWNER_ROLES, OwnerRecord, OwnerRole } from '../models/family.model';
 import {
   Ballot,
   DEFAULT_APPEARANCE,
+  GuessStats,
   ListedVoter,
   NameGender,
   NameSource,
@@ -328,6 +330,33 @@ export const revealConverter = readConverter<Reveal>((_id, d) => ({
         .map((r) => ({ name: r['name'] as string, votes: num(r['votes'], 0) }))
         .slice(0, 3)
     : undefined,
+  guesses: readGuessStats(d['guesses']),
+  createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
+}));
+
+function readGuessStats(v: unknown): GuessStats | null {
+  if (!v || typeof v !== 'object') return null;
+  const g = obj(v);
+  return { total: num(g['total'], 0), correct: num(g['correct'], 0), names: strList(g['names']).slice(0, 100) };
+}
+
+export const guessConverter = readConverter<Guess>((id, d) => ({
+  uid: id,
+  nameId: str(d['nameId']) ?? '',
+  name: str(d['name']) ?? '',
+  displayName: str(d['displayName']) ?? '',
+  createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
+}));
+
+export const blessingConverter = readConverter<Blessing>((id, d) => ({
+  uid: id,
+  name: str(d['name']) ?? '',
+  relation: isRelation(d['relation']) ? d['relation'] : undefined,
+  text: str(d['text']) ?? '',
+  status: oneOf<BlessingStatus>(d['status'], ['pending', 'approved', 'hidden'], 'pending'),
+  featured: d['featured'] === true,
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
 }));

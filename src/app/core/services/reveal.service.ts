@@ -12,9 +12,10 @@ import {
 import { Observable } from 'rxjs';
 import { matchingSyllable } from '../data/jyotish.data';
 import { FIRESTORE } from '../firebase/firebase';
-import { Poll, PollName, Reveal, RevealInput, RevealStyle } from '../models/poll.model';
+import { Guess, GUESS_NAMES_SHOWN } from '../models/keepsake.model';
+import { GuessStats, Poll, PollName, Reveal, RevealInput, RevealStyle } from '../models/poll.model';
 import { isPermissionDenied } from '../utils/error-messages';
-import { revealConverter, pollNameConverter, voteConverter } from '../utils/firestore-converters';
+import { guessConverter, revealConverter, pollNameConverter, voteConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, docData$ } from '../utils/firestore-rx';
 import { nameKey } from '../utils/name-utils';
 import { computeTally } from '../utils/tally';
@@ -33,10 +34,25 @@ function statsPayload(s: RevealStats, runnersUpOn: boolean): Record<string, unkn
     totalVoters: s.totalVoters,
     matchedSyllable: s.matchedSyllable ?? null,
     runnersUp: runnersUpOn ? (s.runnersUp ?? []).map((x) => ({ name: x.name, votes: x.votes })) : null,
+    guesses: s.guesses ? { total: s.guesses.total, correct: s.guesses.correct, names: [...s.guesses.names] } : null,
   };
 }
 
-/** True when the stored reveal numbers no longer match `s`. */
+/** "Guess the name" tally: who picked the final name (matched on the name, so renames still count). */
+export function guessStats(guesses: readonly Guess[], names: readonly PollName[], finalName: string): GuessStats {
+  const key = nameKey(finalName);
+  const byId = new Map(names.map((n) => [n.id, n]));
+  const right = guesses
+    .filter((g) => nameKey(byId.get(g.nameId)?.name ?? g.name) === key)
+    .sort((a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0));
+  return { total: guesses.length, correct: right.length, names: right.slice(0, GUESS_NAMES_SHOWN).map((g) => g.displayName) };
+}
+
+function sameGuesses(a: GuessStats | null | undefined, b: GuessStats | null | undefined): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+/** True when the stored vote numbers no longer match `s` (the guess tally is compared separately). */
 export function statsDiffer(r: Reveal, s: RevealStats, runnersUpOn: boolean): boolean {
   const stored = {
     onBallot: r.onBallot,
@@ -46,7 +62,9 @@ export function statsDiffer(r: Reveal, s: RevealStats, runnersUpOn: boolean): bo
     matchedSyllable: r.matchedSyllable ?? null,
     runnersUp: runnersUpOn ? (r.runnersUp ?? []).map((x) => ({ name: x.name, votes: x.votes })) : null,
   };
-  return JSON.stringify(stored) !== JSON.stringify(statsPayload(s, runnersUpOn));
+  const live = statsPayload(s, runnersUpOn);
+  delete live['guesses'];
+  return JSON.stringify(stored) !== JSON.stringify(live);
 }
 
 export interface RevealDetails {
@@ -88,20 +106,25 @@ export class RevealService {
   }
 
   /**
-   * How a name fared in a poll: used for the "18 votes (#1 on the family poll)" line.
+   * How a name fared in a poll: used for the "18 votes (#1 on the family poll)" line, plus the
+   * "Guess the name" tally when the family runs the game.
    * Always read from the server, so the reveal reflects the latest votes (not the local cache).
    */
-  async statsFor(pollId: string, finalName: string, syllables: readonly string[]): Promise<RevealStats> {
-    const [namesSnap, votesSnap] = await Promise.all([
+  async statsFor(poll: Poll, finalName: string): Promise<RevealStats> {
+    const pollId = poll.id;
+    const [namesSnap, votesSnap, guessSnap] = await Promise.all([
       getDocsFromServer(collection(this.db, 'polls', pollId, 'names').withConverter(pollNameConverter)),
       getDocsFromServer(collection(this.db, 'polls', pollId, 'votes').withConverter(voteConverter)),
+      poll.revealStyle.guessing
+        ? getDocsFromServer(collection(this.db, 'polls', pollId, 'guesses').withConverter(guessConverter))
+        : Promise.resolve(null),
     ]);
-    return this.statsFromData(
-      namesSnap.docs.map((d) => d.data()),
-      votesSnap.docs.map((d) => d.data()),
-      finalName,
-      syllables,
-    );
+    const names = namesSnap.docs.map((d) => d.data());
+    const stats = this.statsFromData(names, votesSnap.docs.map((d) => d.data()), finalName, poll.syllables);
+    return {
+      ...stats,
+      guesses: guessSnap ? guessStats(guessSnap.docs.map((d) => d.data()), names, finalName) : null,
+    };
   }
 
   statsFromData(
@@ -163,6 +186,7 @@ export class RevealService {
         matchedSyllable: stats?.matchedSyllable ?? null,
         nakshatraLabel: p.nakshatraLabel,
         runnersUp: opts.style.runnersUp ? (stats?.runnersUp ?? []) : null,
+        guesses: stats?.guesses ?? null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -197,7 +221,7 @@ export class RevealService {
   /** Edits the message/photo/meaning and the look of an existing reveal without changing its time. */
   /** Edits the reveal's texts and look, and refreshes its vote numbers from the latest votes. */
   async updateDetails(poll: Poll, finalName: string, details: RevealDetails, style: RevealStyle): Promise<void> {
-    const stats = await this.statsFor(poll.id, finalName, poll.syllables);
+    const stats = await this.statsFor({ ...poll, revealStyle: style }, finalName);
     const batch = new ChunkedBatch(this.db);
     batch.update(doc(this.db, 'polls', poll.id, 'reveal', 'main'), {
       meaning: details.meaning?.trim() || null,
@@ -220,9 +244,9 @@ export class RevealService {
     const snap = await getDocFromServer(this.ref(poll.id));
     if (!snap.exists()) return false;
     const r = snap.data();
-    const stats = await this.statsFor(poll.id, r.finalName, poll.syllables);
+    const stats = await this.statsFor(poll, r.finalName);
     const runnersUpOn = poll.revealStyle.runnersUp;
-    if (!statsDiffer(r, stats, runnersUpOn)) return false;
+    if (!statsDiffer(r, stats, runnersUpOn) && sameGuesses(r.guesses, stats.guesses)) return false;
     await updateDoc(doc(this.db, 'polls', poll.id, 'reveal', 'main'), { ...statsPayload(stats, runnersUpOn), updatedAt: serverTimestamp() });
     return true;
   }

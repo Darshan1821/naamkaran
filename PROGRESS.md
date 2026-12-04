@@ -127,6 +127,14 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] "Download spreadsheet" on the Results and Voters tabs: one .xlsx with Summary, Results (ranked names) and Voters (who picked what) tabs, built in the browser with no library (`core/utils/xlsx-export.ts`); replaces the voters CSV
 - [ ] Rollout: `npm run build && firebase deploy --only hosting` (no rules change)
 
+## ✅ Guess the name, blessings & keepsakes
+- [x] Guess the name: voters guess on the thank-you page while voting is open (private). The reveal shows "N of M guessed X" + who, and "You guessed right!"
+- [x] Blessings wall under the reveal: one wish per guest, family approves (or shows straight away), hides, pins to the certificate. New poll tab "Blessings" with a waiting badge
+- [x] Reveal card: tall status/story size + post size, with vote numbers. On phones it goes straight to the share sheet
+- [x] Naming certificate page (`/p/:id/certificate`), A4, "Save as PDF / Print", optional all-blessings page
+- [x] Fix: poll QR codes failed to draw in some builds (`qrcode` default export)
+- [ ] Rollout: `firebase deploy --only firestore` (rules: `guesses`, `blessings`, `revealStyle.guessing/blessings`) **before** `npm run build && firebase deploy --only hosting`
+
 ## ⏳ Phase 4C rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (roles: `owners.role`, `invites.role`, helper/viewer limits; `media/cover`, `voters`, `appearance.headingFont/hasCover`, `display.showWhoVoted`, `identity.listed`). Owners without a role stay co-parents, and polls without the new fields look and work as before
 - [ ] `npm run build && firebase deploy --only hosting`

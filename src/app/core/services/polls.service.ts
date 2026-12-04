@@ -27,7 +27,7 @@ import { nameKey, normalizeName } from '../utils/name-utils';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 
-export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media'] as const;
+export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media', 'guesses', 'blessings'] as const;
 
 function ts(d: Date | null | undefined): Timestamp | null {
   return d ? Timestamp.fromDate(d) : null;
@@ -134,6 +134,8 @@ export class PollsService {
       showStats: r.showStats,
       runnersUp: r.runnersUp,
       thanksNote: r.thanksNote.trim().slice(0, 300),
+      guessing: r.guessing,
+      blessings: r.blessings,
     };
   }
 

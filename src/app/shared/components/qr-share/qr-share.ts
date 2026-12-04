@@ -113,7 +113,8 @@ export class QrShare {
       this.qr.set(null);
       if (!this.showQr()) return;
       import('qrcode')
-        .then((m) => m.toDataURL(url, { width: 400, margin: 1, color: { dark: '#3B2A3F', light: '#FFFFFF' } }))
+        // The library is CommonJS: depending on the build its functions sit on the module or on `default`.
+        .then((m) => (m.default ?? m).toDataURL(url, { width: 400, margin: 1, color: { dark: '#3B2A3F', light: '#FFFFFF' } }))
         .then(
           (data) => this.qr.set(data),
           (err: unknown) => console.error(err),
