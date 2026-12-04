@@ -9,6 +9,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { isPollAcceptingVotes, Poll, PollName, Vote } from '../../../core/models/poll.model';
 import { ToastService } from '../../../core/services/toast.service';
+import { RevealService } from '../../../core/services/reveal.service';
 import { VotesService } from '../../../core/services/votes.service';
 import { downloadCsv, slugify } from '../../../core/utils/csv-export';
 import { relationShort } from '../../../core/models/relation.model';
@@ -158,6 +159,7 @@ export class PollVotersTab {
   readonly canRemove = input(true);
 
   private readonly votesSvc = inject(VotesService);
+  private readonly revealSvc = inject(RevealService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
@@ -243,7 +245,9 @@ export class PollVotersTab {
     if (!ok) return;
     try {
       await this.votesSvc.removeVote(this.poll().id, v);
-      this.toast.success('Vote removed');
+      // A revealed (or scheduled) name shows vote numbers: bring them up to date too.
+      const updated = this.poll().revealStatus !== 'none' && (await this.revealSvc.refreshStats(this.poll()).catch(() => false));
+      this.toast.success(updated ? 'Vote removed. The reveal’s vote numbers were updated too.' : 'Vote removed');
     } catch (err) {
       this.toast.error(err);
     }

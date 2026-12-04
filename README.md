@@ -116,6 +116,8 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **About** (`/about`): what Naamkaran is, a developer card and feedback buttons. Content lives in `core/config/app-info.ts`.
 
 ### Secret reveal
+The reveal's vote numbers (`voteCount`, `rank`, `totalVoters`, `onBallot`, `runnersUp`) are a snapshot, because guests can't read ballots. They are computed from the server's latest votes when the reveal is saved or edited, refreshed after a co-parent or admin removes a vote, and re-synced whenever the poll's Reveal tab notices they no longer match the live votes (`RevealService.refreshStats`, which writes only on a real change).
+
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 
 ## 5. Decisions & assumptions

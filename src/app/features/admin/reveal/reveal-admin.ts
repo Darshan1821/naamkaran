@@ -14,7 +14,7 @@ import { MatTimepickerModule } from '@angular/material/timepicker';
 import { catchError, of, switchMap } from 'rxjs';
 import { DEFAULT_REVEAL_STYLE, Poll, PollName, Reveal, RevealInput, Vote } from '../../../core/models/poll.model';
 import { PollsService } from '../../../core/services/polls.service';
-import { RevealDetails, RevealService } from '../../../core/services/reveal.service';
+import { RevealDetails, RevealService, statsDiffer } from '../../../core/services/reveal.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { combineDateTime, formatDateTime } from '../../../core/utils/date-utils';
 import { nameKey } from '../../../core/utils/name-utils';
@@ -88,6 +88,8 @@ export class RevealAdmin {
   /** How the reveal looks (saved on the poll; seeded from the family default when the poll was created). */
   protected readonly styleForm = createRevealStyleForm(DEFAULT_REVEAL_STYLE);
   private styleFor = '';
+  /** Last live tally the reveal numbers were synced for (one refresh per change). */
+  private syncedKey = '';
 
   private readonly nameQuery = toSignal(this.form.controls.finalName.valueChanges, { initialValue: '' });
   protected readonly when = toSignal(this.form.controls.when.valueChanges, { initialValue: this.form.controls.when.value });
@@ -107,6 +109,22 @@ export class RevealAdmin {
         if (this.styleFor === p.id && this.styleForm.dirty) return;
         this.styleFor = p.id;
         this.styleForm.reset(createRevealStyleForm(p.revealStyle).getRawValue());
+      });
+    });
+    // Keep the reveal's vote numbers in step with the latest votes (e.g. a vote was removed or the
+    // poll was reopened after the reveal). The page's live votes spot a change; the refresh itself
+    // re-reads everything from the server and only writes when the stored numbers are out of date.
+    effect(() => {
+      const r = this.reveal();
+      if (!r || this.readonly()) return;
+      const p = this.poll();
+      const live = this.currentStats(r.finalName);
+      if (!statsDiffer(r, live, p.revealStyle.runnersUp)) return;
+      const key = JSON.stringify([p.id, r.finalName, live.voteCount, live.totalVoters, live.rank, live.runnersUp]);
+      if (key === this.syncedKey) return;
+      this.syncedKey = key;
+      untracked(() => {
+        this.revealSvc.refreshStats(p).catch((err: unknown) => console.warn('Reveal numbers not refreshed', err));
       });
     });
     // When a reveal exists, load its editable details into the form.
@@ -219,7 +237,8 @@ export class RevealAdmin {
         });
         if (applyAll) targets = [poll, ...others];
       }
-      const statsByPoll = new Map<string, Stats>([[poll.id, this.currentStats(d.finalName)]]);
+      // Latest votes from the server, not what this page last rendered.
+      const statsByPoll = new Map<string, Stats>([[poll.id, await this.revealSvc.statsFor(poll.id, d.finalName, poll.syllables)]]);
       for (const p of targets.slice(1)) {
         statsByPoll.set(p.id, await this.revealSvc.statsFor(p.id, d.finalName, p.syllables));
       }
@@ -245,8 +264,7 @@ export class RevealAdmin {
     this.busy.set(true);
     try {
       const name = this.reveal()?.finalName ?? this.details().finalName;
-      const runnersUp = this.currentStats(name).runnersUp ?? [];
-      await this.revealSvc.updateDetails(this.poll().id, this.details(), readRevealStyleForm(this.styleForm), runnersUp);
+      await this.revealSvc.updateDetails(this.poll(), name, this.details(), readRevealStyleForm(this.styleForm));
       this.styleForm.markAsPristine();
       this.editing.set(false);
       this.toast.success('Reveal updated');

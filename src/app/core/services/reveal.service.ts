@@ -4,7 +4,7 @@ import {
   deleteField,
   doc,
   getDocFromServer,
-  getDocs,
+  getDocsFromServer,
   serverTimestamp,
   Timestamp,
   updateDoc,
@@ -12,7 +12,7 @@ import {
 import { Observable } from 'rxjs';
 import { matchingSyllable } from '../data/jyotish.data';
 import { FIRESTORE } from '../firebase/firebase';
-import { Poll, PollName, Reveal, RevealInput, RevealStyle, RunnerUp } from '../models/poll.model';
+import { Poll, PollName, Reveal, RevealInput, RevealStyle } from '../models/poll.model';
 import { isPermissionDenied } from '../utils/error-messages';
 import { revealConverter, pollNameConverter, voteConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, docData$ } from '../utils/firestore-rx';
@@ -21,6 +21,33 @@ import { computeTally } from '../utils/tally';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { PollsService } from './polls.service';
+
+export type RevealStats = Omit<RevealInput, keyof RevealDetails>;
+
+/** The vote numbers stored on reveal/main (runners-up only when the family shows them). */
+function statsPayload(s: RevealStats, runnersUpOn: boolean): Record<string, unknown> {
+  return {
+    onBallot: s.onBallot,
+    voteCount: s.voteCount,
+    rank: s.rank ?? null,
+    totalVoters: s.totalVoters,
+    matchedSyllable: s.matchedSyllable ?? null,
+    runnersUp: runnersUpOn ? (s.runnersUp ?? []).map((x) => ({ name: x.name, votes: x.votes })) : null,
+  };
+}
+
+/** True when the stored reveal numbers no longer match `s`. */
+export function statsDiffer(r: Reveal, s: RevealStats, runnersUpOn: boolean): boolean {
+  const stored = {
+    onBallot: r.onBallot,
+    voteCount: r.voteCount,
+    rank: r.rank ?? null,
+    totalVoters: r.totalVoters,
+    matchedSyllable: r.matchedSyllable ?? null,
+    runnersUp: runnersUpOn ? (r.runnersUp ?? []).map((x) => ({ name: x.name, votes: x.votes })) : null,
+  };
+  return JSON.stringify(stored) !== JSON.stringify(statsPayload(s, runnersUpOn));
+}
 
 export interface RevealDetails {
   finalName: string;
@@ -60,11 +87,14 @@ export class RevealService {
     }
   }
 
-  /** How a name fared in a poll: used for the "18 votes (#1 on the family poll)" line. */
-  async statsFor(pollId: string, finalName: string, syllables: readonly string[]): Promise<Omit<RevealInput, keyof RevealDetails>> {
+  /**
+   * How a name fared in a poll: used for the "18 votes (#1 on the family poll)" line.
+   * Always read from the server, so the reveal reflects the latest votes (not the local cache).
+   */
+  async statsFor(pollId: string, finalName: string, syllables: readonly string[]): Promise<RevealStats> {
     const [namesSnap, votesSnap] = await Promise.all([
-      getDocs(collection(this.db, 'polls', pollId, 'names').withConverter(pollNameConverter)),
-      getDocs(collection(this.db, 'polls', pollId, 'votes').withConverter(voteConverter)),
+      getDocsFromServer(collection(this.db, 'polls', pollId, 'names').withConverter(pollNameConverter)),
+      getDocsFromServer(collection(this.db, 'polls', pollId, 'votes').withConverter(voteConverter)),
     ]);
     return this.statsFromData(
       namesSnap.docs.map((d) => d.data()),
@@ -165,18 +195,36 @@ export class RevealService {
   }
 
   /** Edits the message/photo/meaning and the look of an existing reveal without changing its time. */
-  async updateDetails(pollId: string, details: RevealDetails, style: RevealStyle, runnersUp: readonly RunnerUp[]): Promise<void> {
+  /** Edits the reveal's texts and look, and refreshes its vote numbers from the latest votes. */
+  async updateDetails(poll: Poll, finalName: string, details: RevealDetails, style: RevealStyle): Promise<void> {
+    const stats = await this.statsFor(poll.id, finalName, poll.syllables);
     const batch = new ChunkedBatch(this.db);
-    batch.update(doc(this.db, 'polls', pollId, 'reveal', 'main'), {
+    batch.update(doc(this.db, 'polls', poll.id, 'reveal', 'main'), {
       meaning: details.meaning?.trim() || null,
       origin: details.origin?.trim() || null,
       revealMessage: details.revealMessage?.trim() || null,
       babyPhotoUrl: details.babyPhotoUrl?.trim() || null,
-      runnersUp: style.runnersUp ? runnersUp.map((r) => ({ ...r })) : null,
+      ...statsPayload(stats, style.runnersUp),
       updatedAt: serverTimestamp(),
     });
-    batch.update(doc(this.db, 'polls', pollId), { revealStyle: this.polls.revealStylePayload(style), updatedAt: serverTimestamp() });
+    batch.update(doc(this.db, 'polls', poll.id), { revealStyle: this.polls.revealStylePayload(style), updatedAt: serverTimestamp() });
     await batch.commit();
+  }
+
+  /**
+   * Recomputes the reveal's vote numbers (count, rank, voters, runners-up) from the latest
+   * votes on the server, and saves them only if they changed. Returns true when it saved.
+   * Used after a vote is removed and whenever the Reveal tab notices the numbers are out of date.
+   */
+  async refreshStats(poll: Poll): Promise<boolean> {
+    const snap = await getDocFromServer(this.ref(poll.id));
+    if (!snap.exists()) return false;
+    const r = snap.data();
+    const stats = await this.statsFor(poll.id, r.finalName, poll.syllables);
+    const runnersUpOn = poll.revealStyle.runnersUp;
+    if (!statsDiffer(r, stats, runnersUpOn)) return false;
+    await updateDoc(doc(this.db, 'polls', poll.id, 'reveal', 'main'), { ...statsPayload(stats, runnersUpOn), updatedAt: serverTimestamp() });
+    return true;
   }
 
   /** Reveal look for a poll that hasn't been revealed yet (or the family default). */
