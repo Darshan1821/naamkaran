@@ -90,6 +90,10 @@ export interface PollCreateData {
     .content {
       max-height: 78vh;
     }
+    /* The step body clips overflow; give outlined fields' floating labels room at the top. */
+    :host ::ng-deep .mat-vertical-content {
+      padding-top: 10px;
+    }
     .intro {
       margin: 0 0 8px;
     }
