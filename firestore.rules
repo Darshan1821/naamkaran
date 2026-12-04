@@ -51,6 +51,10 @@ service cloud.firestore {
     function canReadPoll(pollId) { return isAdmin() || ownsCouple(poll(pollId).coupleId); }
     function canManagePoll(pollId) { return isAdmin() || canManageCouple(poll(pollId).coupleId); }
     function canModeratePoll(pollId) { return isAdmin() || canModerateCouple(poll(pollId).coupleId); }
+    function newPollInBatch(pollId) {
+      let path = /databases/$(db)/documents/polls/$(pollId);
+      return !exists(path) && existsAfter(path) && canModerateCouple(getAfter(path).data.coupleId);
+    }
     function showsWhoVoted(pollId) { return poll(pollId).get('display', {}).get('showWhoVoted', false) == true; }
     function pollOpen(pollId) {
       let p = poll(pollId);
@@ -326,7 +330,9 @@ service cloud.firestore {
 
       match /names/{nameId} {
         allow read: if poll(pollId).status in ['open', 'closed'] || canReadPoll(pollId);
-        allow write: if canModeratePoll(pollId); // co-parents and helpers
+        // Co-parents and helpers. A new poll is written in the same batch as its first names, so
+        // while it doesn't exist yet, check the poll as it will be after the batch.
+        allow write: if newPollInBatch(pollId) || canModeratePoll(pollId);
       }
 
       // Cover photo for the poll page (a small compressed image; the poll doc itself is public too).

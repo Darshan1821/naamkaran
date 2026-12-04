@@ -133,6 +133,7 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Reveal card: tall status/story size + post size, with vote numbers. On phones it goes straight to the share sheet
 - [x] Naming certificate page (`/p/:id/certificate`), A4, "Save as PDF / Print", optional all-blessings page
 - [x] Fix: poll QR codes failed to draw in some builds (`qrcode` default export)
+- [x] Fix (rules): families couldn't create a poll together with its names ("Missing or insufficient permissions"). The names rule looked up a poll that only exists after the batch. Admins were unaffected
 - [ ] Rollout: `firebase deploy --only firestore` (rules: `guesses`, `blessings`, `revealStyle.guessing/blessings`) **before** `npm run build && firebase deploy --only hosting`
 
 ## ⏳ Phase 4C rollout (needs you)
