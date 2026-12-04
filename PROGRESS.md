@@ -70,3 +70,13 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [ ] `firebase deploy --only firestore` (new rules + `auditLog` index; also needed for recorded votes), then `npm run build && firebase deploy --only hosting`
 - [ ] Optional: App Check site key (README §1 step 4), then enforce
 - [ ] End-to-end on the live project: register a family with a second Google account → approve → baby → poll → vote → reveal; invite a partner
+
+## 🧭 Phase 3 — poller profile & "My votes" (spec: `docs/PRD-phase-3.md`, not started)
+- [ ] Public header on `/`, `/p/**`, `/me/**`: sign in / avatar, theme toggle, account menu (bottom sheet on phones)
+- [ ] Theme gains "System" mode
+- [ ] `/me/votes`: every vote grouped couple → baby → poll, status, picks, medals, reveal + "Your pick won", filters, search, recently viewed
+- [ ] `/me/suggestions` with statuses and reasons; `/me` profile with stats, appearance, switch account, sign out
+- [ ] `/me/**` 3-item bottom nav on phones; mobile designs per PRD §6a (360/390/430 px + desktop)
+- [ ] Rules: own-only collection-group `list` for votes and suggestions (+ emulator checks, Phase 1/2 checks unchanged)
+- [ ] `firestore.indexes.json` field overrides: `votes.uid`, `suggestions.suggestedByUid` (collection-group)
+- [ ] Thank-you "See all your votes", landing "Your polls"
