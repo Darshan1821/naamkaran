@@ -6,7 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { FamilyService } from '../../core/services/family.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { friendlyError } from '../../core/utils/error-messages';
+import { friendlyError, isPermissionDenied } from '../../core/utils/error-messages';
 import { SignInCard } from '../poller/components/sign-in-card';
 
 /** /family: what couples get, and Google sign-in that leads to registration or the portal. */
@@ -162,7 +162,12 @@ export class FamilyLanding {
       const owner = await this.family.getOwner(user.uid);
       await this.router.navigateByUrl(owner ? '/family/overview' : '/family/register');
     } catch (err) {
-      this.error.set(friendlyError(err));
+      console.error('Family sign-in check failed', err);
+      this.error.set(
+        isPermissionDenied(err)
+          ? 'We couldn’t check your family profile. The site’s database rules may be out of date: please ask the Naamkaran team to deploy them.'
+          : friendlyError(err),
+      );
     } finally {
       this.busy.set(false);
     }

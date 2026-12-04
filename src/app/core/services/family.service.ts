@@ -18,6 +18,7 @@ import { FIRESTORE } from '../firebase/firebase';
 import { Couple, coupleDisplayName, CoupleInput, MAX_OWNERS } from '../models/couple.model';
 import { Invite, OwnerRecord } from '../models/family.model';
 import { inviteConverter, ownerConverter } from '../utils/firestore-converters';
+import { isPermissionDenied } from '../utils/error-messages';
 import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
 import { coupleProfilePayload } from './couples.service';
@@ -49,7 +50,9 @@ export class FamilyService {
     try {
       const snap = await getDocFromServer(this.ownerRef(uid));
       return snap.exists() ? snap.data() : null;
-    } catch {
+    } catch (err) {
+      // A rules denial is final; only fall back to the cache when the server can't be reached.
+      if (isPermissionDenied(err)) throw err;
       const snap = await getDoc(this.ownerRef(uid));
       return snap.exists() ? snap.data() : null;
     }
