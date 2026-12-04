@@ -19,6 +19,7 @@ import { RevealAdmin } from '../reveal/reveal-admin';
 import { Workspace } from '../workspace';
 import { SuggestionsTable } from '../suggestions/suggestions-table';
 import { PollBlessingsTab } from './poll-blessings-tab';
+import { PollInsights } from './poll-insights';
 import { PollNamesTab } from './poll-names-tab';
 import { PollSettingsTab } from './poll-settings-tab';
 import { PollStats } from './poll-stats';
@@ -44,6 +45,7 @@ type Tab = (typeof TABS)[number];
     SuggestionsTable,
     RevealAdmin,
     PollBlessingsTab,
+    PollInsights,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './poll-detail.html',

@@ -37,6 +37,7 @@
               <app-skeleton variant="block" [count]="2" [height]="240" />
             } @else {
               <app-poll-stats [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" />
+              <app-poll-insights [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" [suggestions]="suggestions()" />
             }
           </div>
         </ng-template>

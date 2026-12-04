@@ -136,6 +136,10 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Fix (rules): families couldn't create a poll together with its names ("Missing or insufficient permissions"). The names rule looked up a poll that only exists after the batch. Admins were unaffected
 - [ ] Rollout: `firebase deploy --only firestore` (rules: `guesses`, `blessings`, `revealStyle.guessing/blessings`) **before** `npm run build && firebase deploy --only hosting`
 
+## ✅ Insights panel
+- [x] Results tab → Insights: favourites by family side (Mum's, Dad's, siblings & cousins, friends), plain-language highlights, turnout tiles, suggestion and guess stats
+- [x] No new data or rules: it works on running polls as is. It ships with hosting
+
 ## ⏳ Phase 4C rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (roles: `owners.role`, `invites.role`, helper/viewer limits; `media/cover`, `voters`, `appearance.headingFont/hasCover`, `display.showWhoVoted`, `identity.listed`). Owners without a role stay co-parents, and polls without the new fields look and work as before
 - [ ] `npm run build && firebase deploy --only hosting`

@@ -122,6 +122,13 @@ Both are switched on per poll in the **Reveal** tab (card "Guess the name & bles
 - **Reveal card**: "Download card" on the reveal page offers a tall 1080×1920 image (WhatsApp status, stories) or a 1080×1350 post, with the vote line when the family shows the numbers. On phones it opens the share sheet with the image.
 - **Naming certificate** (`/p/:id/certificate`, public once revealed): an A4 page with the name, meaning, birth/rashi details (respecting the poll's display settings), naming date, voter count, the pinned blessings (or the first three), and signature lines, plus an optional page with every blessing. "Save as PDF / Print" uses the browser's print dialog, so any script prints correctly.
 
+### Insights
+The poll's **Results** tab (family only) has an Insights section under the charts. It is computed in the browser by `computeInsights()` (`core/utils/insights.ts`) from data the family already loads, so it needs no new data or rules.
+- **By family side**: each vote's relation maps to Mum's side (nani, nana, mama, mami, masi, masa), Dad's side (dadi, dada, kaka, kaki, fai, fua, chacha, chachi, bua), Siblings & cousins, Friends, or Didn't say. Each side shows its voter count and top 3 names.
+- **Highlights** in plain words: "Mum's side loved Kiaan: 4 of 4 picked it" (a side needs at least 2 voters and 40%), both sides agreeing or leaning different ways, a tie or a close race, guesses vs votes, the best-placed suggested name, changed votes, unvoted names, and the last 24 hours.
+- **Turnout**: voters, last 24 h, busiest day, average names picked, changed votes, recorded for others, and the share who said their relation.
+- **Suggestions**: suggested, added, declined, waiting, and the share of picks that went to suggested names. **Guesses**: the top guesses, when the game is on.
+
 ### Secret reveal
 The reveal's vote numbers (`voteCount`, `rank`, `totalVoters`, `onBallot`, `runnersUp`) are a snapshot, because guests can't read ballots. They are computed from the server's latest votes when the reveal is saved or edited, refreshed after a co-parent or admin removes a vote, and re-synced whenever the poll's Reveal tab notices they no longer match the live votes (`RevealService.refreshStats`, which writes only on a real change).
 
