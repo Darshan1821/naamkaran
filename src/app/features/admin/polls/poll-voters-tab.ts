@@ -89,7 +89,12 @@ interface VoterRow {
           </ng-container>
           <ng-container matColumnDef="createdAt">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Voted</th>
-            <td mat-cell *matCellDef="let r" class="muted small nowrap">{{ fmt(r.vote.createdAt) }}</td>
+            <td mat-cell *matCellDef="let r" class="muted small nowrap">
+              {{ fmt(r.vote.createdAt) }}
+              @if (r.vote.updatedAt) {
+                <br /><span class="changed">Changed {{ fmt(r.vote.updatedAt) }}</span>
+              }
+            </td>
           </ng-container>
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
@@ -127,6 +132,9 @@ interface VoterRow {
     }
     .nowrap {
       white-space: nowrap;
+    }
+    .changed {
+      color: var(--nk-gold-ink);
     }
     .recorded {
       font-size: 0.75rem;
@@ -200,12 +208,13 @@ export class PollVotersTab {
       r.vote.email,
       r.picks.join('; '),
       r.vote.createdAt?.toISOString() ?? '',
+      r.vote.updatedAt?.toISOString() ?? '',
       r.vote.source === 'proxy' ? (r.vote.recordedByName ?? '') : '',
       r.vote.note ?? '',
     ]);
     downloadCsv(
       `${slugify(this.poll().title)}-voters.csv`,
-      ['Name', 'Email', 'Picks', 'Voted at', 'Recorded by', 'Note'],
+      ['Name', 'Email', 'Picks', 'Voted at', 'Changed at', 'Recorded by', 'Note'],
       rows,
     );
   }

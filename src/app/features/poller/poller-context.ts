@@ -96,6 +96,22 @@ export class PollerContext {
 
   readonly hasVoted = computed(() => !!this.myVote());
 
+  /** When the voter last saved their picks. */
+  readonly votedAt = computed(() => {
+    const v = this.myVote();
+    return v ? (v.updatedAt ?? v.createdAt) : null;
+  });
+
+  /** Ids of ballot names added after the voter last saved (e.g. approved suggestions). */
+  readonly newNameIds = computed(() => {
+    const at = this.votedAt();
+    if (!at) return new Set<string>();
+    return new Set(this.names().filter((n) => n.createdAt && n.createdAt > at).map((n) => n.id));
+  });
+
+  /** Voters can change their picks for as long as the poll accepts votes. */
+  readonly canChangeVote = computed(() => this.hasVoted() && this.acceptingVotes());
+
   readonly mySuggestions = toSignal(
     toObservable(this.voterKey).pipe(
       distinctUntilChanged(),

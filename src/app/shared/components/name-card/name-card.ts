@@ -28,6 +28,9 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
         @if (name().origin) {
           <span class="tag">{{ name().origin }}</span>
         }
+        @if (isNew()) {
+          <span class="tag tag-new"><mat-icon>fiber_new</mat-icon>New since you voted</span>
+        }
         @if (name().source === 'suggestion') {
           <span class="tag tag-suggested"><mat-icon>favorite</mat-icon>Suggested by family</span>
         }
@@ -38,6 +41,8 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
 export class NameCard {
   readonly name = input.required<PollName>();
   readonly selected = input(false);
+  /** Added after the voter last voted. */
+  readonly isNew = input(false);
   readonly toggle = output<void>();
   protected readonly genderLabels = GENDER_LABELS;
 }

@@ -82,6 +82,8 @@ export interface Vote {
   photoURL: string;
   nameIds: string[];
   createdAt: Date | null;
+  /** Set when the voter changed their picks after first voting. */
+  updatedAt?: Date | null;
   userAgent?: string;
   /** 'proxy': entered by an admin/owner for someone without Google (id `proxy_…`, no email). */
   source?: 'proxy';

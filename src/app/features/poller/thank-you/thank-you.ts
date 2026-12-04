@@ -29,6 +29,22 @@ import { PollerContext } from '../poller-context';
     MatIconModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .new-names {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--nk-marigold) 20%, transparent);
+      color: var(--nk-gold-ink);
+      font-weight: 600;
+    }
+    .change-btn {
+      margin-top: 4px;
+    }
+  `,
   template: `
     @if (ctx.poll() === null) {
       <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you." />
@@ -61,6 +77,18 @@ import { PollerContext } from '../poller-context';
                 <strong class="name-display">{{ n }}</strong>{{ last ? '' : ', ' }}
               }
             </p>
+            @if (ctx.canChangeVote()) {
+              @if (newCount()) {
+                <p class="new-names" role="status">
+                  <mat-icon>fiber_new</mat-icon>
+                  {{ newCount() }} new {{ newCount() === 1 ? 'name has' : 'names have' }} been added since you voted.
+                </p>
+              }
+              <a mat-stroked-button class="change-btn" [routerLink]="['/p', poll.id]" [queryParams]="{ change: 1 }">
+                <mat-icon>edit</mat-icon> Change my vote
+              </a>
+              <p class="muted small">You can change your picks until the poll closes.</p>
+            }
           </section>
 
           <section class="nk-card">
@@ -89,6 +117,7 @@ export class ThankYou {
   protected readonly ctx = inject(PollerContext);
   private readonly router = inject(Router);
   protected readonly name = computed(() => firstName(this.ctx.voter()?.displayName));
+  protected readonly newCount = computed(() => this.ctx.newNameIds().size);
 
   constructor() {
     effect(() => this.ctx.use(this.pollId()));

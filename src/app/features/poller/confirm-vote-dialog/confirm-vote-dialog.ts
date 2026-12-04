@@ -5,6 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 
 export interface ConfirmVoteData {
   names: string[];
+  /** Changing an existing vote rather than voting for the first time. */
+  updating?: boolean;
 }
 
 @Component({
@@ -12,9 +14,9 @@ export interface ConfirmVoteData {
   imports: [MatDialogModule, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>Ready to vote?</h2>
+    <h2 mat-dialog-title>{{ data.updating ? 'Update your vote?' : 'Ready to vote?' }}</h2>
     <mat-dialog-content>
-      <p class="muted">You picked {{ data.names.length }} {{ data.names.length === 1 ? 'name' : 'names' }}:</p>
+      <p class="muted">{{ data.updating ? 'Your new picks' : 'You picked' }}: {{ data.names.length }} {{ data.names.length === 1 ? 'name' : 'names' }}</p>
       <ul class="picked">
         @for (n of data.names; track n; let i = $index) {
           <li class="name-display" animate.enter="enter-pop" [style.animation-delay.ms]="i * 70">
@@ -22,12 +24,12 @@ export interface ConfirmVoteData {
           </li>
         }
       </ul>
-      <p class="banner"><mat-icon>lock</mat-icon> Votes can't be changed after submitting.</p>
+      <p class="banner"><mat-icon>edit_note</mat-icon> You can change your vote until the poll closes.</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button [mat-dialog-close]="false">Go back</button>
       <button mat-flat-button [mat-dialog-close]="true" cdkFocusInitial>
-        <mat-icon>how_to_vote</mat-icon> Submit my vote
+        <mat-icon>how_to_vote</mat-icon> {{ data.updating ? 'Update my vote' : 'Submit my vote' }}
       </button>
     </mat-dialog-actions>
   `,

@@ -200,6 +200,7 @@ export const voteConverter = readConverter<Vote>((id, d, snap) => ({
   photoURL: str(d['photoURL']) ?? '',
   nameIds: strList(d['nameIds']),
   createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
   userAgent: str(d['userAgent']),
   source: d['source'] === 'proxy' ? 'proxy' : undefined,
   recordedByUid: str(d['recordedByUid']),

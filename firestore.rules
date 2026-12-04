@@ -4,7 +4,8 @@ rules_version = '2';
 // Platform admins: a document must exist at admins/{uid} (created manually in the console).
 // Couple owners (Phase 2): Google accounts linked to one couple through owners/{uid}. They manage
 //   only their own couple's babies and polls, and only while the couple is approved.
-// Pollers: Google accounts with a verified email. One vote per uid per poll, create-only.
+// Pollers: Google accounts with a verified email. One vote per uid per poll; the voter may change
+// their picks while the poll is open.
 // Recorded votes: admins / approved couple owners may enter votes for people without Google (proxy_ ids).
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -273,7 +274,15 @@ service cloud.firestore {
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid))
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
         allow create: if proxyVote(uid);
-        allow update: if false;   // votes are final
+        // The voter may change their picks while the poll is open (ballot updated in the same batch).
+        allow update: if isGoogleVoter()
+          && request.auth.uid == uid
+          && pollOpen(pollId)
+          && changed().hasOnly(['nameIds', 'updatedAt', 'userAgent'])
+          && validNameIds(request.resource.data.nameIds, pollId)
+          && request.resource.data.updatedAt == request.time
+          && optString(request.resource.data, 'userAgent', 300)
+          && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
         allow delete: if canManagePoll(pollId); // remove spam/test votes (ballot deleted in the same batch)
       }
 
@@ -304,7 +313,14 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid))
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid)).data.get('source', '') == 'proxy';
-        allow update: if false;
+        // Changing a vote: must match the voter's updated votes doc in the same batch.
+        allow update: if isGoogleVoter()
+          && request.auth.uid == uid
+          && pollOpen(pollId)
+          && changed().hasOnly(['nameIds', 'updatedAt'])
+          && validNameIds(request.resource.data.nameIds, pollId)
+          && request.resource.data.updatedAt == request.time
+          && getAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid)).data.nameIds == request.resource.data.nameIds;
         allow delete: if canManagePoll(pollId);
       }
 

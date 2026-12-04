@@ -47,6 +47,8 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] `ng build`: zero errors, zero warnings; initial bundle unchanged (354 kB)
 - [x] Recorded (proxy) votes: admins and approved owners record votes for family members without Google (Voters tab → *Record a vote*); rules + 19 emulator checks (87 total, all Phase 1 checks still pass)
 
+- [x] Voters can change their vote while the poll is open (thank-you → *Change my vote*, picks preselected, "New since you voted" badges); rules + 12 emulator checks (99 total)
+
 ## 🎨 UI/UX review fixes (ui-ux-pro-max audit)
 - [x] Contrast: `--nk-gold-ink` (5.6:1) for eyebrows, gold icons and syllable pills (were 2.1–3.5:1)
 - [x] No text below 12px; ballot chip remove buttons have a 44×44 tap area

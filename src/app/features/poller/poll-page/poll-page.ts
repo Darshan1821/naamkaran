@@ -53,6 +53,8 @@ type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | '
 })
 export class PollPage {
   readonly pollId = input.required<string>();
+  /** `?change=1`: a voter who already voted is changing their picks. */
+  readonly change = input<string>();
 
   protected readonly ctx = inject(PollerContext);
   private readonly votes = inject(VotesService);
@@ -90,8 +92,19 @@ export class PollPage {
     if (!this.ctx.voter()) return 'signin';
     const vote = this.ctx.myVote();
     if (vote === undefined) return 'checking';
-    if (vote) return 'voted';
+    if (vote) return this.changing() ? 'ballot' : 'voted';
     return 'ballot';
+  });
+
+  /** Changing an existing vote (only while the poll accepts votes). */
+  protected readonly changing = computed(() => !!this.change() && this.ctx.canChangeVote());
+  private prefilledFor: string | null = null;
+
+  /** Picks identical to the saved vote: nothing to update. */
+  protected readonly unchanged = computed(() => {
+    const saved = this.ctx.myVote()?.nameIds ?? [];
+    const now = this.validSelected();
+    return this.changing() && now.length === saved.length && now.every((id) => saved.includes(id));
   });
 
   /** Selected ids that still exist on the (active) ballot. */
@@ -109,7 +122,8 @@ export class PollPage {
   protected readonly min = computed(() => this.ctx.poll()?.minSelections ?? 1);
   protected readonly max = computed(() => this.ctx.poll()?.maxSelections ?? 5);
   protected readonly canSubmit = computed(
-    () => this.validSelected().length >= this.min() && !this.submitting() && this.ctx.network.online(),
+    () =>
+      this.validSelected().length >= this.min() && !this.submitting() && this.ctx.network.online() && !this.unchanged(),
   );
 
   protected readonly filtered = computed(() => {
@@ -142,6 +156,15 @@ export class PollPage {
           title: `${p.title} · ${p.coupleDisplayName}`,
           description: `${p.coupleDisplayName} need your help choosing a name. Pick your favourites!`,
         });
+      }
+    });
+
+    // Changing a vote: start from the saved picks (once per vote).
+    effect(() => {
+      const vote = this.ctx.myVote();
+      if (this.changing() && vote && this.prefilledFor !== vote.id) {
+        this.prefilledFor = vote.id;
+        this.selected.set([...vote.nameIds]);
       }
     });
 
@@ -188,7 +211,8 @@ export class PollPage {
       this.toast.error('You’re offline. Please reconnect to submit your vote.');
       return;
     }
-    const data: ConfirmVoteData = { names: this.selectedNames().map((n) => n.name) };
+    const updating = this.changing();
+    const data: ConfirmVoteData = { names: this.selectedNames().map((n) => n.name), updating };
     const ok = await firstValueFrom(
       this.dialog
         .open<ConfirmVoteDialog, ConfirmVoteData, boolean>(ConfirmVoteDialog, { data, width: '420px', maxWidth: '94vw' })
@@ -198,15 +222,33 @@ export class PollPage {
 
     this.submitting.set(true);
     try {
-      await this.votes.submitVote(poll.id, user, this.validSelected());
-      navigator.vibrate?.(15); // short haptic confirmation on phones that support it
-      void celebrate('vote');
+      if (updating) {
+        await this.votes.updateVote(poll.id, user, this.validSelected());
+        navigator.vibrate?.(15);
+        this.toast.success('Your vote has been updated');
+      } else {
+        await this.votes.submitVote(poll.id, user, this.validSelected());
+        navigator.vibrate?.(15); // short haptic confirmation on phones that support it
+        void celebrate('vote');
+      }
       await this.router.navigate(['/p', poll.id, 'thank-you'], { replaceUrl: true });
     } catch (err) {
-      await this.handleSubmitError(err, poll.id, user.uid);
+      if (updating) await this.handleUpdateError(err, poll.id);
+      else await this.handleSubmitError(err, poll.id, user.uid);
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  private async handleUpdateError(err: unknown, pollId: string): Promise<void> {
+    if (isPermissionDenied(err)) {
+      const fresh = await this.polls.getPoll(pollId).catch(() => null);
+      if (!fresh || !isPollAcceptingVotes(fresh)) {
+        this.toast.error('Sorry, this poll just closed. Your earlier vote still counts.');
+        return;
+      }
+    }
+    this.toast.error(err, 'We couldn’t update your vote. Your earlier vote still counts — please try again.');
   }
 
   private async handleSubmitError(err: unknown, pollId: string, uid: string): Promise<void> {

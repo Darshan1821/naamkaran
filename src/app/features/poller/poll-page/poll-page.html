@@ -82,12 +82,19 @@
 
             <section class="ballot" aria-labelledby="ballot-h">
               <div class="ballot-head">
-                <h2 id="ballot-h">Pick your favourites</h2>
+                <h2 id="ballot-h">{{ changing() ? 'Change your vote' : 'Pick your favourites' }}</h2>
+                @if (changing()) {
+                  <p class="muted">
+                    Your current picks are selected. Tap names to add or remove them, then update your vote.
+                    <a [routerLink]="['/p', poll.id, 'thank-you']">Keep my current vote</a>
+                  </p>
+                } @else {
                 <p class="muted">
                   Tap the names you love — you can choose
                   @if (min() > 1) { at least {{ min() }} and }
                   up to {{ max() }}.
                 </p>
+                }
               </div>
 
               <div class="filters">
@@ -144,6 +151,7 @@
                     <app-name-card
                       [name]="n"
                       [selected]="isSelected(n.id)"
+                      [isNew]="changing() && ctx.newNameIds().has(n.id)"
                       (toggle)="toggle(n.id)"
                       animate.enter="enter-up"
                       [style.--i]="i < 12 ? i : 0"
@@ -174,7 +182,7 @@
                   } @else {
                     <mat-icon>how_to_vote</mat-icon>
                   }
-                  Submit vote
+                  {{ changing() ? (unchanged() ? 'No changes yet' : 'Update vote') : 'Submit vote' }}
                 </button>
               </div>
             </div>

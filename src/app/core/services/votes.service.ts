@@ -73,6 +73,25 @@ export class VotesService {
   }
 
   /**
+   * The voter changes their own picks while the poll is open. Updates votes/{uid} and
+   * ballots/{uid} together; the rules reject either one alone.
+   */
+  async updateVote(pollId: string, user: User, nameIds: readonly string[]): Promise<void> {
+    const ids = [...new Set(nameIds)];
+    const batch = writeBatch(this.db);
+    batch.update(doc(this.db, 'polls', pollId, 'votes', user.uid), {
+      nameIds: ids,
+      updatedAt: serverTimestamp(),
+      userAgent: navigator.userAgent.slice(0, 300),
+    });
+    batch.update(doc(this.db, 'polls', pollId, 'ballots', user.uid), {
+      nameIds: ids,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
+  /**
    * Admin / couple owner: records the picks of someone who can't sign in with Google.
    * Writes votes/proxy_<id> (identity + who recorded it) and the matching anonymous ballot in one batch.
    */

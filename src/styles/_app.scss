@@ -155,6 +155,12 @@ html.dark-theme .tag-warn {
   color: var(--nk-girl-fg);
 }
 
+.tag-new {
+  background: color-mix(in srgb, var(--nk-marigold) 20%, transparent);
+  color: var(--nk-gold-ink);
+  font-weight: 600;
+}
+
 .status-chip {
   display: inline-flex;
   align-items: center;
