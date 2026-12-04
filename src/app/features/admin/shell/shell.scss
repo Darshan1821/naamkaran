@@ -115,6 +115,18 @@ mat-nav-list {
   }
 }
 
+.topbar {
+  align-items: center;
+}
+
+// The avatar is larger than a 24px icon: centre it in the 48px button instead of the icon padding.
+.avatar-btn {
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .small-avatar {
   width: 32px;
   height: 32px;

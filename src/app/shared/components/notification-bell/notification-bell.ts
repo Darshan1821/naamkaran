@@ -78,7 +78,8 @@ const ICONS: Readonly<Record<NotificationType, string>> = {
   styles: `
     :host {
       position: relative;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
     }
     .dot {
       position: absolute;
