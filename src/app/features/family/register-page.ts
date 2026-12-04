@@ -18,7 +18,7 @@ import { CoupleFormFields, createCoupleForm, readCoupleForm } from './couple-for
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="reg hero-bg">
-      <form class="card nk-card" (ngSubmit)="submit()" animate.enter="enter-up">
+      <form class="card nk-card" [formGroup]="form" (ngSubmit)="submit()" animate.enter="enter-up">
         <div class="eyebrow">Step 1 of 2 · Your family</div>
         <h1>Tell us about your family</h1>
         <p class="muted">
