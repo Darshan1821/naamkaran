@@ -50,6 +50,12 @@
             </p>
             <div class="row cc-foot">
               <span class="tag"><mat-icon>child_care</mat-icon>{{ c.babyCount }} {{ c.babyCount === 1 ? 'baby' : 'babies' }}</span>
+              @if (c.approvalStatus !== 'approved') {
+                <span class="tag tag-warn">{{ approvalLabels[c.approvalStatus] }}</span>
+              }
+              @if (c.origin === 'self') {
+                <mat-icon class="origin" matTooltip="Self-registered with Google">person_add</mat-icon>
+              }
               <span class="spacer"></span>
               <a mat-icon-button [routerLink]="['/admin/couples', c.id]" matTooltip="View" aria-label="View couple"><mat-icon>visibility</mat-icon></a>
               <button mat-icon-button (click)="edit(c)" matTooltip="Edit" aria-label="Edit couple"><mat-icon>edit</mat-icon></button>
@@ -69,7 +75,12 @@
           </ng-container>
           <ng-container matColumnDef="names">
             <th mat-header-cell *matHeaderCellDef>Couple</th>
-            <td mat-cell *matCellDef="let c"><a [routerLink]="['/admin/couples', c.id]">{{ c.partner1Name }} &amp; {{ c.partner2Name }}</a></td>
+            <td mat-cell *matCellDef="let c">
+              <a [routerLink]="['/admin/couples', c.id]">{{ c.partner1Name }} &amp; {{ c.partner2Name }}</a>
+              @if (c.approvalStatus !== 'approved') {
+                <span class="tag tag-warn">{{ approvalLabel(c) }}</span>
+              }
+            </td>
           </ng-container>
           <ng-container matColumnDef="city">
             <th mat-header-cell *matHeaderCellDef>City</th>

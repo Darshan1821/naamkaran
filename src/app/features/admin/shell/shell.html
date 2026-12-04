@@ -6,9 +6,14 @@
     [opened]="!isMobile()"
     [fixedInViewport]="isMobile()"
   >
-    <a class="brand" routerLink="/admin/dashboard" (click)="isMobile() && drawer.close()">
+    <a class="brand" [routerLink]="homeLink" (click)="isMobile() && drawer.close()">
       <img src="favicon.svg" alt="" width="32" height="32" />
-      <span>Naamkaran</span>
+      <span class="brand-text">
+        <span>{{ title() }}</span>
+        @if (!ws.isAdmin) {
+          <small>Family portal</small>
+        }
+      </span>
     </a>
     <mat-nav-list>
       @for (item of nav(); track item.link) {
@@ -51,6 +56,7 @@
         }
       </nav>
       <span class="spacer"></span>
+      <app-notification-bell [tasks]="tasks()" />
       <button
         mat-icon-button
         (click)="theme.toggle()"
@@ -63,13 +69,19 @@
         <span class="avatar small-avatar">{{ auth.user()?.email ?? 'A' | initials }}</span>
       </button>
       <mat-menu #userMenu="matMenu" xPosition="before">
-        <div class="menu-email" mat-menu-item disabled>{{ auth.user()?.email }}</div>
+        <div class="menu-email" mat-menu-item disabled>{{ auth.user()?.email }}{{ ws.isAdmin ? '' : ' (Google)' }}</div>
         <mat-divider />
+        @if (!ws.isAdmin) {
+          <a mat-menu-item routerLink="/" ><mat-icon>how_to_vote</mat-icon> Open a poll as a guest</a>
+        }
         <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon> Logout</button>
       </mat-menu>
     </mat-toolbar>
 
     <main class="main">
+      @if (!ws.isAdmin) {
+        <app-family-status-banner />
+      }
       <router-outlet />
     </main>
   </mat-sidenav-content>

@@ -1,11 +1,14 @@
 rules_version = '2';
 
 // Naamkaran — Firestore security rules.
-// Admins: a document must exist at admins/{uid} (created manually in the console).
+// Platform admins: a document must exist at admins/{uid} (created manually in the console).
+// Couple owners (Phase 2): Google accounts linked to one couple through owners/{uid}. They manage
+//   only their own couple's babies and polls, and only while the couple is approved.
 // Pollers: Google accounts with a verified email. One vote per uid per poll, create-only.
 service cloud.firestore {
   match /databases/{db}/documents {
 
+    // ---------- Identity ----------
     function signedIn() { return request.auth != null; }
     function isAdmin() {
       return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
@@ -15,7 +18,26 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true;
     }
+    function myEmail() { return request.auth.token.email.lower(); }
+
+    // ---------- Couple ownership ----------
+    function ownerPath(uid) { return /databases/$(db)/documents/owners/$(uid); }
+    function couplePath(cid) { return /databases/$(db)/documents/couples/$(cid); }
+    function invitePath(id) { return /databases/$(db)/documents/invites/$(id); }
+    function ownsCouple(cid) {
+      return isGoogleVoter()
+        && exists(ownerPath(request.auth.uid))
+        && get(ownerPath(request.auth.uid)).data.coupleId == cid;
+    }
+    // Couples created before Phase 2 have no approvalStatus: they count as approved.
+    function approvalOf(cid) { return get(couplePath(cid)).data.get('approvalStatus', 'approved'); }
+    function canReadCouple(cid) { return isAdmin() || ownsCouple(cid); }
+    function canManageCouple(cid) { return isAdmin() || (ownsCouple(cid) && approvalOf(cid) == 'approved'); }
+
+    // ---------- Polls ----------
     function poll(pollId) { return get(/databases/$(db)/documents/polls/$(pollId)).data; }
+    function canReadPoll(pollId) { return isAdmin() || ownsCouple(poll(pollId).coupleId); }
+    function canManagePoll(pollId) { return isAdmin() || canManageCouple(poll(pollId).coupleId); }
     function pollOpen(pollId) {
       let p = poll(pollId);
       return p.status == 'open'
@@ -30,17 +52,159 @@ service cloud.firestore {
         && ids.toSet().size() == ids.size();
     }
 
+    function optString(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
     // ---------- Admins (console only) ----------
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
 
-    // ---------- Couples & babies (admin only) ----------
+    // ---------- Owners: one couple per Google account (doc id = uid) ----------
+    match /owners/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create: if isGoogleVoter()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['coupleId', 'email', 'displayName', 'photoURL', 'inviteId', 'createdAt'])
+        && request.resource.data.coupleId is string
+        && request.resource.data.email == myEmail()
+        && optString(request.resource.data, 'displayName', 80)
+        && optString(request.resource.data, 'photoURL', 500)
+        && request.resource.data.createdAt == request.time
+        && (selfRegistration(uid) || acceptingInvite(uid));
+      allow update: if false;
+      allow delete: if isAdmin();
+
+      // A brand-new couple created in the same batch, owned only by this account.
+      function selfRegistration(uid) {
+        let cid = request.resource.data.coupleId;
+        let c = getAfter(couplePath(cid)).data;
+        return !('inviteId' in request.resource.data)
+          && !exists(couplePath(cid))
+          && c.origin == 'self'
+          && c.ownerUids == [uid]
+          && c.approvalStatus == 'pending';
+      }
+      // A valid, unused, unexpired invite that this batch marks as used by this account.
+      function acceptingInvite(uid) {
+        let id = request.resource.data.inviteId;
+        let inv = get(invitePath(id)).data;
+        return id is string
+          && inv.coupleId == request.resource.data.coupleId
+          && inv.usedBy == null
+          && request.time < inv.expiresAt
+          && getAfter(invitePath(id)).data.usedBy == uid;
+      }
+    }
+
+    // ---------- Co-owner invites (the random doc id is the secret) ----------
+    match /invites/{inviteId} {
+      allow get: if isAdmin() || isGoogleVoter();
+      allow list: if isAdmin() || ownsCouple(resource.data.coupleId);
+      allow create: if (isAdmin() || (ownsCouple(request.resource.data.coupleId) && approvalOf(request.resource.data.coupleId) != 'suspended'))
+        && request.resource.data.keys().hasOnly(['coupleId', 'coupleDisplayName', 'createdBy', 'createdByEmail', 'createdAt', 'expiresAt', 'usedBy', 'usedAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.coupleDisplayName is string
+        && request.resource.data.coupleDisplayName.size() <= 130
+        && request.resource.data.usedBy == null
+        && request.resource.data.usedAt == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(15, 'd')
+        && get(couplePath(request.resource.data.coupleId)).data.get('ownerUids', []).size() < 4;
+      // Accepting: only usedBy/usedByEmail/usedAt, together with creating owners/{uid}.
+      allow update: if isGoogleVoter()
+        && resource.data.usedBy == null
+        && request.time < resource.data.expiresAt
+        && changed().hasOnly(['usedBy', 'usedByEmail', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedByEmail == myEmail()
+        && request.resource.data.usedAt == request.time
+        && getAfter(ownerPath(request.auth.uid)).data.coupleId == resource.data.coupleId;
+      allow delete: if isAdmin() || ownsCouple(resource.data.coupleId);
+    }
+
+    // ---------- Couples & babies ----------
     match /couples/{coupleId} {
-      allow read, write: if isAdmin();
+      function profileKeys() {
+        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote'];
+      }
+      function validProfile(d) {
+        return d.partner1Name is string && d.partner1Name.size() > 0 && d.partner1Name.size() <= 60
+          && d.partner2Name is string && d.partner2Name.size() > 0 && d.partner2Name.size() <= 60
+          && d.coverColor in ['marigold', 'rose', 'sage', 'sky', 'plum', 'peach']
+          && optString(d, 'familyName', 60)
+          && optString(d, 'email', 120)
+          && optString(d, 'phone', 30)
+          && optString(d, 'city', 60)
+          && optString(d, 'notes', 1000)
+          && optString(d, 'teamNote', 500);
+      }
+      function statusNow() { return resource.data.get('approvalStatus', 'approved'); }
+      function selfRegister() {
+        let d = request.resource.data;
+        return isGoogleVoter()
+          && d.keys().hasOnly(profileKeys().concat(['babyCount', 'origin', 'ownerUids', 'ownerEmails', 'approvalStatus',
+               'createdBy', 'createdAt', 'updatedAt', 'submittedAt', 'termsAcceptedAt']))
+          && validProfile(d)
+          && d.origin == 'self'
+          && d.ownerUids == [request.auth.uid]
+          && d.ownerEmails == [myEmail()]
+          && d.approvalStatus == 'pending'
+          && d.babyCount == 0
+          && d.createdBy == request.auth.uid
+          && d.createdAt == request.time
+          && d.submittedAt == request.time
+          && d.termsAcceptedAt == request.time
+          && getAfter(ownerPath(request.auth.uid)).data.coupleId == coupleId;
+      }
+      function ownerEdit() {
+        return ownsCouple(coupleId)
+          && statusNow() != 'suspended'
+          && changed().hasOnly(profileKeys().concat(['updatedAt']))
+          && validProfile(request.resource.data);
+      }
+      function ownerResubmit() {
+        return ownsCouple(coupleId)
+          && statusNow() == 'rejected'
+          && request.resource.data.approvalStatus == 'pending'
+          && request.resource.data.resubmittedAt == request.time
+          && changed().hasOnly(profileKeys().concat(['approvalStatus', 'resubmittedAt', 'updatedAt']))
+          && validProfile(request.resource.data);
+      }
+      // babyCount moves by one with a baby create/delete in the same batch.
+      function ownerBabyCount() {
+        return ownsCouple(coupleId)
+          && statusNow() == 'approved'
+          && changed().hasOnly(['babyCount', 'updatedAt'])
+          && (request.resource.data.babyCount == resource.data.babyCount + 1
+              || request.resource.data.babyCount == resource.data.babyCount - 1);
+      }
+      // A new co-owner adds exactly themselves while creating owners/{uid} from an invite.
+      function partnerJoin() {
+        let after = getAfter(ownerPath(request.auth.uid)).data;
+        return isGoogleVoter()
+          && changed().hasOnly(['ownerUids', 'ownerEmails', 'updatedAt'])
+          && request.resource.data.ownerUids == resource.data.get('ownerUids', []).concat([request.auth.uid])
+          && request.resource.data.ownerEmails == resource.data.get('ownerEmails', []).concat([myEmail()])
+          && request.resource.data.ownerUids.size() <= 4
+          && after.coupleId == coupleId
+          && after.inviteId is string;
+      }
+
+      allow get: if canReadCouple(coupleId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() || selfRegister();
+      allow update: if isAdmin() || ownerEdit() || ownerResubmit() || ownerBabyCount() || partnerJoin();
+      allow delete: if isAdmin();
+
       match /babies/{babyId} {
-        allow read, write: if isAdmin();
+        allow read: if canReadCouple(coupleId);
+        allow write: if canManageCouple(coupleId);
       }
     }
 
@@ -52,24 +216,31 @@ service cloud.firestore {
       allow get: if isAdmin()
         || resource == null
         || resource.data.status in ['draft', 'open', 'closed'];
-      allow list, create, update, delete: if isAdmin();
+      // Couple owners must filter their queries on coupleId.
+      allow list: if isAdmin() || ownsCouple(resource.data.coupleId);
+      allow create: if canManageCouple(request.resource.data.coupleId)
+        && exists(/databases/$(db)/documents/couples/$(request.resource.data.coupleId)/babies/$(request.resource.data.babyId));
+      allow update: if canManageCouple(resource.data.coupleId)
+        && request.resource.data.coupleId == resource.data.coupleId
+        && request.resource.data.babyId == resource.data.babyId;
+      allow delete: if canManageCouple(resource.data.coupleId);
 
       match /names/{nameId} {
-        allow read: if isAdmin() || poll(pollId).status in ['open', 'closed'];
-        allow write: if isAdmin();
+        allow read: if poll(pollId).status in ['open', 'closed'] || canReadPoll(pollId);
+        allow write: if canManagePoll(pollId);
       }
 
-      // Identity-bearing votes: admin-only reads (plus your own).
+      // Identity-bearing votes: admins and the poll's couple (plus your own).
       match /votes/{uid} {
-        allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
-        allow list: if isAdmin();
+        allow get: if (signedIn() && request.auth.uid == uid) || canReadPoll(pollId);
+        allow list: if canReadPoll(pollId);
         allow create: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
           && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'userAgent'])
           && request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt'])
           && request.resource.data.uid == uid
-          && request.resource.data.email == request.auth.token.email.lower()
+          && request.resource.data.email == myEmail()
           && request.resource.data.displayName is string
           && request.resource.data.photoURL is string
           && validNameIds(request.resource.data.nameIds, pollId)
@@ -77,7 +248,7 @@ service cloud.firestore {
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid))
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
         allow update: if false;   // votes are final
-        allow delete: if isAdmin(); // admin removes spam/test votes (ballot deleted in the same batch)
+        allow delete: if canManagePoll(pollId); // remove spam/test votes (ballot deleted in the same batch)
       }
 
       // Anonymous ballots used for voter-facing live results.
@@ -90,7 +261,7 @@ service cloud.firestore {
           || (p.resultsVisibility in ['after-vote', 'after-close'] && p.status == 'closed');
       }
       match /ballots/{uid} {
-        allow read: if isAdmin() || resultsVisible() || (signedIn() && request.auth.uid == uid);
+        allow read: if resultsVisible() || (signedIn() && request.auth.uid == uid) || canReadPoll(pollId);
         allow create: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
@@ -99,33 +270,75 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid));
         allow update: if false;
-        allow delete: if isAdmin();
+        allow delete: if canManagePoll(pollId);
       }
 
-      // Final name reveal: unreadable (even through the API) until revealAt.
+      // Final name reveal: unreadable by the public (even through the API) until revealAt.
       match /reveal/{docId} {
-        allow read: if isAdmin() || (resource != null && request.time >= resource.data.revealAt);
-        allow write: if isAdmin();
+        allow read: if (resource != null && request.time >= resource.data.revealAt) || canReadPoll(pollId);
+        allow write: if canManagePoll(pollId);
       }
 
       match /suggestions/{sid} {
-        allow get: if isAdmin() || (signedIn() && resource.data.suggestedByUid == request.auth.uid);
-        allow list: if isAdmin() || (signedIn() && resource.data.suggestedByUid == request.auth.uid);
+        allow get, list: if (signedIn() && resource.data.suggestedByUid == request.auth.uid) || canReadPoll(pollId);
         allow create: if isGoogleVoter()
           && pollOpen(pollId)
           && poll(pollId).allowSuggestions == true
           && request.resource.data.keys().hasOnly(['name', 'nameLower', 'meaning', 'note', 'suggestedByUid', 'suggestedByEmail', 'suggestedByName', 'status', 'createdAt'])
           && request.resource.data.suggestedByUid == request.auth.uid
-          && request.resource.data.suggestedByEmail == request.auth.token.email.lower()
+          && request.resource.data.suggestedByEmail == myEmail()
           && request.resource.data.status == 'pending'
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
           && request.resource.data.nameLower == request.resource.data.name.lower()
-          && (!('meaning' in request.resource.data) || (request.resource.data.meaning is string && request.resource.data.meaning.size() <= 200))
-          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+          && optString(request.resource.data, 'meaning', 200)
+          && optString(request.resource.data, 'note', 300)
           && request.resource.data.createdAt == request.time;
-        allow update, delete: if isAdmin();
+        allow update, delete: if canManagePoll(pollId);
       }
+    }
+
+    // ---------- In-app notifications ----------
+    match /notifications/{uid}/items/{itemId} {
+      function validNotification() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['type', 'title', 'body', 'link', 'coupleId', 'actorUid', 'actorName', 'read', 'createdAt'])
+          && d.type in ['couple-approved', 'couple-rejected', 'couple-suspended', 'couple-reinstated', 'partner-joined', 'info']
+          && d.title is string && d.title.size() <= 120
+          && d.body is string && d.body.size() <= 500
+          && d.link is string && d.link.size() <= 200 && d.link.matches('^/.*')
+          && d.actorUid == request.auth.uid
+          && d.actorName is string && d.actorName.size() <= 80
+          && d.read == false
+          && d.createdAt == request.time;
+      }
+      // Co-owners may notify each other about their own couple.
+      function coOwnerNotice() {
+        let cid = request.resource.data.coupleId;
+        return cid is string
+          && ownsCouple(cid)
+          && exists(ownerPath(uid))
+          && get(ownerPath(uid)).data.coupleId == cid;
+      }
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid && changed().hasOnly(['read']);
+      allow create: if signedIn() && validNotification() && (isAdmin() || coOwnerNotice());
+    }
+
+    // ---------- Audit trail (append-only) ----------
+    match /auditLog/{entryId} {
+      allow read: if isAdmin() || ownsCouple(resource.data.coupleId);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['action', 'summary', 'coupleId', 'pollId', 'babyId', 'actorUid', 'actorEmail', 'actorRole', 'createdAt'])
+        && request.resource.data.action is string && request.resource.data.action.size() <= 40
+        && request.resource.data.summary is string && request.resource.data.summary.size() <= 300
+        && request.resource.data.coupleId is string
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email.lower()
+        && request.resource.data.createdAt == request.time
+        && ((isAdmin() && request.resource.data.actorRole == 'admin')
+            || (ownsCouple(request.resource.data.coupleId) && request.resource.data.actorRole == 'owner'));
+      allow update, delete: if false;
     }
 
     // ---------- Collection-group reads (admin dashboard & moderation) ----------

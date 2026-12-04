@@ -24,7 +24,7 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Pushed to https://github.com/Darshan1821/naamkaran (branch `main`)
 - [x] Headless smoke test: landing, admin login and 404 render without console errors
 
-## ⏳ Pending (needs you / the Firebase console)
+## ⏳ Phase 1 setup (needs you / the Firebase console)
 - [ ] Create the Firestore database (Standard edition, `(default)`, production mode)
 - [ ] Enable Email/Password and Google sign-in providers
 - [ ] `firebase deploy --only firestore` (rules + indexes)
@@ -34,13 +34,19 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 
 ## 🧭 Phase 2 — couple self-service (spec: `docs/PRD-phase-2.md`)
 - [x] PRD written: roles, approval state machine, routes, data model, rules, admin + couple portal, edge cases, backlog
-- [ ] Data model + indexes (`owners/{uid}`, couple approval fields, `coupleId` on suggestions/votes)
-- [ ] Firestore rules deltas (`canManageCouple` / `canManagePoll`, self-registration, status transitions)
-- [ ] Migration action (mark existing couples approved, backfill `coupleId`)
-- [ ] `WORKSPACE` token + `WorkspaceStore` (refactor admin components to be scope-aware)
-- [ ] `/family` landing, Google sign-in, register form, guards
-- [ ] Couple portal shell, overview, profile, locked states, preview-mode baby form
-- [ ] Scoped babies / polls / suggestions / reveal in the portal; `familyPollGuard` → `/p/:id`
-- [ ] Admin approvals page, pending badge, KPI tile, couple status column/actions
-- [ ] Poller "You're a host · Manage" chip
-- [ ] README + rules deploy; acceptance checklist (§11)
+- [x] Data model: `owners/{uid}`, couple approval fields, `invites`, `notifications`, `auditLog` (+ index)
+- [x] Firestore rules: `canReadCouple` / `canManageCouple`, self-registration, status transitions, invites, notifications, audit
+- [x] Rules verified in the Firestore emulator: 69 checks, including 18 Phase 1 compatibility checks (throwaway script outside the repo)
+- [x] `Workspace` + workspace-scoped `AdminStore`; admin screens reused by the couple portal
+- [x] `/family` landing, Google sign-in, registration, guards + couple resolver, `/family/join/:token`
+- [x] Couple portal shell, status banner, overview + getting-started checklist, profile (edit / resubmit), locked states, preview-mode baby form
+- [x] Scoped babies / polls / suggestions / reveal; `familyPollGuard` → `/p/:id` for other families' polls
+- [x] Admin: approvals page (filters, bulk), live badge, KPI tile, approval card, owners + hand-over invite, activity log, status in couples list
+- [x] Poller: "You're a host of this poll · Manage" chip; landing "Parents: start your own poll" link
+- [x] B1 partner invite · B6 notification centre · B7 audit trail · B14 App Check · B3 name library (+ B8 pronunciation)
+- [x] `ng build`: zero errors, zero warnings; initial bundle unchanged (354 kB)
+
+## ⏳ Phase 2 rollout (needs you)
+- [ ] `firebase deploy --only firestore` (new rules + `auditLog` index), then `npm run build && firebase deploy --only hosting`
+- [ ] Optional: App Check site key (README §1 step 4), then enforce
+- [ ] End-to-end on the live project: register a family with a second Google account → approve → baby → poll → vote → reveal; invite a partner

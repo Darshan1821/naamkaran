@@ -54,7 +54,7 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
         </button>
         <p class="muted small why">
           <mat-icon>lock</mat-icon>
-          So each person votes only once. We only see your name and email.
+          {{ note() }}
         </p>
         @if (error()) {
           <p class="err" role="alert">{{ error() }}</p>
@@ -149,6 +149,7 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 export class SignInCard {
   protected readonly auth = inject(AuthService);
   readonly heading = input('Sign in to vote');
+  readonly note = input('So each person votes only once. We only see your name and email.');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly redirectMessage = computed(() => {

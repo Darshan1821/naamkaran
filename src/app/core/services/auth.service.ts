@@ -105,6 +105,17 @@ export class AuthService {
     }
   }
 
+  /** The couple this account manages (owners/{uid}), or null. Never throws. */
+  async ownedCoupleId(uid: string): Promise<string | null> {
+    try {
+      const snap = await getDoc(doc(this.db, 'owners', uid));
+      const id = snap.get('coupleId');
+      return snap.exists() && typeof id === 'string' ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
   async signInAdmin(email: string, password: string): Promise<User> {
     const cred = await signInWithEmailAndPassword(this.auth, email.trim().toLowerCase(), password);
     this.adminCache.delete(cred.user.uid);

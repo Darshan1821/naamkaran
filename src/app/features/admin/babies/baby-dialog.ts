@@ -33,6 +33,8 @@ import { ConfirmService } from '../../../shared/components/confirm-dialog/confir
 export interface BabyDialogData {
   couple: Couple;
   baby: Baby | null;
+  /** Read-only preview: everything works except saving. */
+  preview?: boolean;
 }
 
 function sameList(a: readonly string[], b: readonly string[]): boolean {
@@ -140,6 +142,7 @@ export class BabyDialog {
   }
 
   protected async save(): Promise<void> {
+    if (this.data.preview) return;
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
     const v = this.form.getRawValue();
@@ -176,7 +179,7 @@ export class BabyDialog {
         input.nickname !== (this.b.nickname ?? '') ||
         !sameList(input.finalSyllables, this.b.finalSyllables);
       if (publicChanged) {
-        const count = await this.babies.linkedPollCount(this.b.id);
+        const count = await this.babies.linkedPollCount(this.data.couple.id, this.b.id);
         if (count > 0) {
           sync = await this.confirm.confirm({
             title: 'Update linked polls?',

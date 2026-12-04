@@ -11,6 +11,26 @@
   flex-direction: column;
 }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font-family: var(--nk-font-body);
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--nk-ink-soft);
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;

@@ -1,9 +1,10 @@
 # Naamkaran — family baby-name poller
 
-A single Angular app with two areas:
+A single Angular app with three areas:
 
 - **Poller** (`/p/:pollId`): family members sign in with Google, see the baby's details and traditional starting syllables, vote for their favourite names (once), suggest names, watch live results, and join the final **name reveal**.
-- **Admin** (`/admin`): manage couples → babies (Rashi / Nakshatra / Pada → syllables) → polls, with live charts, voter list + CSV, suggestion moderation, share links/QR codes, and a scheduled name reveal.
+- **Family portal** (`/family`, Phase 2): parents sign up with Google and request approval. Once approved, they run everything for **their own** babies: syllable calculator, polls, name moderation, reveal, co-owner invites, a name library and an activity log.
+- **Admin** (`/admin`): approve families; manage all couples → babies (Rashi / Nakshatra / Pada → syllables) → polls, with live charts, voter list + CSV, suggestion moderation, share links/QR codes, and a scheduled name reveal.
 
 Stack: Angular 22 (standalone, signals, zoneless, OnPush), Angular Material 3, Firebase JS SDK 13 (Auth + Firestore + Hosting), ng2-charts/Chart.js, canvas-confetti, qrcode. It runs on Firebase's free **Spark** plan and needs no Cloud Functions.
 
@@ -16,7 +17,8 @@ Project: `naam-karan-c4dc8` (already set in `.firebaserc` and `src/environments/
 1. **Firestore**: Console → Firestore Database → *Create database* → **Standard edition**, database ID `(default)`, a location near your users (e.g. `asia-south1`), **production mode**.
 2. **Authentication** → *Sign-in method*: enable **Email/Password** (for admins) and **Google** (for pollers).
 3. **Authentication → Settings → Authorized domains**: make sure `localhost`, `naam-karan-c4dc8.web.app` and `naam-karan-c4dc8.firebaseapp.com` (plus any custom domain) are listed.
-4. Install the CLI and deploy the security rules and indexes:
+4. *(Optional, recommended once families can sign up)* **App Check**: Console → App Check → Apps → your web app → **reCAPTCHA v3** → register (create a v3 site key at https://www.google.com/recaptcha/admin with domains `localhost`, `naam-karan-c4dc8.web.app`, `naam-karan-c4dc8.firebaseapp.com`). Put the **site key** in `appCheck.siteKey` in both `src/environments/*.ts`, deploy, check the App Check metrics show verified requests, then click **Enforce** for Cloud Firestore and Authentication. For `ng serve`, the dev build prints a debug token in the browser console: add it under App Check → Manage debug tokens. With an empty site key, App Check is off.
+5. Install the CLI and deploy the security rules and indexes:
    ```bash
    npm i -g firebase-tools
    firebase login
@@ -33,6 +35,11 @@ Admins can't sign up in the app.
 3. Console → **Firestore → Start collection** `admins` → document ID = **that UID**, fields:
    - `email` (string), `displayName` (string), `createdAt` (timestamp)
 4. Sign in at `/admin/login`. A user without an `admins/{uid}` document is signed out with "This account is not authorized for admin access."
+
+### Families (Phase 2)
+Families register themselves at `/family` with Google. New registrations appear in **Admin → Approvals** (with a live badge and a bell notification). Approve, reject (with a reason) or later suspend/reinstate them there or on the couple's page. To hand a couple you created yourself to its family, open the couple → **Family accounts → Hand-over invite**, and send the link.
+
+> Use a non-Gmail (or different) address for admin password accounts: Firebase links accounts by email, and a Google sign-in with the same Gmail address replaces the password login.
 
 ## 3. Develop, build, deploy
 
@@ -66,6 +73,16 @@ See PRD §5. In addition, polls carry `babyLabel`, an admin-facing label for lis
 ### Results privacy
 Voter-facing results come from `ballots` (counts only). Readability is controlled by `resultsVisibility` in the rules: `after-vote`, `after-close` or `admin-only`.
 
+### Family portal (Phase 2)
+- `owners/{uid}` links one Google account to one couple. Registration writes the couple (`approvalStatus: 'pending'`) and `owners/{uid}` in one batch, and the rules check both together.
+- The family portal **reuses the admin screens**. Each shell provides a `Workspace` (`features/admin/workspace.ts`): the admin one sees every couple, the family one sees one couple and is editable only when approved. The portal's couple always comes from `owners/{uid}` (route resolver), never from the URL.
+- Rules: `canReadCouple` (admin or owner, any status) and `canManageCouple` (admin, or owner of an **approved** couple). A couple owner on someone else's poll matches neither, so they're an ordinary poller there. `/family/polls/:id` for another family's poll redirects to `/p/:id`.
+- **Invites** (`invites/{token}`, random doc id, 7 days, one use): accepting writes `owners/{uid}`, marks the invite used and appends to `couples.ownerUids` in one batch. Max 4 people per family.
+- **Notifications** (`notifications/{uid}/items`) are written by the acting client (admin → owners on approval decisions; co-owner → co-owners when someone joins). Pending suggestions and approvals show as live tasks in the bell. No Cloud Functions needed.
+- **Audit log** (`auditLog`, append-only) records approvals, profile, baby, poll, name, suggestion, vote-removal, reveal and invite changes, with who did them. Entries are written right after each change (best effort); the rules stop anyone forging another role or couple.
+- **Name library**: `public/data/names.json` (~380 Indian names with meaning, origin and gender) is fetched on demand, filtered by the baby's syllables and sex, and names are added to a poll in one tap. A speaker button pronounces names using the browser's speech synthesis.
+- **Phase 1 compatibility**: pollers write exactly the same documents as in Phase 1. Couples without the new fields read as approved. No data migration is needed.
+
 ### Secret reveal
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 
@@ -84,9 +101,9 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **Analytics** from the console snippet is not included (not required by the PRD, and it adds bundle weight).
 - **TypeScript** is 6.0 (the newest version Angular 22 supports). TypeScript 7 is out, but Angular doesn't support it yet.
 
-## 6. Phase 2 (not built)
+## 6. Not built yet
 
-Couple self-service portal (see `docs/PRD-phase-2.md`). Earlier ideas: server-side tallies via Cloud Functions (only needed well beyond ~2,000 votes per poll), App Check, server-rendered per-poll OG previews, PWA, multi-language UI.
+The remaining backlog is in `docs/PRD-phase-2.md` §12 (multi-round polls, reactions, ranked voting, email/push reminders, server-side tallies, per-poll OG previews, PWA, multi-language UI, …).
 
 Phase 2 (couple self-registration with admin approval, plus a prioritised feature backlog) is specified in [`docs/PRD-phase-2.md`](docs/PRD-phase-2.md). The original spec is in [`docs/PRD.md`](docs/PRD.md).
 

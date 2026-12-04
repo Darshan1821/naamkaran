@@ -17,6 +17,7 @@ import { revealConverter, pollNameConverter, voteConverter } from '../utils/fire
 import { ChunkedBatch, docData$ } from '../utils/firestore-rx';
 import { nameKey } from '../utils/name-utils';
 import { computeTally } from '../utils/tally';
+import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 
 export interface RevealDetails {
@@ -31,6 +32,7 @@ export interface RevealDetails {
 export class RevealService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
+  private readonly audit = inject(AuditService);
 
   private ref(pollId: string) {
     return doc(this.db, 'polls', pollId, 'reveal', 'main').withConverter(revealConverter);
@@ -139,6 +141,15 @@ export class RevealService {
       });
     }
     await batch.commit();
+    if (first) {
+      void this.audit.record({
+        action: scheduled ? 'reveal.scheduled' : 'reveal.revealed',
+        summary: scheduled ? `Scheduled the name reveal for ${opts.revealAt?.toLocaleString('en-IN')}` : 'Revealed the name',
+        coupleId: first.coupleId,
+        babyId: first.babyId,
+        pollId: first.id,
+      });
+    }
   }
 
   /** Edits the message/photo/meaning of an existing reveal without changing its time. */
@@ -167,5 +178,6 @@ export class RevealService {
       });
     }
     await batch.commit();
+    void this.audit.record({ action: 'reveal.undone', summary: 'Undid the name reveal', coupleId: poll.coupleId, pollId: poll.id });
   }
 }

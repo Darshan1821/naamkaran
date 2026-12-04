@@ -21,6 +21,11 @@
       <app-poll-hero [poll]="poll" [showCloseCountdown]="state() === 'ballot' || state() === 'signin'" />
 
       <div class="poller-page">
+        @if (ctx.isHost()) {
+          <a class="host-chip" [routerLink]="['/family/polls', poll.id]">
+            <mat-icon>admin_panel_settings</mat-icon> You're a host of this poll · Manage
+          </a>
+        }
         @if (ctx.revealScheduled() && poll.revealAt) {
           <app-reveal-countdown-card [pollId]="poll.id" [revealAt]="poll.revealAt" />
         }

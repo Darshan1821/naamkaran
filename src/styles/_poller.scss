@@ -532,3 +532,31 @@
 .rw-actions {
   justify-content: center;
 }
+
+// Shown to a signed-in voter who manages this poll's family.
+.host-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--nk-surface);
+  border: 1px solid var(--nk-line);
+  color: var(--nk-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--nk-marigold-deep);
+  }
+
+  &:hover {
+    background: var(--nk-surface-2);
+  }
+}

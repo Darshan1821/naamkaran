@@ -15,7 +15,9 @@ import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { KpiTile } from '../../../shared/components/kpi-tile/kpi-tile';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
+import { GettingStarted } from '../../family/getting-started';
 import { AdminStore } from '../admin-store';
+import { Workspace } from '../workspace';
 import { PollStats } from '../polls/poll-stats';
 
 export function pollOptionLabel(p: Poll): string {
@@ -31,6 +33,7 @@ export function pollOptionLabel(p: Poll): string {
     EmptyState,
     Skeleton,
     RouterLink,
+    GettingStarted,
     MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,
@@ -40,10 +43,20 @@ export function pollOptionLabel(p: Poll): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <app-page-header title="Dashboard" subtitle="Live poll stats across all families" eyebrow="Overview" />
+      @if (ws.isAdmin) {
+        <app-page-header title="Dashboard" subtitle="Live poll stats across all families" eyebrow="Overview" />
+      } @else {
+        <app-page-header title="Overview" subtitle="Your naming journey at a glance" eyebrow="Family portal" />
+        <app-getting-started />
+      }
 
       <div class="kpis">
-        <app-kpi-tile label="Total couples" icon="family_restroom" [value]="couplesCount()" accent="#E8A33D" />
+        @if (ws.isAdmin) {
+          <a class="kpi-link" routerLink="/admin/approvals">
+            <app-kpi-tile label="Awaiting approval" icon="verified_user" [value]="approvals()" accent="#E8A33D" />
+          </a>
+          <app-kpi-tile label="Total couples" icon="family_restroom" [value]="couplesCount()" accent="#E8A33D" />
+        }
         <app-kpi-tile label="Total babies" icon="child_care" [value]="babiesCount()" accent="#E9A6A6" />
         <app-kpi-tile label="Open polls" icon="how_to_vote" [value]="openPolls()" accent="#8FB9A8" />
         <app-kpi-tile label="Total votes" icon="ballot" [value]="totalVotes()" accent="#A9C8E8" />
@@ -54,9 +67,15 @@ export function pollOptionLabel(p: Poll): string {
       @if (store.polls() === undefined) {
         <app-skeleton variant="block" [count]="2" [height]="260" />
       } @else if (!store.polls()?.length) {
-        <app-empty-state icon="how_to_vote" title="No polls yet" message="Add a couple and a baby, then create your first naming poll.">
-          <a mat-flat-button routerLink="/admin/couples"><mat-icon>add</mat-icon> Add a couple</a>
-        </app-empty-state>
+        @if (ws.isAdmin) {
+          <app-empty-state icon="how_to_vote" title="No polls yet" message="Add a couple and a baby, then create your first naming poll.">
+            <a mat-flat-button routerLink="/admin/couples"><mat-icon>add</mat-icon> Add a couple</a>
+          </app-empty-state>
+        } @else {
+          <app-empty-state icon="how_to_vote" title="No polls yet" message="Live votes and charts appear here once you create and share a poll.">
+            <a mat-flat-button routerLink="/family/babies"><mat-icon>child_care</mat-icon> Go to babies</a>
+          </app-empty-state>
+        }
       } @else {
         <section class="selector">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
@@ -80,7 +99,7 @@ export function pollOptionLabel(p: Poll): string {
             </mat-autocomplete>
           </mat-form-field>
           @if (selected(); as p) {
-            <a mat-stroked-button [routerLink]="['/admin/polls', p.id]"><mat-icon>open_in_new</mat-icon> Open poll</a>
+            <a mat-stroked-button [routerLink]="ws.pollLink(p.id)"><mat-icon>open_in_new</mat-icon> Open poll</a>
           }
         </section>
 
@@ -111,6 +130,11 @@ export function pollOptionLabel(p: Poll): string {
     .selector mat-form-field {
       flex: 1 1 320px;
     }
+    .kpi-link {
+      color: inherit;
+      text-decoration: none;
+      display: block;
+    }
     mat-option .status-chip {
       margin-right: 8px;
       font-size: 0.65rem;
@@ -119,15 +143,17 @@ export function pollOptionLabel(p: Poll): string {
 })
 export class Dashboard {
   protected readonly store = inject(AdminStore);
+  protected readonly ws = inject(Workspace);
   private readonly pollsSvc = inject(PollsService);
   private readonly votesSvc = inject(VotesService);
   protected readonly label = pollOptionLabel;
 
   private readonly allVotes = toSignal<Vote[] | null | undefined>(
-    this.votesSvc.allVotes$().pipe(catchError(() => of(null))),
+    this.store.allVotes$().pipe(catchError(() => of(null))),
     { initialValue: undefined },
   );
 
+  protected readonly approvals = computed(() => (this.store.couples() === undefined ? null : this.store.pendingApprovals().length));
   protected readonly couplesCount = computed(() => this.store.couples()?.length ?? null);
   protected readonly babiesCount = computed(() => {
     const c = this.store.couples();
@@ -175,7 +201,7 @@ export class Dashboard {
   );
 
   constructor() {
-    inject(BreadcrumbService).set([{ label: 'Dashboard' }]);
+    inject(BreadcrumbService).set([{ label: this.ws.isAdmin ? 'Dashboard' : 'Overview' }]);
     effect(() => {
       const p = this.selected();
       if (p) this.query.set(pollOptionLabel(p));

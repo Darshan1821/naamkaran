@@ -16,6 +16,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {
+    path: 'family',
+    loadChildren: () => import('./features/family/family.routes').then((m) => m.FAMILY_ROUTES),
+  },
+  {
     path: '**',
     title: 'Page not found · Naamkaran',
     loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),

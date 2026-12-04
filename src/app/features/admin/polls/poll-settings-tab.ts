@@ -7,6 +7,7 @@ import { effectiveStatus, Poll, PollSettings, PollStatus } from '../../../core/m
 import { PollsService } from '../../../core/services/polls.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { Workspace } from '../workspace';
 import { createPollForm, PollForm, PollFormFields, readPollForm } from './poll-form';
 
 function settingsOf(p: Poll): PollSettings {
@@ -36,6 +37,7 @@ function settingsOf(p: Poll): PollSettings {
         @if (poll().status === 'open' && status() === 'closed') { (closing time has passed) }
       </p>
       <div class="row">
+        @if (!readonly()) {
         @switch (status()) {
           @case ('draft') {
             <button mat-flat-button (click)="setStatus('open')"><mat-icon>publish</mat-icon> Publish (open)</button>
@@ -48,6 +50,7 @@ function settingsOf(p: Poll): PollSettings {
             <button mat-flat-button (click)="setStatus('open')"><mat-icon>lock_open</mat-icon> Reopen</button>
           }
         }
+        }
       </div>
     </section>
 
@@ -57,6 +60,7 @@ function settingsOf(p: Poll): PollSettings {
         <app-poll-form-fields [form]="f" section="basics" />
         <h3 class="rules-h">Rules &amp; results</h3>
         <app-poll-form-fields [form]="f" section="rules" />
+        @if (!readonly()) {
         <div class="row actions">
           <button mat-button (click)="reset()" [disabled]="!f.dirty">Discard changes</button>
           <button mat-flat-button (click)="save()" [disabled]="busy() || f.invalid || !f.dirty">
@@ -66,14 +70,17 @@ function settingsOf(p: Poll): PollSettings {
             Save settings
           </button>
         </div>
+        }
       </section>
     }
 
-    <section class="nk-card danger-zone">
-      <h3>Danger zone</h3>
-      <p class="muted small">Deleting a poll removes its names, votes, suggestions and reveal. This can't be undone.</p>
-      <button mat-stroked-button class="danger" (click)="remove()"><mat-icon>delete</mat-icon> Delete poll</button>
-    </section>
+    @if (!readonly()) {
+      <section class="nk-card danger-zone">
+        <h3>Danger zone</h3>
+        <p class="muted small">Deleting a poll removes its names, votes, suggestions and reveal. This can't be undone.</p>
+        <button mat-stroked-button class="danger" (click)="remove()"><mat-icon>delete</mat-icon> Delete poll</button>
+      </section>
+    }
   `,
   styles: `
     :host {
@@ -97,6 +104,8 @@ function settingsOf(p: Poll): PollSettings {
 })
 export class PollSettingsTab {
   readonly poll = input.required<Poll>();
+  readonly readonly = input(false);
+  private readonly ws = inject(Workspace);
   private readonly polls = inject(PollsService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -115,6 +124,11 @@ export class PollSettingsTab {
         if (!f) this.form.set(createPollForm(settingsOf(p)));
         else if (!f.dirty) this.form.set(createPollForm(settingsOf(p)));
       });
+    });
+    // Read-only workspaces (couple not approved) see the settings but can't change them.
+    effect(() => {
+      const f = this.form();
+      if (f && this.readonly()) f.disable({ emitEvent: false });
     });
   }
 
@@ -167,9 +181,9 @@ export class PollSettingsTab {
     });
     if (!ok) return;
     try {
-      await this.polls.deletePoll(this.poll().id);
+      await this.polls.deletePoll(this.poll());
       this.toast.success('Poll deleted');
-      await this.router.navigateByUrl('/admin/polls');
+      await this.router.navigateByUrl(this.ws.pollsLink());
     } catch (err) {
       this.toast.error(err);
     }

@@ -1,23 +1,17 @@
 import { inject, Injectable } from '@angular/core';
-import {
-  addDoc,
-  collection,
-  doc,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
-  where,
-} from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, orderBy, query, serverTimestamp, where } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
-import { Couple, coupleDisplayName, CoupleInput } from '../models/couple.model';
+import { ApprovalStatus, Couple, coupleDisplayName, CoupleInput } from '../models/couple.model';
 import { coupleConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
+import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
+import { NotificationsService } from './notifications.service';
 import { PollsService } from './polls.service';
 
-function clean(input: CoupleInput): Record<string, unknown> {
+/** Editable profile fields, normalised for storage. */
+export function coupleProfilePayload(input: CoupleInput): Record<string, unknown> {
   return {
     partner1Name: input.partner1Name.trim(),
     partner2Name: input.partner2Name.trim(),
@@ -27,14 +21,26 @@ function clean(input: CoupleInput): Record<string, unknown> {
     city: input.city?.trim() || null,
     notes: input.notes?.trim() || null,
     coverColor: input.coverColor,
+    teamNote: input.teamNote?.trim() || null,
   };
 }
+
+export type ReviewAction = 'approve' | 'reject' | 'suspend' | 'reinstate';
+
+const REVIEW_STATUS: Readonly<Record<ReviewAction, ApprovalStatus>> = {
+  approve: 'approved',
+  reject: 'rejected',
+  suspend: 'suspended',
+  reinstate: 'approved',
+};
 
 @Injectable({ providedIn: 'root' })
 export class CouplesService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
   private readonly polls = inject(PollsService);
+  private readonly audit = inject(AuditService);
+  private readonly notifications = inject(NotificationsService);
 
   private get col() {
     return collection(this.db, 'couples').withConverter(coupleConverter);
@@ -48,25 +54,37 @@ export class CouplesService {
     return docData$(doc(this.db, 'couples', id).withConverter(coupleConverter));
   }
 
+  /** Admin: creates an approved couple without owners (it can be handed over later with an invite). */
   async create(input: CoupleInput): Promise<string> {
     const ref = await addDoc(collection(this.db, 'couples'), {
-      ...clean(input),
+      ...coupleProfilePayload(input),
       babyCount: 0,
+      origin: 'admin',
+      ownerUids: [],
+      ownerEmails: [],
+      approvalStatus: 'approved',
       createdBy: this.auth.user()?.uid ?? '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    void this.audit.record({ action: 'couple.created', summary: `Created ${coupleDisplayName(input)}`, coupleId: ref.id });
     return ref.id;
   }
 
-  /** Updates the couple and keeps the public display name on its polls in sync. */
-  async update(id: string, input: CoupleInput): Promise<void> {
+  /**
+   * Updates the profile and, when the couple may manage polls, keeps the public display name on
+   * its polls in sync. A pending/rejected couple can edit the profile but not polls.
+   */
+  async update(couple: Couple, input: CoupleInput): Promise<void> {
     const batch = new ChunkedBatch(this.db);
-    batch.update(doc(this.db, 'couples', id), { ...clean(input), updatedAt: serverTimestamp() });
-    const polls = await getDocs(query(collection(this.db, 'polls'), where('coupleId', '==', id)));
+    batch.update(doc(this.db, 'couples', couple.id), { ...coupleProfilePayload(input), updatedAt: serverTimestamp() });
     const display = coupleDisplayName(input);
-    polls.docs.forEach((p) => batch.update(p.ref, { coupleDisplayName: display, updatedAt: serverTimestamp() }));
+    if (display !== coupleDisplayName(couple) && couple.approvalStatus === 'approved') {
+      const polls = await getDocs(query(collection(this.db, 'polls'), where('coupleId', '==', couple.id)));
+      polls.docs.forEach((p) => batch.update(p.ref, { coupleDisplayName: display, updatedAt: serverTimestamp() }));
+    }
     await batch.commit();
+    void this.audit.record({ action: 'couple.updated', summary: 'Updated the family profile', coupleId: couple.id });
   }
 
   async pollCount(id: string): Promise<number> {
@@ -74,13 +92,66 @@ export class CouplesService {
     return snap.size;
   }
 
-  /** Cascading delete: babies → polls → names/votes/ballots/suggestions/reveal → couple. */
-  async delete(id: string): Promise<void> {
+  /** Admin: approve / reject / suspend / reinstate a couple, and notify its owners in the same batch. */
+  async review(couple: Couple, action: ReviewAction, note?: string): Promise<void> {
+    const status = REVIEW_STATUS[action];
+    const text = note?.trim() || null;
+    const batch = new ChunkedBatch(this.db);
+    batch.update(doc(this.db, 'couples', couple.id), {
+      approvalStatus: status,
+      reviewedBy: this.auth.user()?.email ?? this.auth.user()?.uid ?? 'admin',
+      reviewedAt: serverTimestamp(),
+      ...(action === 'reject' ? { rejectReason: text } : {}),
+      ...(action === 'approve' ? { welcomeNote: text, rejectReason: null } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    const messages: Record<ReviewAction, { title: string; body: string }> = {
+      approve: {
+        title: 'Your family profile is approved 🎉',
+        body: text ?? 'You can now add your baby and create your naming poll.',
+      },
+      reject: {
+        title: 'Your family profile needs changes',
+        body: text ?? 'Please review your details and resubmit.',
+      },
+      suspend: {
+        title: 'Your family profile was suspended',
+        body: text ?? 'Your portal is read-only for now. Contact the Naamkaran team for help.',
+      },
+      reinstate: { title: 'Your family profile is active again', body: text ?? 'You can manage your polls again.' },
+    };
+    this.notifications.queue(batch, couple.ownerUids, {
+      type:
+        action === 'approve'
+          ? 'couple-approved'
+          : action === 'reject'
+            ? 'couple-rejected'
+            : action === 'suspend'
+              ? 'couple-suspended'
+              : 'couple-reinstated',
+      ...messages[action],
+      link: '/family/overview',
+      coupleId: couple.id,
+    });
+    await batch.commit();
+    void this.audit.record({
+      action: `couple.${action}`,
+      summary: `${messages[action].title}${text ? ` — “${text}”` : ''}`,
+      coupleId: couple.id,
+    });
+  }
+
+  /** Cascading delete: babies → polls → names/votes/ballots/suggestions/reveal → owners/invites → couple. */
+  async delete(couple: Couple): Promise<void> {
+    const id = couple.id;
     const batch = new ChunkedBatch(this.db);
     const polls = await getDocs(query(collection(this.db, 'polls'), where('coupleId', '==', id)));
     for (const p of polls.docs) await this.polls.queueDeletePoll(batch, p.id);
     const babies = await getDocs(collection(this.db, 'couples', id, 'babies'));
     babies.docs.forEach((b) => batch.delete(b.ref));
+    const invites = await getDocs(query(collection(this.db, 'invites'), where('coupleId', '==', id)));
+    invites.docs.forEach((i) => batch.delete(i.ref));
+    couple.ownerUids.forEach((uid) => batch.delete(doc(this.db, 'owners', uid)));
     batch.delete(doc(this.db, 'couples', id));
     await batch.commit();
   }

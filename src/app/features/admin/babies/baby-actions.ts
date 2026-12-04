@@ -16,9 +16,10 @@ export class BabyActions {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 
-  edit(injector: Injector, couple: Couple, baby: Baby | null): Promise<string | undefined> {
+  /** `preview`: the form works (try the syllable calculator) but can't be saved — for couples awaiting approval. */
+  edit(injector: Injector, couple: Couple, baby: Baby | null, preview = false): Promise<string | undefined> {
     const ref = openAdminDialog<BabyDialog, BabyDialogData, string>(this.dialog, injector, BabyDialog, {
-      data: { couple, baby },
+      data: { couple, baby, preview },
       width: '720px',
     });
     return firstValueFrom(ref.afterClosed());
@@ -38,7 +39,7 @@ export class BabyActions {
     });
     if (!ok) return false;
     try {
-      await this.babies.delete(couple.id, baby.id);
+      await this.babies.delete(couple.id, baby);
       this.toast.success('Baby deleted');
       return true;
     } catch (err) {

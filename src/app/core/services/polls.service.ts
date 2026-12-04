@@ -24,6 +24,7 @@ import { Poll, PollName, PollNameInput, PollSettings, PollStatus } from '../mode
 import { pollConverter, pollNameConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$, queueDeleteAll } from '../utils/firestore-rx';
 import { nameKey, normalizeName } from '../utils/name-utils';
+import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 
 export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal'] as const;
@@ -36,6 +37,7 @@ function ts(d: Date | null | undefined): Timestamp | null {
 export class PollsService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
+  private readonly audit = inject(AuditService);
 
   private get pollsCol(): CollectionReference<Poll> {
     return collection(this.db, 'polls').withConverter(pollConverter);
@@ -59,14 +61,15 @@ export class PollsService {
     return collectionData$(query(this.pollsCol, where('coupleId', '==', coupleId), orderBy('createdAt', 'desc')));
   }
 
-  pollsForBaby$(babyId: string): Observable<Poll[]> {
-    return collectionData$(query(this.pollsCol, where('babyId', '==', babyId))).pipe(
+  /** Polls of one baby. The coupleId filter lets the rules authorise the query for couple owners. */
+  pollsForBaby$(coupleId: string, babyId: string): Observable<Poll[]> {
+    return collectionData$(query(this.pollsCol, where('coupleId', '==', coupleId), where('babyId', '==', babyId))).pipe(
       map((list) => [...list].sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0))),
     );
   }
 
-  async pollsForBaby(babyId: string): Promise<Poll[]> {
-    const snap = await getDocs(query(this.pollsCol, where('babyId', '==', babyId)));
+  async pollsForBaby(coupleId: string, babyId: string): Promise<Poll[]> {
+    const snap = await getDocs(query(this.pollsCol, where('coupleId', '==', coupleId), where('babyId', '==', babyId)));
     return snap.docs.map((d) => d.data());
   }
 
@@ -159,19 +162,28 @@ export class PollsService {
       batch.set(doc(collection(this.db, 'polls', ref.id, 'names')), this.namePayload(n, baby.finalSyllables, i));
     });
     await batch.commit();
+    void this.audit.record({
+      action: 'poll.created',
+      summary: `Created poll “${settings.title.trim()}” (${status}) with ${names.length} names`,
+      coupleId: couple.id,
+      babyId: baby.id,
+      pollId: ref.id,
+    });
     return ref.id;
   }
 
-  updateSettings(pollId: string, settings: PollSettings): Promise<void> {
-    return updateDoc(doc(this.db, 'polls', pollId), { ...this.settingsPayload(settings), updatedAt: serverTimestamp() });
+  async updateSettings(pollId: string, settings: PollSettings): Promise<void> {
+    await updateDoc(doc(this.db, 'polls', pollId), { ...this.settingsPayload(settings), updatedAt: serverTimestamp() });
+    void this.audit.recordPoll(pollId, 'poll.settings', `Updated settings of “${settings.title.trim()}”`);
   }
 
-  setStatus(pollId: string, status: PollStatus, clearClosesAt = false): Promise<void> {
-    return updateDoc(doc(this.db, 'polls', pollId), {
+  async setStatus(pollId: string, status: PollStatus, clearClosesAt = false): Promise<void> {
+    await updateDoc(doc(this.db, 'polls', pollId), {
       status,
       ...(clearClosesAt ? { closesAt: null } : {}),
       updatedAt: serverTimestamp(),
     });
+    void this.audit.recordPoll(pollId, 'poll.status', `Poll status changed to ${status}`);
   }
 
   /** Queues deletes for a poll and all of its subcollections. */
@@ -182,10 +194,11 @@ export class PollsService {
     batch.delete(doc(this.db, 'polls', pollId));
   }
 
-  async deletePoll(pollId: string): Promise<void> {
+  async deletePoll(poll: Poll): Promise<void> {
     const batch = new ChunkedBatch(this.db);
-    await this.queueDeletePoll(batch, pollId);
+    await this.queueDeletePoll(batch, poll.id);
     await batch.commit();
+    void this.audit.record({ action: 'poll.deleted', summary: `Deleted poll “${poll.title}”`, coupleId: poll.coupleId, babyId: poll.babyId });
   }
 
   // ---------- Names ----------
@@ -198,6 +211,8 @@ export class PollsService {
       batch.set(doc(collection(this.db, 'polls', pollId, 'names')), this.namePayload(n, syllables, order++));
     }
     await batch.commit();
+    const list = names.slice(0, 5).map((n) => normalizeName(n.name)).join(', ');
+    void this.audit.recordPoll(pollId, 'names.added', `Added ${names.length} ${names.length === 1 ? 'name' : 'names'}: ${list}${names.length > 5 ? '…' : ''}`);
   }
 
   updateName(pollId: string, nameId: string, n: PollNameInput, syllables: readonly string[]): Promise<void> {
@@ -216,8 +231,9 @@ export class PollsService {
     return updateDoc(doc(this.db, 'polls', pollId, 'names', nameId), { isActive });
   }
 
-  deleteName(pollId: string, nameId: string): Promise<void> {
-    return deleteDoc(doc(this.db, 'polls', pollId, 'names', nameId));
+  async deleteName(pollId: string, name: PollName): Promise<void> {
+    await deleteDoc(doc(this.db, 'polls', pollId, 'names', name.id));
+    void this.audit.recordPoll(pollId, 'names.deleted', `Deleted the name “${name.name}”`);
   }
 
   async reorderNames(pollId: string, orderedIds: readonly string[]): Promise<void> {

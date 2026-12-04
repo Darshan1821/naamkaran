@@ -3,7 +3,7 @@
     <app-skeleton variant="block" [count]="2" [height]="200" />
   } @else if (poll() === null) {
     <app-empty-state icon="search_off" title="Poll not found" message="It may have been deleted.">
-      <a mat-flat-button routerLink="/admin/polls">Back to polls</a>
+      <a mat-flat-button [routerLink]="ws.pollsLink()">Back to polls</a>
     </app-empty-state>
   } @else if (poll(); as p) {
     <header class="head">
@@ -20,9 +20,12 @@
       </div>
       <div class="row">
         <a mat-stroked-button [href]="pollUrl()" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> View as guest</a>
-        <a mat-button [routerLink]="['/admin/couples', p.coupleId, 'babies', p.babyId]"><mat-icon>child_care</mat-icon> Baby</a>
+        <a mat-button [routerLink]="ws.babyLink(p.coupleId, p.babyId)"><mat-icon>child_care</mat-icon> Baby</a>
       </div>
     </header>
+    @if (!ws.canEdit()) {
+      <div class="banner banner-info readonly-note"><mat-icon>lock</mat-icon> Read-only: {{ ws.lockedReason() }}.</div>
+    }
 
     <mat-tab-group [selectedIndex]="selectedIndex()" (selectedIndexChange)="onTab($event)" animationDuration="200ms" mat-stretch-tabs="false" class="tabs">
       <mat-tab label="Results">
@@ -38,12 +41,12 @@
       </mat-tab>
       <mat-tab label="Names">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="votes() ?? []" /></div>
+          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="votes() ?? []" [readonly]="!ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab label="Voters">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="votes()" /></div>
+          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="votes()" [readonly]="!ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab>
@@ -54,7 +57,7 @@
           }
         </ng-template>
         <ng-template matTabContent>
-          <div class="tab-body"><app-suggestions-table [pollId]="p.id" /></div>
+          <div class="tab-body"><app-suggestions-table [pollId]="p.id" [readonly]="!ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab label="Share">
@@ -75,12 +78,12 @@
       </mat-tab>
       <mat-tab label="Reveal">
         <ng-template matTabContent>
-          <div class="tab-body"><app-reveal-admin [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" /></div>
+          <div class="tab-body"><app-reveal-admin [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" [readonly]="!ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab label="Settings">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-settings-tab [poll]="p" /></div>
+          <div class="tab-body"><app-poll-settings-tab [poll]="p" [readonly]="!ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
     </mat-tab-group>

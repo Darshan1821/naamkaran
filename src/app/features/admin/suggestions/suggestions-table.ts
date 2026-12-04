@@ -20,6 +20,7 @@ import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { RelativeTimePipe } from '../../../shared/pipes/relative-time.pipe';
 import { AdminStore, openAdminDialog } from '../admin-store';
+import { Workspace } from '../workspace';
 import { ApproveDialog, ApproveResult } from './approve-dialog';
 
 /** Moderation queue: all polls (no pollId) or one poll. */
@@ -44,9 +45,11 @@ import { ApproveDialog, ApproveResult } from './approve-dialog';
 })
 export class SuggestionsTable {
   readonly pollId = input<string | null>(null);
+  readonly readonly = input(false);
 
   private readonly svc = inject(SuggestionsService);
   private readonly store = inject(AdminStore);
+  protected readonly ws = inject(Workspace);
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
   private readonly confirm = inject(ConfirmService);
@@ -65,7 +68,7 @@ export class SuggestionsTable {
       switchMap(({ pollId, status }) =>
         (pollId
           ? this.svc.forPoll$(pollId).pipe(map((list) => list.filter((s) => s.status === status)))
-          : this.svc.byStatus$(status)
+          : this.store.suggestions$(status)
         ).pipe(catchError((err: unknown) => {
           console.warn(err);
           return of(null);
@@ -75,7 +78,7 @@ export class SuggestionsTable {
     { initialValue: undefined },
   );
 
-  private readonly nameKeys = toSignal(this.svc.nameKeysByPoll$().pipe(catchError(() => of(new Map<string, Set<string>>()))), {
+  private readonly nameKeys = toSignal(this.store.nameKeys$().pipe(catchError(() => of(new Map<string, Set<string>>()))), {
     initialValue: new Map<string, Set<string>>(),
   });
 

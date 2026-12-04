@@ -15,7 +15,10 @@ import { AuthService } from '../../../core/services/auth.service';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
+import { BellTask, NotificationBell } from '../../../shared/components/notification-bell/notification-bell';
+import { FamilyStatusBanner } from '../../family/status-banner';
 import { AdminStore } from '../admin-store';
+import { Workspace } from '../workspace';
 
 @Component({
   selector: 'app-admin-shell',
@@ -32,8 +35,10 @@ import { AdminStore } from '../admin-store';
     MatDividerModule,
     MatTooltipModule,
     InitialsPipe,
+    NotificationBell,
+    FamilyStatusBanner,
   ],
-  providers: [AdminStore],
+  providers: [Workspace, AdminStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -42,6 +47,7 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly store = inject(AdminStore);
+  protected readonly ws = inject(Workspace);
   protected readonly crumbs = inject(BreadcrumbService).crumbs;
   private readonly router = inject(Router);
 
@@ -52,15 +58,48 @@ export class Shell {
     { initialValue: false },
   );
 
-  protected readonly nav = computed(() => [
-    { link: '/admin/dashboard', icon: 'space_dashboard', label: 'Dashboard', badge: 0 },
-    { link: '/admin/couples', icon: 'family_restroom', label: 'Couples', badge: 0 },
-    { link: '/admin/polls', icon: 'how_to_vote', label: 'Polls', badge: 0 },
-    { link: '/admin/suggestions', icon: 'lightbulb', label: 'Suggestions', badge: this.store.pendingCount() },
-  ]);
+  protected readonly homeLink = this.ws.isAdmin ? '/admin/dashboard' : '/family/overview';
+
+  protected readonly nav = computed(() =>
+    this.ws.isAdmin
+      ? [
+          { link: '/admin/dashboard', icon: 'space_dashboard', label: 'Dashboard', badge: 0 },
+          { link: '/admin/approvals', icon: 'verified_user', label: 'Approvals', badge: this.store.pendingApprovals().length },
+          { link: '/admin/couples', icon: 'family_restroom', label: 'Couples', badge: 0 },
+          { link: '/admin/polls', icon: 'how_to_vote', label: 'Polls', badge: 0 },
+          { link: '/admin/suggestions', icon: 'lightbulb', label: 'Suggestions', badge: this.store.pendingCount() },
+        ]
+      : [
+          { link: '/family/overview', icon: 'space_dashboard', label: 'Overview', badge: 0 },
+          { link: '/family/profile', icon: 'family_restroom', label: 'Our profile', badge: 0 },
+          { link: '/family/babies', icon: 'child_care', label: 'Babies', badge: 0 },
+          { link: '/family/polls', icon: 'how_to_vote', label: 'Polls', badge: 0 },
+          { link: '/family/suggestions', icon: 'lightbulb', label: 'Suggestions', badge: this.store.pendingCount() },
+        ],
+  );
+
+  protected readonly tasks = computed<BellTask[]>(() => {
+    const suggestions: BellTask = {
+      icon: 'lightbulb',
+      label: 'Suggestions to review',
+      count: this.store.pendingCount(),
+      link: `${this.ws.base}/suggestions`,
+    };
+    return this.ws.isAdmin
+      ? [
+          { icon: 'verified_user', label: 'Couples awaiting approval', count: this.store.pendingApprovals().length, link: '/admin/approvals' },
+          suggestions,
+        ]
+      : [suggestions];
+  });
+
+  protected readonly title = computed(() => {
+    const c = this.ws.couple();
+    return this.ws.isAdmin ? 'Naamkaran' : c ? `${c.partner1Name} & ${c.partner2Name}` : 'Our family';
+  });
 
   protected async logout(): Promise<void> {
     await this.auth.signOut();
-    await this.router.navigateByUrl('/admin/login');
+    await this.router.navigateByUrl(this.ws.isAdmin ? '/admin/login' : '/family');
   }
 }

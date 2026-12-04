@@ -10,7 +10,7 @@ import {
   writeBatch,
   DocumentData,
 } from 'firebase/firestore';
-import { Observable } from 'rxjs';
+import { combineLatest, map, Observable, of } from 'rxjs';
 
 /** Live document as an Observable. Emits `null` when the document doesn't exist. */
 export function docData$<T>(ref: DocumentReference<T>): Observable<T | null> {
@@ -32,6 +32,15 @@ export function collectionData$<T>(q: Query<T>): Observable<T[]> {
       (err) => sub.error(err),
     ),
   );
+}
+
+/**
+ * Runs one live query per poll and merges the results (used by the couple portal, which reads only
+ * its own polls instead of collection-group queries).
+ */
+export function mergePerPoll<T>(pollIds: readonly string[], query$: (pollId: string) => Observable<T[]>): Observable<T[]> {
+  if (!pollIds.length) return of([]);
+  return combineLatest(pollIds.map((id) => query$(id))).pipe(map((lists) => lists.flat()));
 }
 
 /** Converts a Firestore Timestamp (or anything else) to a Date or null. */

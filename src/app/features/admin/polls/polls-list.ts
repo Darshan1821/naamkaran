@@ -13,6 +13,7 @@ import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { AdminStore } from '../admin-store';
+import { Workspace } from '../workspace';
 
 @Component({
   selector: 'app-polls-list',
@@ -20,11 +21,12 @@ import { AdminStore } from '../admin-store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <app-page-header title="Polls" subtitle="Every naming poll, across all families">
-        <a mat-stroked-button routerLink="/admin/couples"><mat-icon>add</mat-icon> New poll (pick a baby)</a>
+      <app-page-header title="Polls" [subtitle]="ws.isAdmin ? 'Every naming poll, across all families' : 'Your naming polls'">
+        <a mat-stroked-button [routerLink]="ws.isAdmin ? '/admin/couples' : '/family/babies'"><mat-icon>add</mat-icon> New poll (pick a baby)</a>
       </app-page-header>
 
       <div class="filters">
+        @if (ws.isAdmin) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="couple-filter">
           <mat-label>Couple</mat-label>
           <mat-select [value]="coupleFilter()" (valueChange)="coupleFilter.set($event)">
@@ -34,6 +36,7 @@ import { AdminStore } from '../admin-store';
             }
           </mat-select>
         </mat-form-field>
+        }
         <mat-chip-listbox aria-label="Filter by status" [value]="statusFilter()" (change)="statusFilter.set($event.value ?? null)">
           <mat-chip-option value="open">Open</mat-chip-option>
           <mat-chip-option value="draft">Draft</mat-chip-option>
@@ -45,8 +48,8 @@ import { AdminStore } from '../admin-store';
         <app-skeleton variant="rows" [count]="6" />
       } @else if (!filtered().length) {
         <app-empty-state icon="how_to_vote" [title]="store.polls()?.length ? 'No polls match these filters' : 'No polls yet'"
-          message="Polls are created from a baby's page: Couples → couple → baby → Create poll.">
-          <a mat-flat-button routerLink="/admin/couples">Go to couples</a>
+          [message]="ws.isAdmin ? 'Polls are created from a baby’s page: Couples → couple → baby → Create poll.' : 'Polls are created from your baby’s page: Babies → baby → Create poll.'">
+          <a mat-flat-button [routerLink]="ws.isAdmin ? '/admin/couples' : '/family/babies'">{{ ws.isAdmin ? 'Go to couples' : 'Go to babies' }}</a>
         </app-empty-state>
       } @else {
         <div class="table-wrap">
@@ -54,7 +57,7 @@ import { AdminStore } from '../admin-store';
             <ng-container matColumnDef="title">
               <th mat-header-cell *matHeaderCellDef>Poll</th>
               <td mat-cell *matCellDef="let p">
-                <a class="title" [routerLink]="['/admin/polls', p.id]">{{ p.title }}</a>
+                <a class="title" [routerLink]="ws.pollLink(p.id)">{{ p.title }}</a>
                 <div class="muted small">{{ p.coupleDisplayName }} · {{ p.babyLabel }}</div>
               </td>
             </ng-container>
@@ -112,6 +115,7 @@ import { AdminStore } from '../admin-store';
 })
 export class PollsList {
   protected readonly store = inject(AdminStore);
+  protected readonly ws = inject(Workspace);
   private readonly router = inject(Router);
   protected readonly columns = ['title', 'status', 'window', 'reveal', 'created'];
   protected readonly fmt = formatDate;
@@ -134,6 +138,6 @@ export class PollsList {
   }
 
   protected open(id: string): void {
-    void this.router.navigate(['/admin/polls', id]);
+    void this.router.navigate(this.ws.pollLink(id));
   }
 }

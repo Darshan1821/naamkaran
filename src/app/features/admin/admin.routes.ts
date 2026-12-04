@@ -1,21 +1,6 @@
 import { Routes } from '@angular/router';
-import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
-import { provideCharts } from 'ng2-charts';
-import {
-  ArcElement,
-  BarController,
-  BarElement,
-  CategoryScale,
-  DoughnutController,
-  Filler,
-  Legend,
-  LinearScale,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-} from 'chart.js';
 import { adminGuard, adminLoginRedirectGuard } from '../../core/guards/admin.guard';
+import { managementProviders } from './management-providers';
 
 /**
  * Admin feature routes (lazy). Charts, date adapters and tables live only in this chunk,
@@ -31,27 +16,7 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: '',
     canActivate: [adminGuard],
-    providers: [
-      provideNativeDateAdapter(),
-      { provide: MAT_DATE_LOCALE, useValue: 'en-IN' },
-      // Register only the Chart.js pieces we use (tree-shaking).
-      provideCharts({
-        registerables: [
-          BarController,
-          BarElement,
-          LineController,
-          LineElement,
-          PointElement,
-          DoughnutController,
-          ArcElement,
-          CategoryScale,
-          LinearScale,
-          Tooltip,
-          Legend,
-          Filler,
-        ],
-      }),
-    ],
+    providers: managementProviders(),
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -59,6 +24,11 @@ export const ADMIN_ROUTES: Routes = [
         path: 'dashboard',
         title: 'Dashboard · Naamkaran admin',
         loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'approvals',
+        title: 'Approvals · Naamkaran admin',
+        loadComponent: () => import('./approvals/approvals-page').then((m) => m.ApprovalsPage),
       },
       {
         path: 'couples',

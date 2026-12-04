@@ -13,11 +13,13 @@ import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
 import { Ballot, Vote } from '../models/poll.model';
 import { ballotConverter, voteConverter } from '../utils/firestore-converters';
-import { collectionData$, docData$ } from '../utils/firestore-rx';
+import { collectionData$, docData$, mergePerPoll } from '../utils/firestore-rx';
+import { AuditService } from './audit.service';
 
 @Injectable({ providedIn: 'root' })
 export class VotesService {
   private readonly db = inject(FIRESTORE);
+  private readonly audit = inject(AuditService);
 
   /** Admin: every vote of a poll, with voter identity. */
   votes$(pollId: string): Observable<Vote[]> {
@@ -27,6 +29,11 @@ export class VotesService {
   /** Admin: votes across all polls (dashboard KPIs). */
   allVotes$(): Observable<Vote[]> {
     return collectionData$(query(collectionGroup(this.db, 'votes').withConverter(voteConverter)));
+  }
+
+  /** Couple portal: votes across the given polls. */
+  votesForPolls$(pollIds: readonly string[]): Observable<Vote[]> {
+    return mergePerPoll(pollIds, (id) => this.votes$(id));
   }
 
   /** The signed-in voter's own vote (null when they haven't voted). */
@@ -66,10 +73,11 @@ export class VotesService {
   }
 
   /** Admin: removes a spam/test vote and its anonymous ballot. */
-  async removeVote(pollId: string, uid: string): Promise<void> {
+  async removeVote(pollId: string, vote: Vote): Promise<void> {
     const batch = writeBatch(this.db);
-    batch.delete(doc(this.db, 'polls', pollId, 'votes', uid));
-    batch.delete(doc(this.db, 'polls', pollId, 'ballots', uid));
+    batch.delete(doc(this.db, 'polls', pollId, 'votes', vote.uid));
+    batch.delete(doc(this.db, 'polls', pollId, 'ballots', vote.uid));
     await batch.commit();
+    void this.audit.recordPoll(pollId, 'vote.removed', `Removed the vote of ${vote.email || vote.displayName}`);
   }
 }

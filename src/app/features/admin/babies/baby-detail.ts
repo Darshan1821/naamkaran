@@ -18,7 +18,9 @@ import { formatDate, formatTob } from '../../../core/utils/date-utils';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { SyllableChips } from '../../../shared/components/syllable-chips/syllable-chips';
+import { NameIdeasData, NameIdeasDialog } from '../../family/name-ideas-dialog';
 import { openAdminDialog } from '../admin-store';
+import { Workspace } from '../workspace';
 import { PollCreateData, PollCreateDialog } from '../polls/poll-create-dialog';
 import { BabyActions } from './baby-actions';
 
@@ -41,6 +43,7 @@ export class BabyDetail {
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly crumbs = inject(BreadcrumbService);
+  protected readonly ws = inject(Workspace);
 
   protected readonly sexIcons = SEX_ICONS;
   protected readonly sexLabels = SEX_LABELS;
@@ -61,18 +64,22 @@ export class BabyDetail {
     { initialValue: undefined },
   );
   protected readonly polls = toSignal<Poll[] | null | undefined>(
-    toObservable(this.babyId).pipe(switchMap((id) => this.pollsSvc.pollsForBaby$(id).pipe(catchError(() => of(null))))),
+    toObservable(this.ids).pipe(switchMap(({ c, b }) => this.pollsSvc.pollsForBaby$(c, b).pipe(catchError(() => of(null))))),
     { initialValue: undefined },
   );
   constructor() {
     effect(() => {
       const c = this.couple();
       const b = this.baby();
-      this.crumbs.set([
-        { label: 'Couples', link: '/admin/couples' },
-        { label: c ? coupleDisplayName(c) : 'Couple', link: `/admin/couples/${this.coupleId()}` },
-        { label: b ? babyLabel(b) : 'Baby' },
-      ]);
+      this.crumbs.set(
+        this.ws.isAdmin
+          ? [
+              { label: 'Couples', link: '/admin/couples' },
+              { label: c ? coupleDisplayName(c) : 'Couple', link: `/admin/couples/${this.coupleId()}` },
+              { label: b ? babyLabel(b) : 'Baby' },
+            ]
+          : [{ label: 'Babies', link: '/family/babies' }, { label: b ? babyLabel(b) : 'Baby' }],
+      );
     });
   }
 
@@ -86,7 +93,7 @@ export class BabyDetail {
 
   protected async remove(c: Couple, b: Baby): Promise<void> {
     if (await this.actions.delete(c, b, this.polls()?.length ?? 0)) {
-      await this.router.navigate(['/admin/couples', c.id]);
+      await this.router.navigate(this.ws.coupleLink(c.id));
     }
   }
 
@@ -97,7 +104,15 @@ export class BabyDetail {
       disableClose: true,
     });
     ref.afterClosed().subscribe((id) => {
-      if (id) void this.router.navigate(['/admin/polls', id]);
+      if (id) void this.router.navigate(this.ws.pollLink(id));
+    });
+  }
+
+  /** Name library filtered to this baby's syllables; can add straight to one of its polls. */
+  protected ideas(b: Baby): void {
+    openAdminDialog<NameIdeasDialog, NameIdeasData, void>(this.dialog, this.injector, NameIdeasDialog, {
+      data: { syllables: b.finalSyllables, sex: b.sex, polls: this.ws.canEdit() ? (this.polls() ?? []) : [] },
+      width: '760px',
     });
   }
 

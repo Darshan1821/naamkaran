@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
-import { ACCENT_COLORS, Couple } from '../../../core/models/couple.model';
+import { ACCENT_COLORS, APPROVAL_LABELS, Couple } from '../../../core/models/couple.model';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { formatDate } from '../../../core/utils/date-utils';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -53,6 +53,7 @@ export class CouplesList {
   private readonly router = inject(Router);
 
   protected readonly colors = ACCENT_COLORS;
+  protected readonly approvalLabels = APPROVAL_LABELS;
   protected readonly formatDate = formatDate;
   protected readonly columns = ['avatar', 'names', 'city', 'babies', 'created', 'actions'];
 
@@ -93,6 +94,10 @@ export class CouplesList {
 
   protected accentOf(c: Couple): { bg: string; fg: string } {
     return ACCENT_COLORS[c.coverColor];
+  }
+
+  protected approvalLabel(c: Couple): string {
+    return APPROVAL_LABELS[c.approvalStatus];
   }
 
   protected setView(v: 'cards' | 'table'): void {

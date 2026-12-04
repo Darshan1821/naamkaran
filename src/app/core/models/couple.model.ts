@@ -10,6 +10,19 @@ export const ACCENT_COLORS: Readonly<Record<AccentToken, { bg: string; fg: strin
   peach: { bg: '#F7C1A1', fg: '#4D2611', label: 'Peach' },
 };
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+export type CoupleOrigin = 'admin' | 'self';
+
+export const APPROVAL_LABELS: Readonly<Record<ApprovalStatus, string>> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  suspended: 'Suspended',
+};
+
+/** Max people who can manage one couple profile (owner + partner + helpers). */
+export const MAX_OWNERS = 4;
+
 export interface Couple {
   id: string;
   partner1Name: string;
@@ -24,11 +37,24 @@ export interface Couple {
   createdAt: Date | null;
   updatedAt: Date | null;
   createdBy: string;
+  origin: CoupleOrigin;
+  ownerUids: string[];
+  ownerEmails: string[];
+  /** Admin-created couples from before Phase 2 have no field; they read as approved. */
+  approvalStatus: ApprovalStatus;
+  /** Note from the couple to the Naamkaran team (registration). */
+  teamNote?: string;
+  submittedAt: Date | null;
+  resubmittedAt: Date | null;
+  reviewedBy?: string;
+  reviewedAt: Date | null;
+  rejectReason?: string;
+  welcomeNote?: string;
 }
 
 export type CoupleInput = Pick<
   Couple,
-  'partner1Name' | 'partner2Name' | 'familyName' | 'email' | 'phone' | 'city' | 'notes' | 'coverColor'
+  'partner1Name' | 'partner2Name' | 'familyName' | 'email' | 'phone' | 'city' | 'notes' | 'coverColor' | 'teamNote'
 >;
 
 export function coupleDisplayName(c: Pick<Couple, 'partner1Name' | 'partner2Name'>): string {

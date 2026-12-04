@@ -48,7 +48,7 @@ export class CoupleActions {
     });
     if (!ok) return false;
     try {
-      await this.couples.delete(couple.id);
+      await this.couples.delete(couple);
       this.toast.success(`${name} deleted`);
       return true;
     } catch (err) {

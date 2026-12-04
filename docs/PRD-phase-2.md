@@ -182,24 +182,13 @@ couples/{coupleId}                                  // CHANGED: new fields
   + reviewedBy?, reviewedAt?, rejectReason?, welcomeNote?
   + termsAcceptedAt
 
-polls/{pollId}/suggestions/{id}                     // CHANGED
-  + coupleId                                        // copied from the poll at create time (rules check it)
-
-polls/{pollId}/votes/{uid}                          // CHANGED
-  + coupleId                                        // same; enables couple-scoped collection-group queries
 ```
 
 - `couples.createdBy` stays as the uid of whoever created the couple (admin or owner).
-- **Index additions** (`firestore.indexes.json`):
-  - `couples`: `approvalStatus` + `submittedAt desc`
-  - `polls`: `coupleId` + `createdAt desc` (already exists)
-  - collection group `suggestions`: `coupleId` + `status` + `createdAt desc`
-  - collection group `votes`: `coupleId` + `createdAt desc`
-- **Migration** (one-off, admin-only "Maintenance" action under `/admin/approvals` → ⋯ menu, using the existing `ChunkedBatch`):
-  - set `origin: 'admin'`, `ownerUids: []`, `ownerEmails: []`, `approvalStatus: 'approved'` on every existing couple;
-  - copy `coupleId` onto every existing suggestion and vote from its poll.
-  - The action is idempotent and reports the number of documents it changed.
-  - Until it has run, the rules treat a missing `approvalStatus` as `approved` for admin-created couples, so nothing breaks in between.
+- **Index additions** (`firestore.indexes.json`): `auditLog`: `coupleId` + `createdAt desc`. Polls already have `coupleId` + `createdAt desc`.
+- **No `coupleId` on suggestions/votes, no migration** *(implementation decision)*: the couple portal runs one live listener per poll of that couple (a family has a handful of polls) instead of collection-group queries. Pollers therefore write exactly the same documents as in Phase 1, and existing votes/suggestions need no backfill.
+- **Legacy couples**: couples created before Phase 2 have no `approvalStatus`/`origin`/`ownerUids`. The app and the rules read them as `approved` / `admin` / `[]`, so nothing needs migrating.
+- New collections: `invites/{token}` (co-owner links), `notifications/{uid}/items/{id}` (in-app notifications), `auditLog/{id}` (append-only activity) — see §12 B1, B6, B7.
 
 ---
 
@@ -252,12 +241,12 @@ function canManagePoll(pid)   { return canManageCouple(pollData(pid).coupleId); 
 ### Poll subcollections
 - `names`: write `canManagePoll(pollId)`.
 - `votes`:
-  - read `canManagePoll(pollId)`;
-  - create unchanged, plus `request.resource.data.coupleId == pollData(pollId).coupleId`.
+  - read `canReadPoll(pollId)` (admins and the couple's owners, any status);
+  - create **unchanged from Phase 1**.
 - `ballots`: unchanged, plus the manager can read them.
 - `suggestions`:
-  - create unchanged, plus `coupleId` must match the poll;
-  - read: own, or `canManagePoll(pollId)`;
+  - create **unchanged from Phase 1**;
+  - read: own, or `canReadPoll(pollId)`;
   - review update: `canManagePoll(pollId)`.
 - `reveal/main`:
   - write `canManagePoll(pollId)`;
@@ -265,8 +254,8 @@ function canManagePoll(pid)   { return canManageCouple(pollData(pid).coupleId); 
   - public read unchanged.
 
 ### Collection-group rules
-- `suggestions` and `votes`: read if `isAdmin() || ownsCouple(resource.data.coupleId) && approved(resource.data.coupleId)`.
-- Client queries in the family portal always filter on `coupleId`.
+- Unchanged (admin only). The family portal reads per poll, where `canReadPoll(pollId)` applies.
+- Owner queries on `polls` always filter on `coupleId` (including "polls of this baby": `coupleId` + `babyId`).
 
 > Rules get budget: the deepest path (owner reviewing a suggestion) uses `owners`, `polls` and `couples`, which is 3 lookups. That is well inside the 10-per-request and 20-per-batch limits. Each `get()` is billed as a read, which is negligible at family scale.
 
@@ -299,7 +288,7 @@ Firebase links accounts by email. If an admin's password account uses a Gmail ad
   - KPI tiles (polls, total votes, pending suggestions, next reveal);
   - the Phase 1 charts and leaderboard, scoped to this couple's polls;
   - "Getting started" checklist: profile ✓ → approved → add baby → create poll → share link → schedule reveal.
-- **Reuse strategy** (implementation requirement): introduce a `WORKSPACE` injection token, provided by each shell.
+- **Reuse strategy** (implementation requirement): introduce a `Workspace` service, provided by each shell.
 
   ```ts
   type Workspace =
@@ -329,7 +318,7 @@ Firebase links accounts by email. If an admin's password account uses a Gmail ad
 | Couple opens `/admin` | `adminGuard` sends them to `/admin/login`. A Google session is never an admin session |
 | Couple manipulates `coupleId` in a poll create call | Rules: `canManageCouple(request.resource.data.coupleId)` fails |
 | Admin-created couple (no owners) | Works exactly as in Phase 1. It can be claimed later through the "Invite owner" backlog item (§12) |
-| Rejected couple keeps resubmitting | Client throttle: one resubmission per 24 h (`resubmittedAt`). The admin can suspend instead |
+| Rejected couple keeps resubmitting | Client throttle: one resubmission per hour (`resubmittedAt`). The admin can suspend instead |
 | Owner deletes a baby with polls | Same cascade-delete confirm as admin (polls, names, votes, ballots, suggestions, reveal) |
 
 ## 11. Phase 2 acceptance checklist
@@ -341,7 +330,7 @@ Firebase links accounts by email. If an admin's password account uses a Gmail ad
 - [ ] A rejected couple sees the reason and can resubmit. A suspended couple is fully read-only.
 - [ ] Opening another couple's `/family/polls/:id` redirects to `/p/:id` as a guest. Direct Firestore writes to that poll are denied.
 - [ ] One Google account can own only one couple.
-- [ ] The migration marks existing couples `approved`/`admin` and backfills `coupleId` on suggestions and votes. Phase 1 flows keep working.
+- [ ] Existing (Phase 1) couples read as approved with no migration, and Phase 1 polls keep working unchanged: voting, results, suggestions, the secret reveal and admin moderation.
 - [ ] Still Spark-only, no test files, and `ng build` passes with zero warnings. The poller chunk does not grow, and `/family` is its own lazy chunk.
 
 ---
@@ -402,6 +391,9 @@ Firebase links accounts by email. If an admin's password account uses a Gmail ad
 | B25 | Multi-language UI (English + Indian languages) and names in Devanagari or other scripts | 🟢 | M–L | Angular i18n or a runtime translation map. A `nameNative` field on names. |
 | B26 | PWA (installable, offline shell) | 🟢 | S | `@angular/pwa`. The admin and family portals feel native on phones. |
 | B27 | Themes per poll | 🟢 | S | The couple picks a palette or motif (e.g. floral, celestial) for the public poll and reveal pages. |
+
+### Build status
+Built: core Phase 2 (§1–§11), **B1** partner invite (and admin hand-over invite), **B6** in-app notification centre, **B7** audit trail, **B14** App Check (reCAPTCHA v3, off until a site key is configured), **B3** name library (static JSON, syllable/gender filter, one-tap add), and **B8** pronunciation as part of the name library.
 
 ### Suggested order
 1. **Core Phase 2** (this document, §1–§11).

@@ -17,13 +17,15 @@
     </p>
     <div class="row">
       <button mat-flat-button (click)="preview()"><mat-icon>visibility</mat-icon> Preview</button>
-      <button mat-stroked-button (click)="editing.set(!editing())"><mat-icon>edit</mat-icon> Edit message / photo</button>
-      <span class="spacer"></span>
-      <button mat-button class="danger" (click)="undo()" [disabled]="busy()"><mat-icon>undo</mat-icon> Undo reveal</button>
+      @if (!readonly()) {
+        <button mat-stroked-button (click)="editing.set(!editing())"><mat-icon>edit</mat-icon> Edit message / photo</button>
+        <span class="spacer"></span>
+        <button mat-button class="danger" (click)="undo()" [disabled]="busy()"><mat-icon>undo</mat-icon> Undo reveal</button>
+      }
     </div>
   </section>
 
-  @if (editing()) {
+  @if (editing() && !readonly()) {
     <section class="nk-card" [formGroup]="form" animate.enter="enter-up">
       <h3>Edit reveal details</h3>
       <div class="form-grid">
@@ -46,6 +48,11 @@
   <section class="nk-card">
     <h3>Share the reveal</h3>
     <app-qr-share [url]="revealUrl()" message="🎉 Our little one has a name! Find out here…" shareTitle="🎉 Meet our little one!" filename="name-reveal" label="Reveal link" />
+  </section>
+} @else if (readonly()) {
+  <section class="nk-card">
+    <h3>Final name reveal</h3>
+    <p class="muted">The name hasn't been revealed yet. You can schedule the reveal once your profile can manage polls again.</p>
   </section>
 } @else {
   <section class="nk-card" [formGroup]="form">

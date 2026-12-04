@@ -17,7 +17,7 @@
   }
 </div>
 
-@if (status() === 'pending' && rows().length) {
+@if (status() === 'pending' && rows().length && !readonly()) {
   <div class="bulk row">
     <mat-checkbox [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($event.checked)">
       {{ selected().size ? selected().size + ' selected' : 'Select all' }}
@@ -44,7 +44,7 @@
   <ul class="list">
     @for (r of rows(); track r.s.id) {
       <li class="item nk-card" animate.enter="enter-fade">
-        @if (status() === 'pending') {
+        @if (status() === 'pending' && !readonly()) {
           <mat-checkbox [checked]="selected().has(r.s.id)" (change)="toggle(r.s.id, $event.checked)" [aria-label]="'Select ' + r.s.name" />
         }
         <div class="main">
@@ -64,12 +64,12 @@
           <div class="muted small meta">
             by <strong>{{ r.s.suggestedByName || 'Someone' }}</strong> ({{ r.s.suggestedByEmail }}) · {{ r.s.createdAt | relativeTime }}
             @if (!pollId() && r.poll) {
-              · <a [routerLink]="['/admin/polls', r.poll.id]" [queryParams]="{ tab: 'suggestions' }">{{ r.poll.coupleDisplayName }} — {{ r.poll.babyLabel }}</a>
+              · <a [routerLink]="ws.pollLink(r.poll.id)" [queryParams]="{ tab: 'suggestions' }">{{ ws.isAdmin ? r.poll.coupleDisplayName + ' — ' : '' }}{{ r.poll.babyLabel }} · {{ r.poll.title }}</a>
             }
             @if (r.s.status === 'rejected' && r.s.rejectReason) { · Reason: {{ r.s.rejectReason }} }
           </div>
         </div>
-        @if (r.s.status === 'pending') {
+        @if (r.s.status === 'pending' && !readonly()) {
           <div class="actions">
             <button mat-icon-button (click)="rejectOne(r.s)" [disabled]="busy()" matTooltip="Reject" aria-label="Reject"><mat-icon>close</mat-icon></button>
             <button mat-flat-button (click)="approveOne(r.s)" [disabled]="busy()"><mat-icon>check</mat-icon> Approve</button>

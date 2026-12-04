@@ -1,6 +1,12 @@
-<h2 mat-dialog-title>{{ data.baby ? 'Edit baby' : 'Add a baby' }}</h2>
+<h2 mat-dialog-title>{{ data.preview ? 'Preview: add a baby' : data.baby ? 'Edit baby' : 'Add a baby' }}</h2>
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
+    @if (data.preview) {
+      <div class="banner banner-info preview-note">
+        <mat-icon>visibility</mat-icon>
+        <span>Try the Rashi → Nakshatra → syllables calculator. Saving unlocks once your profile is approved.</span>
+      </div>
+    }
     <div class="form-grid">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Nickname (optional)</mat-label>
@@ -123,11 +129,15 @@
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close>Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="busy()">
-      @if (busy()) {
-        <mat-spinner diameter="18" />
-      }
-      {{ data.baby ? 'Save changes' : 'Add baby' }}
-    </button>
+    @if (data.preview) {
+      <button mat-flat-button type="button" disabled>Available after approval</button>
+    } @else {
+      <button mat-flat-button type="submit" [disabled]="busy()">
+        @if (busy()) {
+          <mat-spinner diameter="18" />
+        }
+        {{ data.baby ? 'Save changes' : 'Add baby' }}
+      </button>
+    }
   </mat-dialog-actions>
 </form>

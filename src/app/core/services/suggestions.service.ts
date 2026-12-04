@@ -11,13 +11,14 @@ import {
   serverTimestamp,
   where,
 } from 'firebase/firestore';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { startsWithSyllable } from '../data/jyotish.data';
 import { FIRESTORE } from '../firebase/firebase';
 import { Suggestion, SuggestionStatus } from '../models/poll.model';
 import { suggestionConverter } from '../utils/firestore-converters';
-import { ChunkedBatch, collectionData$ } from '../utils/firestore-rx';
+import { ChunkedBatch, collectionData$, mergePerPoll } from '../utils/firestore-rx';
 import { nameKey, normalizeName } from '../utils/name-utils';
+import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 
 export interface ApproveEdit {
@@ -31,6 +32,7 @@ export interface ApproveEdit {
 export class SuggestionsService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
+  private readonly audit = inject(AuditService);
 
   /** Admin: suggestions across all polls with a given status (collection-group). */
   byStatus$(status: SuggestionStatus): Observable<Suggestion[]> {
@@ -61,6 +63,36 @@ export class SuggestionsService {
         },
         (err) => sub.error(err),
       ),
+    );
+  }
+
+  /** Couple portal: suggestions with a status across the given polls. */
+  forPolls$(pollIds: readonly string[], status: SuggestionStatus): Observable<Suggestion[]> {
+    return mergePerPoll(pollIds, (id) => this.forPoll$(id)).pipe(
+      map((list) =>
+        list
+          .filter((s) => s.status === status)
+          .sort((a, b) => (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now())),
+      ),
+    );
+  }
+
+  /** Couple portal: lower-cased existing names per poll, for duplicate warnings. */
+  nameKeysForPolls$(pollIds: readonly string[]): Observable<Map<string, Set<string>>> {
+    return mergePerPoll(pollIds, (pollId) =>
+      collectionData$(collection(this.db, 'polls', pollId, 'names')).pipe(
+        map((docs) => docs.map((d) => ({ pollId, key: (d as { nameLower?: unknown }).nameLower }))),
+      ),
+    ).pipe(
+      map((rows) => {
+        const out = new Map<string, Set<string>>();
+        for (const r of rows) {
+          if (typeof r.key !== 'string') continue;
+          if (!out.has(r.pollId)) out.set(r.pollId, new Set());
+          out.get(r.pollId)?.add(r.key);
+        }
+        return out;
+      }),
     );
   }
 
@@ -128,6 +160,15 @@ export class SuggestionsService {
       });
     }
     await batch.commit();
+    this.auditByPoll(edits.map((e) => ({ pollId: e.suggestion.pollId, name: normalizeName(e.name) })), 'suggestion.approved', 'Approved');
+  }
+
+  private auditByPoll(items: readonly { pollId: string; name: string }[], action: string, verb: string): void {
+    const byPoll = new Map<string, string[]>();
+    for (const i of items) byPoll.set(i.pollId, [...(byPoll.get(i.pollId) ?? []), i.name]);
+    for (const [pollId, names] of byPoll) {
+      void this.audit.recordPoll(pollId, action, `${verb} suggestion${names.length === 1 ? '' : 's'}: ${names.join(', ')}`);
+    }
   }
 
   async reject(suggestions: readonly Suggestion[], reason?: string): Promise<void> {
@@ -142,5 +183,6 @@ export class SuggestionsService {
       });
     }
     await batch.commit();
+    this.auditByPoll(suggestions.map((s) => ({ pollId: s.pollId, name: s.name })), 'suggestion.rejected', 'Rejected');
   }
 }

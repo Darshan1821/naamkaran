@@ -45,6 +45,12 @@ import { ThemeService } from '../../core/services/theme.service';
           <li><mat-icon class="icon-filled">lightbulb</mat-icon><span>Suggest one of your own</span></li>
           <li><mat-icon class="icon-filled">celebration</mat-icon><span>Join the big name reveal</span></li>
         </ul>
+
+        <a class="parents-cta nk-card" routerLink="/family">
+          <mat-icon class="icon-filled">family_restroom</mat-icon>
+          <span><strong>Parents:</strong> start your own naming poll</span>
+          <mat-icon>arrow_forward</mat-icon>
+        </a>
       </main>
 
       <footer class="foot">
@@ -116,6 +122,21 @@ import { ThemeService } from '../../core/services/theme.service';
       font-size: 0.9rem;
     }
     .steps mat-icon {
+      color: var(--nk-marigold);
+    }
+    .parents-cta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 28px;
+      text-align: left;
+      color: inherit;
+      text-decoration: none;
+    }
+    .parents-cta span {
+      flex: 1;
+    }
+    .parents-cta mat-icon:first-child {
       color: var(--nk-marigold);
     }
     .foot {

@@ -62,6 +62,20 @@ export class PollerContext {
     return u && this.auth.isGoogleUser() ? u : null;
   });
 
+  /** Couple managed by the signed-in voter, if any (for the "You're a host" chip). */
+  private readonly ownedCoupleId = toSignal(
+    toObservable(computed(() => this.voter()?.uid ?? null)).pipe(
+      distinctUntilChanged(),
+      switchMap((uid) => (uid ? this.auth.ownedCoupleId(uid) : of(null))),
+    ),
+    { initialValue: null },
+  );
+  /** The voter manages this poll's family: they can still vote, and get a link to manage it. */
+  readonly isHost = computed(() => {
+    const p = this.poll();
+    return !!p && !!this.ownedCoupleId() && p.coupleId === this.ownedCoupleId();
+  });
+
   private readonly voterKey = computed(() => {
     const id = this.pollId();
     const u = this.voter();

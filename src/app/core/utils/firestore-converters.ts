@@ -1,7 +1,8 @@
 import { DocumentData, FirestoreDataConverter, QueryDocumentSnapshot } from 'firebase/firestore';
 import { NakshatraKey, Pada, RashiKey } from '../data/jyotish.data';
 import { Baby, BabySex, BabyStatus } from '../models/baby.model';
-import { ACCENT_TOKENS, AccentToken, Couple } from '../models/couple.model';
+import { ACCENT_TOKENS, AccentToken, ApprovalStatus, Couple, CoupleOrigin } from '../models/couple.model';
+import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OwnerRecord } from '../models/family.model';
 import {
   Ballot,
   NameGender,
@@ -54,6 +55,70 @@ export const coupleConverter = readConverter<Couple>((id, d) => ({
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
   createdBy: str(d['createdBy']) ?? '',
+  origin: oneOf<CoupleOrigin>(d['origin'], ['admin', 'self'], 'admin'),
+  ownerUids: strList(d['ownerUids']),
+  ownerEmails: strList(d['ownerEmails']),
+  approvalStatus: oneOf<ApprovalStatus>(d['approvalStatus'], ['pending', 'approved', 'rejected', 'suspended'], 'approved'),
+  teamNote: str(d['teamNote']),
+  submittedAt: toDate(d['submittedAt']),
+  resubmittedAt: toDate(d['resubmittedAt']),
+  reviewedBy: str(d['reviewedBy']),
+  reviewedAt: toDate(d['reviewedAt']),
+  rejectReason: str(d['rejectReason']),
+  welcomeNote: str(d['welcomeNote']),
+}));
+
+export const ownerConverter = readConverter<OwnerRecord>((id, d) => ({
+  uid: id,
+  coupleId: str(d['coupleId']) ?? '',
+  email: str(d['email']) ?? '',
+  displayName: str(d['displayName']) ?? '',
+  photoURL: str(d['photoURL']),
+  inviteId: str(d['inviteId']),
+  createdAt: toDate(d['createdAt']),
+}));
+
+export const inviteConverter = readConverter<Invite>((id, d) => ({
+  id,
+  coupleId: str(d['coupleId']) ?? '',
+  coupleDisplayName: str(d['coupleDisplayName']) ?? '',
+  createdBy: str(d['createdBy']) ?? '',
+  createdByEmail: str(d['createdByEmail']) ?? '',
+  createdAt: toDate(d['createdAt']),
+  expiresAt: toDate(d['expiresAt']),
+  usedBy: str(d['usedBy']) ?? null,
+  usedByEmail: str(d['usedByEmail']),
+  usedAt: toDate(d['usedAt']),
+}));
+
+export const notificationConverter = readConverter<AppNotification>((id, d) => ({
+  id,
+  type: oneOf<NotificationType>(
+    d['type'],
+    ['couple-approved', 'couple-rejected', 'couple-suspended', 'couple-reinstated', 'partner-joined', 'info'],
+    'info',
+  ),
+  title: str(d['title']) ?? '',
+  body: str(d['body']) ?? '',
+  link: str(d['link']) ?? '/',
+  coupleId: str(d['coupleId']),
+  actorUid: str(d['actorUid']) ?? '',
+  actorName: str(d['actorName']) ?? '',
+  read: d['read'] === true,
+  createdAt: toDate(d['createdAt']),
+}));
+
+export const auditConverter = readConverter<AuditEntry>((id, d) => ({
+  id,
+  action: str(d['action']) ?? '',
+  summary: str(d['summary']) ?? '',
+  coupleId: str(d['coupleId']) ?? '',
+  pollId: str(d['pollId']),
+  babyId: str(d['babyId']),
+  actorUid: str(d['actorUid']) ?? '',
+  actorEmail: str(d['actorEmail']) ?? '',
+  actorRole: oneOf<AuditRole>(d['actorRole'], ['admin', 'owner'], 'admin'),
+  createdAt: toDate(d['createdAt']),
 }));
 
 export const babyConverter = readConverter<Baby>((id, d, snap) => {

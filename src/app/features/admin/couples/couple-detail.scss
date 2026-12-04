@@ -119,3 +119,11 @@
   margin-top: auto;
   gap: 2px;
 }
+
+.admin-panels {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  margin-top: 28px;
+  align-items: start;
+}

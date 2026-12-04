@@ -75,7 +75,9 @@ interface VoterRow {
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let r">
-              <button mat-icon-button (click)="remove(r.vote)" matTooltip="Remove vote" aria-label="Remove vote"><mat-icon>person_remove</mat-icon></button>
+              @if (!readonly()) {
+                <button mat-icon-button (click)="remove(r.vote)" matTooltip="Remove vote" aria-label="Remove vote"><mat-icon>person_remove</mat-icon></button>
+              }
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
@@ -113,6 +115,7 @@ export class PollVotersTab {
   readonly poll = input.required<Poll>();
   readonly names = input.required<readonly PollName[]>();
   readonly votes = input.required<Vote[] | null | undefined>();
+  readonly readonly = input(false);
 
   private readonly votesSvc = inject(VotesService);
   private readonly confirm = inject(ConfirmService);
@@ -169,7 +172,7 @@ export class PollVotersTab {
     });
     if (!ok) return;
     try {
-      await this.votesSvc.removeVote(this.poll().id, v.uid);
+      await this.votesSvc.removeVote(this.poll().id, v);
       this.toast.success('Vote removed');
     } catch (err) {
       this.toast.error(err);

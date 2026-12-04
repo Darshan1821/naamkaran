@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { Workspace } from '../workspace';
 import { SuggestionsTable } from './suggestions-table';
 
 @Component({
@@ -9,12 +10,17 @@ import { SuggestionsTable } from './suggestions-table';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <app-page-header title="Suggestions" subtitle="Names suggested by family, across all polls" eyebrow="Moderation" />
-      <app-suggestions-table />
+      <app-page-header
+        title="Suggestions"
+        [subtitle]="ws.isAdmin ? 'Names suggested by family, across all polls' : 'Names your family suggested on your polls'"
+        eyebrow="Moderation"
+      />
+      <app-suggestions-table [readonly]="!ws.canEdit()" />
     </div>
   `,
 })
 export class SuggestionsPage {
+  protected readonly ws = inject(Workspace);
   constructor() {
     inject(BreadcrumbService).set([{ label: 'Suggestions' }]);
   }

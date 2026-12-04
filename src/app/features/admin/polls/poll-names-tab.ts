@@ -12,6 +12,7 @@ import { computeTally } from '../../../core/utils/tally';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
+import { NameIdeasData, NameIdeasDialog } from '../../family/name-ideas-dialog';
 import { openAdminDialog } from '../admin-store';
 import { AddNamesData, AddNamesDialog, EditNameData, EditNameDialog } from './name-dialogs';
 
@@ -21,20 +22,30 @@ import { AddNamesData, AddNamesDialog, EditNameData, EditNameDialog } from './na
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row">
-      <p class="muted small spacer">Drag to reorder. Hidden names disappear from the ballot but keep their past votes.</p>
-      <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> Add names</button>
+      <p class="muted small spacer">
+        @if (!readonly()) { Drag to reorder. }
+        Hidden names disappear from the ballot but keep their past votes.
+      </p>
+      <button mat-stroked-button (click)="ideas()"><mat-icon>auto_awesome</mat-icon> Name ideas</button>
+      @if (!readonly()) {
+        <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> Add names</button>
+      }
     </div>
     @if (names() === undefined) {
       <app-skeleton variant="rows" [count]="5" />
     } @else if (!list().length) {
       <app-empty-state icon="format_list_bulleted" title="No names yet" message="Add names one at a time or paste a whole list.">
-        <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> Add names</button>
+        @if (!readonly()) {
+          <button mat-flat-button (click)="add()"><mat-icon>add</mat-icon> Add names</button>
+        }
       </app-empty-state>
     } @else {
-      <ul class="names" cdkDropList (cdkDropListDropped)="drop($event)">
+      <ul class="names" cdkDropList [cdkDropListDisabled]="readonly()" (cdkDropListDropped)="drop($event)">
         @for (n of list(); track n.id) {
           <li class="nrow" cdkDrag [class.inactive]="!n.isActive">
-            <mat-icon class="handle" cdkDragHandle>drag_indicator</mat-icon>
+            @if (!readonly()) {
+              <mat-icon class="handle" cdkDragHandle>drag_indicator</mat-icon>
+            }
             <div class="main">
               <span class="name-display nm">{{ n.name }}</span>
               @if (n.meaning) { <span class="muted small">{{ n.meaning }}</span> }
@@ -52,9 +63,11 @@ import { AddNamesData, AddNamesDialog, EditNameData, EditNameDialog } from './na
               </span>
             </div>
             <span class="votes"><strong>{{ voteCount(n.id) }}</strong><small>votes</small></span>
-            <mat-slide-toggle [checked]="n.isActive" (change)="toggle(n, $event.checked)" [matTooltip]="n.isActive ? 'Visible' : 'Hidden'" [attr.aria-label]="'Show ' + n.name + ' on ballot'" />
-            <button mat-icon-button (click)="edit(n)" aria-label="Edit"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="remove(n)" aria-label="Delete"><mat-icon>delete</mat-icon></button>
+            <mat-slide-toggle [checked]="n.isActive" [disabled]="readonly()" (change)="toggle(n, $event.checked)" [matTooltip]="n.isActive ? 'Visible' : 'Hidden'" [attr.aria-label]="'Show ' + n.name + ' on ballot'" />
+            @if (!readonly()) {
+              <button mat-icon-button (click)="edit(n)" aria-label="Edit"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button (click)="remove(n)" aria-label="Delete"><mat-icon>delete</mat-icon></button>
+            }
           </li>
         }
       </ul>
@@ -120,6 +133,7 @@ export class PollNamesTab {
   readonly poll = input.required<Poll>();
   readonly names = input.required<PollName[] | null | undefined>();
   readonly votes = input<readonly Vote[]>([]);
+  readonly readonly = input(false);
 
   private readonly polls = inject(PollsService);
   private readonly dialog = inject(MatDialog);
@@ -157,6 +171,19 @@ export class PollNamesTab {
     }
   }
 
+  protected ideas(): void {
+    const p = this.poll();
+    openAdminDialog<NameIdeasDialog, NameIdeasData, void>(this.dialog, this.injector, NameIdeasDialog, {
+      data: {
+        syllables: p.syllables,
+        sex: p.babySex,
+        polls: this.readonly() ? [] : [p],
+        existingKeys: (this.names() ?? []).map((n) => n.nameLower),
+      },
+      width: '760px',
+    });
+  }
+
   protected add(): void {
     openAdminDialog<AddNamesDialog, AddNamesData, boolean>(this.dialog, this.injector, AddNamesDialog, {
       data: { poll: this.poll(), existingKeys: (this.names() ?? []).map((n) => n.nameLower) },
@@ -183,7 +210,7 @@ export class PollNamesTab {
     });
     if (!ok) return;
     try {
-      await this.polls.deleteName(this.poll().id, n.id);
+      await this.polls.deleteName(this.poll().id, n);
       this.toast.success('Name deleted');
     } catch (err) {
       this.toast.error(err);

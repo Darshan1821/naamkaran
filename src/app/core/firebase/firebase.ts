@@ -1,5 +1,6 @@
 import { inject, InjectionToken } from '@angular/core';
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import {
   Auth,
   browserLocalPersistence,
@@ -25,7 +26,19 @@ export const FIREBASE_APP = new InjectionToken<FirebaseApp>('FIREBASE_APP', {
   providedIn: 'root',
   factory: () => {
     const env = inject(APP_ENV);
-    return getApps().length ? getApp() : initializeApp(env.firebase);
+    if (getApps().length) return getApp();
+    const app = initializeApp(env.firebase);
+    // App Check must start before Auth/Firestore are used so every request carries a token.
+    if (env.appCheck.siteKey && !env.useEmulators) {
+      if (env.appCheck.debug) {
+        (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+      }
+      initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider(env.appCheck.siteKey),
+        isTokenAutoRefreshEnabled: true,
+      });
+    }
+    return app;
   },
 });
 

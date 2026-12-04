@@ -51,6 +51,7 @@ export class RevealAdmin {
   readonly poll = input.required<Poll>();
   readonly names = input.required<readonly PollName[]>();
   readonly votes = input.required<readonly Vote[]>();
+  readonly readonly = input(false);
 
   private readonly revealSvc = inject(RevealService);
   private readonly pollsSvc = inject(PollsService);
@@ -189,7 +190,7 @@ export class RevealAdmin {
 
     this.busy.set(true);
     try {
-      const others = (await this.pollsSvc.pollsForBaby(poll.babyId)).filter((p) => p.id !== poll.id);
+      const others = (await this.pollsSvc.pollsForBaby(poll.coupleId, poll.babyId)).filter((p) => p.id !== poll.id);
       let targets: Poll[] = [poll];
       if (others.length) {
         const applyAll = await this.confirm.confirm({

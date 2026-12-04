@@ -14,6 +14,7 @@ import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { QrShare } from '../../../shared/components/qr-share/qr-share';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { RevealAdmin } from '../reveal/reveal-admin';
+import { Workspace } from '../workspace';
 import { SuggestionsTable } from '../suggestions/suggestions-table';
 import { PollNamesTab } from './poll-names-tab';
 import { PollSettingsTab } from './poll-settings-tab';
@@ -53,6 +54,7 @@ export class PollDetail {
   private readonly suggestionsSvc = inject(SuggestionsService);
   private readonly router = inject(Router);
   private readonly crumbs = inject(BreadcrumbService);
+  protected readonly ws = inject(Workspace);
 
   protected readonly status = effectiveStatus;
 
@@ -87,8 +89,8 @@ export class PollDetail {
     effect(() => {
       const p = this.poll();
       this.crumbs.set([
-        { label: 'Polls', link: '/admin/polls' },
-        ...(p ? [{ label: p.coupleDisplayName, link: `/admin/couples/${p.coupleId}` }] : []),
+        { label: 'Polls', link: this.ws.pollsLink() },
+        ...(p && this.ws.isAdmin ? [{ label: p.coupleDisplayName, link: `/admin/couples/${p.coupleId}` }] : []),
         { label: p?.title ?? 'Poll' },
       ]);
     });

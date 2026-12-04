@@ -3,6 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { nakshatraLabel, rashiLabel } from '../../../core/data/jyotish.data';
@@ -16,13 +17,30 @@ import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { SyllableChips } from '../../../shared/components/syllable-chips/syllable-chips';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
+import { AuditTimeline } from '../../family/audit-timeline';
+import { CoOwnersCard } from '../../family/co-owners-card';
 import { AdminStore } from '../admin-store';
+import { ApprovalCard } from '../approvals/approval-card';
+import { Workspace } from '../workspace';
 import { BabyActions } from '../babies/baby-actions';
 import { CoupleActions } from './couple-actions';
 
 @Component({
   selector: 'app-couple-detail',
-  imports: [EmptyState, Skeleton, SyllableChips, InitialsPipe, RouterLink, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [
+    EmptyState,
+    Skeleton,
+    SyllableChips,
+    InitialsPipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatTooltipModule,
+    ApprovalCard,
+    CoOwnersCard,
+    AuditTimeline,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './couple-detail.html',
   styleUrl: './couple-detail.scss',
@@ -33,6 +51,7 @@ export class CoupleDetail {
   private readonly couplesSvc = inject(CouplesService);
   private readonly babiesSvc = inject(BabiesService);
   private readonly store = inject(AdminStore);
+  protected readonly ws = inject(Workspace);
   private readonly coupleActions = inject(CoupleActions);
   private readonly babyActions = inject(BabyActions);
   private readonly injector = inject(Injector);
@@ -67,7 +86,11 @@ export class CoupleDetail {
   constructor() {
     effect(() => {
       const c = this.couple();
-      this.crumbs.set([{ label: 'Couples', link: '/admin/couples' }, { label: c ? coupleDisplayName(c) : 'Couple' }]);
+      this.crumbs.set(
+        this.ws.isAdmin
+          ? [{ label: 'Couples', link: '/admin/couples' }, { label: c ? coupleDisplayName(c) : 'Couple' }]
+          : [{ label: 'Babies' }],
+      );
     });
   }
 
@@ -81,7 +104,12 @@ export class CoupleDetail {
 
   protected async addBaby(c: Couple): Promise<void> {
     const id = await this.babyActions.edit(this.injector, c, null);
-    if (id) await this.router.navigate(['/admin/couples', c.id, 'babies', id]);
+    if (id) await this.router.navigate(this.ws.babyLink(c.id, id));
+  }
+
+  /** Couples awaiting approval can explore the baby form without saving. */
+  protected previewBaby(c: Couple): void {
+    void this.babyActions.edit(this.injector, c, null, true);
   }
 
   protected editBaby(c: Couple, b: Baby): void {

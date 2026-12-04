@@ -138,9 +138,10 @@ export class CoupleDialog {
     if (this.form.invalid || this.busy()) return;
     this.busy.set(true);
     try {
-      const v = this.form.getRawValue();
+      // The couple's own note to the team isn't edited here; keep it.
+      const v = { ...this.form.getRawValue(), teamNote: this.data?.teamNote };
       if (this.data) {
-        await this.couples.update(this.data.id, v);
+        await this.couples.update(this.data, v);
         this.toast.success('Couple updated');
         this.ref.close(this.data.id);
       } else {
