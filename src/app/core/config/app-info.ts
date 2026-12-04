@@ -12,7 +12,7 @@ export const DEVELOPER = {
   bio: 'I built Naamkaran so families can choose a baby name together: grandparents, cousins and friends all get a say, wherever they live.',
   /** Public links only. Leave a link empty ('') to hide it. */
   github: 'https://github.com/Darshan1821',
-  linkedin: '',
+  linkedin: 'https://www.linkedin.com/in/darshanbangoria1821/',
   website: '',
 } as const;
 
