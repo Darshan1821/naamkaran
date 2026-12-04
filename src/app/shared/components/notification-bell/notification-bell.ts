@@ -109,12 +109,20 @@ const ICONS: Readonly<Record<NotificationType, string>> = {
       min-width: 300px;
     }
     .pill {
-      margin-left: 6px;
-      padding: 0 7px;
-      border-radius: 10px;
-      background: var(--nk-surface-2);
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      margin-left: 8px;
+      padding: 0 6px;
+      box-sizing: border-box;
+      border-radius: 11px;
+      background: #b4505f;
+      color: #fff;
       font-size: 0.75rem;
       font-weight: 700;
+      line-height: 1;
+      vertical-align: middle;
     }
     .item {
       height: auto;
