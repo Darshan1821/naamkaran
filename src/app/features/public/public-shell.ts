@@ -9,7 +9,7 @@ import { AccountButton } from './account-button';
 import { ThemeToggle } from '../../shared/components/theme-picker/theme-toggle';
 
 const ME_TITLES: Record<string, string> = {
-  '/me': 'Profile',
+  '/me': 'Profile & settings',
   '/me/votes': 'My votes',
   '/me/suggestions': 'My suggestions',
 };

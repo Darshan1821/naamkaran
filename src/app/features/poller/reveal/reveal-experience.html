@@ -56,7 +56,7 @@
           <mat-icon>auto_awesome</mat-icon>
           <span>
             Begins with <em class="name-display">{{ reveal().matchedSyllable }}</em>
-            @if (reveal().nakshatraLabel) { — from {{ reveal().nakshatraLabel }} nakshatra }
+            @if (reveal().nakshatraLabel && showRashi()) { — from {{ reveal().nakshatraLabel }} nakshatra }
           </span>
         </div>
       }

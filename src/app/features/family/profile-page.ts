@@ -32,7 +32,7 @@ import { CoupleForm, CoupleFormFields, createCoupleForm, readCoupleForm } from '
             <span [class]="'status-chip st-' + c.approvalStatus">{{ labels[c.approvalStatus] }}</span>
           </div>
           @if (form(); as f) {
-            <app-couple-form-fields [form]="f" />
+            <app-couple-form-fields [form]="f" [showLook]="true" />
             @if (ws.canEditProfile()) {
               <div class="row actions">
                 <button mat-button (click)="reset()" [disabled]="!f.dirty || busy()">Discard changes</button>

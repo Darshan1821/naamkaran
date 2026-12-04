@@ -604,3 +604,70 @@
     background: var(--nk-surface-2);
   }
 }
+
+// ---------- Family look (Phase 4): accent colour + hero pattern, set by PollerFrame ----------
+.poller-frame {
+  display: block;
+}
+// Accent: the family's colour replaces Naamkaran gold on the poll pages.
+.poller-frame[data-accent] {
+  --nk-marigold: var(--acc-bg);
+  --nk-marigold-deep: var(--acc-fg);
+  --nk-gold-ink: var(--acc-fg);
+  --nk-gold-text: linear-gradient(100deg, var(--acc-fg) 0%, color-mix(in srgb, var(--acc-fg) 70%, var(--acc-bg)) 50%, var(--acc-fg) 100%);
+  --nk-hero: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--acc-bg) 42%, #fff) 0%,
+    color-mix(in srgb, var(--acc-bg) 22%, #fff9f2) 55%,
+    #fff9f2 100%
+  );
+  --mat-sys-primary: var(--acc-fg);
+  --mat-sys-on-primary: #fff;
+  --mat-sys-primary-container: color-mix(in srgb, var(--acc-bg) 45%, #fff);
+  --mat-sys-on-primary-container: var(--acc-fg);
+}
+html.dark-theme .poller-frame[data-accent] {
+  --nk-marigold-deep: var(--acc-bg);
+  --nk-gold-ink: var(--acc-bg);
+  --nk-gold-text: linear-gradient(100deg, var(--acc-bg) 0%, color-mix(in srgb, var(--acc-bg) 60%, #fff) 50%, var(--acc-bg) 100%);
+  --nk-hero: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--acc-bg) 16%, #261d2e) 0%,
+    color-mix(in srgb, var(--acc-bg) 8%, #1c1522) 60%,
+    #1c1522 100%
+  );
+  --mat-sys-primary: var(--acc-bg);
+  --mat-sys-on-primary: var(--acc-fg);
+  --mat-sys-primary-container: color-mix(in srgb, var(--acc-bg) 25%, #261d2e);
+  --mat-sys-on-primary-container: var(--acc-bg);
+}
+
+// Pattern: drawn as a mask so it takes the accent (or brand gold) colour.
+.poller-frame[data-pattern] .hero-bg::before,
+.poller-frame[data-accent] .hero-bg::before {
+  background-image: none;
+  background-color: var(--acc-fg, #b7791f);
+  mask: var(--pattern-url, url('/mandala.svg')) no-repeat 110% -20% / min(720px, 130vw);
+  filter: none;
+}
+.poller-frame[data-pattern] .hero-bg.hero-bg-center::before,
+.poller-frame[data-accent] .hero-bg.hero-bg-center::before {
+  mask-position: center;
+}
+html.dark-theme .poller-frame[data-pattern] .hero-bg::before,
+html.dark-theme .poller-frame[data-accent] .hero-bg::before {
+  background-color: var(--acc-bg, #e8a33d);
+  filter: none;
+}
+.poller-frame[data-pattern='florals'] {
+  --pattern-url: url('/pattern-florals.svg');
+}
+.poller-frame[data-pattern='stars'] {
+  --pattern-url: url('/pattern-stars.svg');
+}
+.poller-frame[data-pattern='rangoli'] {
+  --pattern-url: url('/pattern-rangoli.svg');
+}
+.poller-frame[data-pattern='plain'] .hero-bg::before {
+  display: none;
+}

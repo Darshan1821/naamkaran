@@ -43,6 +43,7 @@ import { PollerContext } from '../poller-context';
             [ballots]="ctx.ballots() ?? []"
             [myPicks]="ctx.myPicks()"
             [mode]="ctx.poll()?.resultsMode ?? 'full'"
+            [showVoterCount]="ctx.poll()?.display?.showVoterCount ?? true"
           />
         }
       }

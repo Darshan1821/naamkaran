@@ -1,9 +1,11 @@
 import { Routes } from '@angular/router';
 import { PollerContext } from './poller-context';
+import { PollerFrame } from './poller-frame';
 
 export const POLLER_ROUTES: Routes = [
   {
     path: '',
+    component: PollerFrame,
     providers: [PollerContext],
     children: [
       {

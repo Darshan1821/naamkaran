@@ -1,0 +1,125 @@
+import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { doc, onSnapshot, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
+import { FIRESTORE } from '../firebase/firebase';
+import { isRelation, Relation } from '../models/relation.model';
+import { toDate } from '../utils/firestore-rx';
+import { AuthService } from './auth.service';
+import { Prefs, PrefsService, sanitize } from './prefs.service';
+
+/** How the family sees this person on their votes. */
+export interface VoterIdentity {
+  displayName?: string;
+  relation?: Relation;
+}
+
+/**
+ * Syncs comfort preferences with `users/{uid}` for signed-in Google accounts (newer change wins)
+ * and holds the voter identity ("Nani (Asha)", relation). Device-first: PrefsService works alone.
+ */
+@Injectable({ providedIn: 'root' })
+export class PrefsSync {
+  private readonly db = inject(FIRESTORE);
+  private readonly auth = inject(AuthService);
+  private readonly prefs = inject(PrefsService);
+
+  /** undefined while loading / signed out. */
+  readonly identity = signal<VoterIdentity | undefined>(undefined);
+  private uid: string | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private unsub: Unsubscribe | undefined;
+  /** A change made here hasn't been uploaded yet (don't overwrite it with the server copy). */
+  private pending = false;
+  /** Last server `updatedAt` seen (-1 = none yet for this account). */
+  private lastRemote = -1;
+
+  constructor() {
+    effect(() => {
+      const u = this.auth.user();
+      const uid = u && this.auth.isGoogleUser() ? u.uid : null;
+      untracked(() => this.listen(uid));
+    });
+    // Debounced upload of changes made on this device.
+    effect(() => {
+      if (this.prefs.localChange() === 0) return;
+      untracked(() => {
+        this.pending = true;
+        this.schedule();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.unsub?.();
+      clearTimeout(this.timer);
+    });
+  }
+
+  /** Saves how the family sees this person (and the current preferences). */
+  async saveIdentity(identity: VoterIdentity): Promise<void> {
+    if (!this.uid) throw new Error('Sign in first');
+    const clean: VoterIdentity = {};
+    const name = identity.displayName?.trim().slice(0, 60);
+    if (name) clean.displayName = name;
+    if (identity.relation && isRelation(identity.relation)) clean.relation = identity.relation;
+    this.identity.set(clean);
+    await this.write(clean);
+  }
+
+  private listen(uid: string | null): void {
+    if (uid === this.uid) return;
+    this.unsub?.();
+    this.unsub = undefined;
+    this.uid = uid;
+    this.identity.set(undefined);
+    this.lastRemote = -1;
+    if (!uid) return;
+    this.unsub = onSnapshot(
+      doc(this.db, 'users', uid),
+      (snap) => {
+        // Our own write echoing back before the server stamps it: wait for the confirmed copy.
+        if (snap.metadata.hasPendingWrites) return;
+        const d = snap.data() ?? {};
+        const id = (d['identity'] ?? {}) as Record<string, unknown>;
+        this.identity.set({
+          displayName: typeof id['displayName'] === 'string' ? id['displayName'] : undefined,
+          relation: isRelation(id['relation']) ? id['relation'] : undefined,
+        });
+        const remoteAt = toDate(d['updatedAt'])?.getTime() ?? 0;
+        const remotePrefs = d['prefs'] ? sanitize(d['prefs'] as Partial<Record<keyof Prefs, unknown>>) : null;
+        if (this.lastRemote < 0) {
+          // First copy for this account: the newer side wins (device clock vs server clock, once).
+          this.lastRemote = remoteAt;
+          if (remotePrefs && remoteAt > this.prefs.updatedAt) this.prefs.applyRemote(remotePrefs, remoteAt);
+          else if (this.prefs.updatedAt > remoteAt) {
+            this.pending = true;
+            this.schedule();
+          }
+          return;
+        }
+        // Later copies: a change from another device (or our own upload coming back).
+        if (remoteAt > this.lastRemote) {
+          this.lastRemote = remoteAt;
+          if (remotePrefs && !this.pending) this.prefs.applyRemote(remotePrefs, remoteAt);
+        }
+      },
+      (err) => console.warn('Preferences sync unavailable', err),
+    );
+  }
+
+  private schedule(): void {
+    if (!this.uid) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.write().then(
+        () => (this.pending = false),
+        (err: unknown) => console.warn('Preferences not saved to your account', err),
+      );
+    }, 800);
+  }
+
+  private async write(identity?: VoterIdentity): Promise<void> {
+    if (!this.uid) return;
+    const data: Record<string, unknown> = { prefs: this.prefs.snapshot(), updatedAt: serverTimestamp() };
+    if (identity) data['identity'] = identity;
+    // mergeFields replaces these top-level maps whole (so a cleared relation really goes away).
+    await setDoc(doc(this.db, 'users', this.uid), data, { mergeFields: Object.keys(data) });
+  }
+}

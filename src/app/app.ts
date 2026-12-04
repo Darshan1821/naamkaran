@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
-import { ThemeService } from './core/services/theme.service';
+import { PrefsService } from './core/services/prefs.service';
 
 @Component({
   selector: 'app-root',
@@ -14,8 +14,8 @@ import { ThemeService } from './core/services/theme.service';
   `,
 })
 export class App {
-  // Instantiated at startup so the saved light/dark preference applies before first paint of routes.
-  protected readonly theme = inject(ThemeService);
+  // Instantiated at startup so the saved theme, text size, motion and contrast apply before routes render.
+  protected readonly prefs = inject(PrefsService);
   /** True while a navigation (lazy chunk, guards, resolvers) takes longer than a blink. */
   protected readonly navigating = signal(false);
 

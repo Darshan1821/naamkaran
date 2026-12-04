@@ -22,6 +22,10 @@ export type PollForm = FormGroup<{
   maxSuggestionsPerUser: FormControl<number>;
   resultsVisibility: FormControl<ResultsVisibility>;
   resultsMode: FormControl<ResultsMode>;
+  showDob: FormControl<boolean>;
+  showRashi: FormControl<boolean>;
+  showMessage: FormControl<boolean>;
+  showVoterCount: FormControl<boolean>;
 }>;
 
 function crossValidator(group: AbstractControl): ValidationErrors | null {
@@ -54,6 +58,10 @@ export function createPollForm(s: PollSettings): PollForm {
       }),
       resultsVisibility: new FormControl<ResultsVisibility>(s.resultsVisibility, nn),
       resultsMode: new FormControl<ResultsMode>(s.resultsMode, nn),
+      showDob: new FormControl(s.display.showDob, nn),
+      showRashi: new FormControl(s.display.showRashi, nn),
+      showMessage: new FormControl(s.display.showMessage, nn),
+      showVoterCount: new FormControl(s.display.showVoterCount, nn),
     },
     { validators: crossValidator },
   );
@@ -72,6 +80,12 @@ export function readPollForm(form: PollForm): PollSettings {
     maxSuggestionsPerUser: Number(v.maxSuggestionsPerUser),
     resultsVisibility: v.resultsVisibility,
     resultsMode: v.resultsMode,
+    display: {
+      showDob: v.showDob,
+      showRashi: v.showRashi,
+      showMessage: v.showMessage,
+      showVoterCount: v.showVoterCount,
+    },
   };
 }
 
@@ -167,6 +181,14 @@ export function readPollForm(form: PollForm): PollSettings {
             <mat-radio-button value="top3">Top 3 only</mat-radio-button>
           </mat-radio-group>
         </div>
+        <fieldset class="see-block">
+          <legend class="lbl">What voters see</legend>
+          <mat-slide-toggle formControlName="showMessage">Your welcome message</mat-slide-toggle>
+          <mat-slide-toggle formControlName="showDob">Baby's date of birth</mat-slide-toggle>
+          <mat-slide-toggle formControlName="showRashi">Rashi and nakshatra</mat-slide-toggle>
+          <mat-slide-toggle formControlName="showVoterCount">How many people have voted</mat-slide-toggle>
+          <p class="hint">Turn off anything you'd rather keep within the family. The names and the starting syllables are always shown.</p>
+        </fieldset>
       }
     </div>
   `,
@@ -199,6 +221,23 @@ export function readPollForm(form: PollForm): PollSettings {
     .lbl {
       font-weight: 600;
       font-size: 0.9rem;
+    }
+    .see-block {
+      border: 0;
+      padding: 0;
+      margin: 16px 0 4px;
+      display: grid;
+      gap: 6px;
+    }
+    .see-block mat-slide-toggle {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+    }
+    .hint {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--nk-ink-soft);
     }
   `,
 })

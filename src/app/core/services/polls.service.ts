@@ -19,7 +19,7 @@ import { Observable, map } from 'rxjs';
 import { nakshatraLabel, rashiLabel, startsWithSyllable } from '../data/jyotish.data';
 import { FIRESTORE } from '../firebase/firebase';
 import { Baby, babyLabel } from '../models/baby.model';
-import { Couple, coupleDisplayName } from '../models/couple.model';
+import { appearanceFor, Couple, coupleDisplayName } from '../models/couple.model';
 import { Poll, PollName, PollNameInput, PollSettings, PollStatus } from '../models/poll.model';
 import { pollConverter, pollNameConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$, queueDeleteAll } from '../utils/firestore-rx';
@@ -104,6 +104,7 @@ export class PollsService {
       rashiLabel: rashiLabel(baby.rashi),
       nakshatraLabel: nakshatraLabel(baby.nakshatra),
       syllables: baby.finalSyllables,
+      appearance: appearanceFor(couple),
     };
   }
 
@@ -120,6 +121,7 @@ export class PollsService {
       maxSuggestionsPerUser: Math.max(1, Math.floor(s.maxSuggestionsPerUser)),
       resultsVisibility: s.resultsVisibility,
       resultsMode: s.resultsMode,
+      display: { ...s.display },
     };
   }
 

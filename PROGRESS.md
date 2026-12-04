@@ -90,7 +90,17 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] 15 accent colours for couples (was 6), each ≥ 6:1 contrast, with a live "family card" preview; one shared picker for the admin dialog and family profile. Rules accept the new colours
 - [x] Theme control shown once: signed-in pollers use the account menu; the header's quick toggle shows only when signed out (or for admin sessions)
 
-## 🧭 Phase 4 — preferences & customisation (spec: `docs/PRD-phase-4-preferences.md`, not started)
-- [ ] 4A: poller text size, motion/sounds/vibration/contrast, `users/{uid}` prefs sync, "how the family sees you" (display name + relation), poll page accent + pattern, hide DOB/rashi/message/voter count
+## 🧭 Phase 4 — preferences & customisation (spec: `docs/PRD-phase-4-preferences.md`)
+- [x] 4A-1 Text size (Standard / Large / Extra large) on Profile & settings, plus a quick A− / A+ in the account menu
+- [x] 4A-2 Reduce motion, High contrast, Vibrate when I vote (on top of the phone's own reduced-motion setting)
+- [x] 4A-3 Preferences saved on the device (`nk-prefs`) and synced to `users/{uid}` for signed-in Google accounts (newer change wins)
+- [x] 4A-4 "How the family sees you": display name + relation, asked in the vote confirm dialog and on Profile; shown in the Voters tab (tag + search) and the CSV "Relation" column
+- [x] 4A-5 Poll page look from the family profile: use the family colour on poll pages + background pattern (mandala, florals, stars & moon, rangoli dots, plain); copied to the family's polls on save (`poll.appearance`)
+- [x] 4A-6 "What voters see" in poll settings: welcome message, date of birth, rashi/nakshatra, voter count (all on by default)
+- [ ] 4A deferred: sounds (the app has none yet); comfort settings for signed-out visitors beyond the device; the "Make it comfortable" first-visit prompt
 - [ ] 4B: family Settings page + poll defaults, name order, vote changes on/off, suggestion auto-add/blocked names, reveal style, notification prefs
 - [ ] 4C: Hindi/Gujarati poller pages, team roles, cover image, heading font, "who voted" list
+
+## ⏳ Phase 4A rollout (needs you)
+- [ ] `firebase deploy --only firestore` **before** hosting (new `users/{uid}` rules, vote `relation`, couple `pollLook`, poll `appearance`/`display` validation). Old polls without these fields read as gold + mandala with everything shown
+- [ ] `npm run build && firebase deploy --only hosting`

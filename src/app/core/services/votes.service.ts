@@ -3,6 +3,7 @@ import { User } from 'firebase/auth';
 import {
   collection,
   collectionGroup,
+  deleteField,
   doc,
   getDocFromServer,
   query,
@@ -15,6 +16,7 @@ import { Ballot, ProxyVoteInput, Vote } from '../models/poll.model';
 import { ballotConverter, voteConverter } from '../utils/firestore-converters';
 import { collectionData$, docData$, mergePerPoll } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
+import { VoterIdentity } from './prefs-sync.service';
 
 @Injectable({ providedIn: 'root' })
 export class VotesService {
@@ -53,17 +55,18 @@ export class VotesService {
   }
 
   /** Writes votes/{uid} and ballots/{uid} atomically. Rules reject either one alone. */
-  async submitVote(pollId: string, user: User, nameIds: readonly string[]): Promise<void> {
+  async submitVote(pollId: string, user: User, nameIds: readonly string[], identity: VoterIdentity = {}): Promise<void> {
     const ids = [...new Set(nameIds)];
     const batch = writeBatch(this.db);
     batch.set(doc(this.db, 'polls', pollId, 'votes', user.uid), {
       uid: user.uid,
       email: (user.email ?? '').toLowerCase(),
-      displayName: user.displayName ?? '',
+      displayName: voterName(user, identity),
       photoURL: user.photoURL ?? '',
       nameIds: ids,
       createdAt: serverTimestamp(),
       userAgent: navigator.userAgent.slice(0, 300),
+      ...(identity.relation ? { relation: identity.relation } : {}),
     });
     batch.set(doc(this.db, 'polls', pollId, 'ballots', user.uid), {
       nameIds: ids,
@@ -76,13 +79,15 @@ export class VotesService {
    * The voter changes their own picks while the poll is open. Updates votes/{uid} and
    * ballots/{uid} together; the rules reject either one alone.
    */
-  async updateVote(pollId: string, user: User, nameIds: readonly string[]): Promise<void> {
+  async updateVote(pollId: string, user: User, nameIds: readonly string[], identity: VoterIdentity = {}): Promise<void> {
     const ids = [...new Set(nameIds)];
     const batch = writeBatch(this.db);
     batch.update(doc(this.db, 'polls', pollId, 'votes', user.uid), {
       nameIds: ids,
       updatedAt: serverTimestamp(),
       userAgent: navigator.userAgent.slice(0, 300),
+      displayName: voterName(user, identity),
+      relation: identity.relation ?? deleteField(),
     });
     batch.update(doc(this.db, 'polls', pollId, 'ballots', user.uid), {
       nameIds: ids,
@@ -129,4 +134,9 @@ export class VotesService {
     await batch.commit();
     void this.audit.recordPoll(pollId, 'vote.removed', `Removed the vote of ${vote.email || vote.displayName}`);
   }
+}
+
+/** The name the parents see: the voter's chosen one ("Nani (Asha)"), else their Google name. */
+function voterName(user: User, identity: VoterIdentity): string {
+  return (identity.displayName?.trim() || user.displayName || '').slice(0, 80);
 }

@@ -155,6 +155,15 @@ html.dark-theme .tag-warn {
   color: var(--nk-girl-fg);
 }
 
+.tag-relation {
+  margin-left: 6px;
+  vertical-align: 1px;
+  background: color-mix(in srgb, var(--nk-sage) 22%, transparent);
+  color: var(--nk-sage-deep);
+}
+html.dark-theme .tag-relation {
+  color: #a9d4c3;
+}
 .tag-new {
   background: color-mix(in srgb, var(--nk-marigold) 20%, transparent);
   color: var(--nk-gold-ink);
@@ -603,8 +612,8 @@ html.dark-theme .banner:not(.banner-info):not(.banner-error) {
   color: #ffd79a;
 }
 
-// ---------- Reduced motion ----------
-@media (prefers-reduced-motion: reduce) {
+// ---------- Reduced motion (device setting, or "Reduce motion" in the app: html.nk-reduce-motion) ----------
+@mixin reduced-motion {
   *,
   *::before,
   *::after {
@@ -624,6 +633,54 @@ html.dark-theme .banner:not(.banner-info):not(.banner-error) {
     opacity: 0.6;
     animation: none !important;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  @include reduced-motion;
+}
+html.nk-reduce-motion {
+  @include reduced-motion;
+}
+
+// ---------- Text size (Profile & settings → Text size) ----------
+// Everything is sized in rem, so scaling the root scales the whole app.
+html.nk-text-lg {
+  font-size: 115%;
+}
+html.nk-text-xl {
+  font-size: 130%;
+}
+
+// ---------- High contrast (Profile & settings → High contrast) ----------
+html.nk-contrast {
+  --nk-ink-soft: var(--nk-ink);
+  --nk-line: rgba(59, 42, 63, 0.55);
+
+  .nk-card,
+  .vote-card,
+  .filter-chip,
+  .pick,
+  .tag {
+    border: 1px solid var(--nk-line);
+  }
+  .pub-header,
+  .bottom-nav,
+  .couple-h {
+    backdrop-filter: none;
+    background: var(--nk-bg);
+  }
+  .muted,
+  .small {
+    color: var(--nk-ink);
+  }
+  a {
+    text-decoration-thickness: 2px;
+  }
+  :focus-visible {
+    outline-width: 3px !important;
+  }
+}
+html.nk-contrast.dark-theme {
+  --nk-line: rgba(244, 233, 241, 0.6);
 }
 
 // Shared by the admin/family shell and the poller's /me pages.

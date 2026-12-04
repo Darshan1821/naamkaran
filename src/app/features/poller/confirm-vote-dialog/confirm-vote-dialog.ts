@@ -1,17 +1,30 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { Relation, RELATION_LABELS, RELATIONS, relationShort } from '../../../core/models/relation.model';
+import { VoterIdentity } from '../../../core/services/prefs-sync.service';
 
 export interface ConfirmVoteData {
   names: string[];
   /** Changing an existing vote rather than voting for the first time. */
   updating?: boolean;
+  /** The Google account name (fallback for the display name). */
+  googleName: string;
+  /** Saved "how the family sees you", if any. */
+  identity?: VoterIdentity;
 }
+
+/** false = cancelled; otherwise the identity to store on the vote. */
+export type ConfirmVoteResult = false | { identity: VoterIdentity };
 
 @Component({
   selector: 'app-confirm-vote-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.updating ? 'Update your vote?' : 'Ready to vote?' }}</h2>
@@ -24,11 +37,43 @@ export interface ConfirmVoteData {
           </li>
         }
       </ul>
+
+      <section class="who" aria-labelledby="who-h">
+        <h3 id="who-h">The parents will see this as</h3>
+        @if (editing()) {
+          <div class="who-fields">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Your name</mat-label>
+              <input matInput [formControl]="name" maxlength="60" autocomplete="name" />
+              <mat-hint>e.g. “Nani (Asha)”</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>You are the baby's… (optional)</mat-label>
+              <mat-select [formControl]="relation">
+                <mat-option [value]="null">Prefer not to say</mat-option>
+                @for (r of relations; track r) {
+                  <mat-option [value]="r">{{ labels[r] }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        } @else {
+          <p class="who-line">
+            <mat-icon aria-hidden="true">person</mat-icon>
+            <strong>{{ name.value || data.googleName }}</strong>
+            @if (relation.value) {
+              <span class="tag">{{ short(relation.value) }}</span>
+            }
+            <button mat-button type="button" class="edit" (click)="editing.set(true)">Edit</button>
+          </p>
+        }
+      </section>
+
       <p class="banner"><mat-icon>edit_note</mat-icon> You can change your vote until the poll closes.</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button [mat-dialog-close]="false">Go back</button>
-      <button mat-flat-button [mat-dialog-close]="true" cdkFocusInitial>
+      <button mat-button (click)="ref.close(false)">Go back</button>
+      <button mat-flat-button (click)="confirm()" cdkFocusInitial>
         <mat-icon>how_to_vote</mat-icon> {{ data.updating ? 'Update my vote' : 'Submit my vote' }}
       </button>
     </mat-dialog-actions>
@@ -52,8 +97,57 @@ export interface ConfirmVoteData {
     .picked mat-icon {
       color: var(--nk-rose-deep);
     }
+    .who {
+      margin: 0 0 14px;
+    }
+    .who h3 {
+      margin: 0 0 8px;
+      font-family: var(--nk-font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--nk-ink-soft);
+    }
+    .who-fields {
+      display: grid;
+      gap: 12px;
+    }
+    .who-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+    }
+    .who-line mat-icon {
+      color: var(--nk-ink-soft);
+    }
+    .edit {
+      margin-left: auto;
+    }
   `,
 })
 export class ConfirmVoteDialog {
   protected readonly data = inject<ConfirmVoteData>(MAT_DIALOG_DATA);
+  protected readonly ref = inject(MatDialogRef<ConfirmVoteDialog, ConfirmVoteResult>);
+  protected readonly relations = RELATIONS;
+  protected readonly labels = RELATION_LABELS;
+  protected readonly short = relationShort;
+
+  protected readonly name = new FormControl(this.data.identity?.displayName ?? this.data.googleName, {
+    nonNullable: true,
+    validators: Validators.maxLength(60),
+  });
+  protected readonly relation = new FormControl<Relation | null>(this.data.identity?.relation ?? null);
+  /** First vote without a saved identity: ask right away. Otherwise a one-line summary with "Edit". */
+  protected readonly editing = signal(!this.data.identity?.relation && !this.data.identity?.displayName);
+
+  protected confirm(): void {
+    const displayName = this.name.value.trim().slice(0, 60);
+    this.ref.close({
+      identity: {
+        ...(displayName && displayName !== this.data.googleName ? { displayName } : {}),
+        ...(this.relation.value ? { relation: this.relation.value } : {}),
+      },
+    });
+  }
 }

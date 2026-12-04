@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { addDoc, collection, doc, getDocs, orderBy, query, serverTimestamp, where } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
-import { ApprovalStatus, Couple, coupleDisplayName, CoupleInput } from '../models/couple.model';
+import { appearanceFor, ApprovalStatus, Couple, coupleDisplayName, CoupleInput } from '../models/couple.model';
 import { coupleConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
@@ -78,10 +78,15 @@ export class CouplesService {
   async update(couple: Couple, input: CoupleInput): Promise<void> {
     const batch = new ChunkedBatch(this.db);
     batch.update(doc(this.db, 'couples', couple.id), { ...coupleProfilePayload(input), updatedAt: serverTimestamp() });
+    // Keep the public copies on the family's polls in step (name and poll-page look).
+    const pollChanges: Record<string, unknown> = {};
     const display = coupleDisplayName(input);
-    if (display !== coupleDisplayName(couple) && couple.approvalStatus === 'approved') {
+    if (display !== coupleDisplayName(couple)) pollChanges['coupleDisplayName'] = display;
+    const look = appearanceFor({ coverColor: input.coverColor, pollLook: input.pollLook ?? couple.pollLook });
+    if (JSON.stringify(look) !== JSON.stringify(appearanceFor(couple))) pollChanges['appearance'] = look;
+    if (Object.keys(pollChanges).length && couple.approvalStatus === 'approved') {
       const polls = await getDocs(query(collection(this.db, 'polls'), where('coupleId', '==', couple.id)));
-      polls.docs.forEach((p) => batch.update(p.ref, { coupleDisplayName: display, updatedAt: serverTimestamp() }));
+      polls.docs.forEach((p) => batch.update(p.ref, { ...pollChanges, updatedAt: serverTimestamp() }));
     }
     await batch.commit();
     void this.audit.record({ action: 'couple.updated', summary: 'Updated the family profile', coupleId: couple.id });

@@ -90,6 +90,13 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **My votes** (`/me/votes`) runs one collection-group query, `votes where uid == me`, and then joins each poll's public doc, its names, and (when the voter may see them) its ballots and reveal. **My suggestions** does the same with `suggestions where suggestedByUid == me`. The rules allow these `list`s only when the query filters on the caller's own uid. They need the `fieldOverrides` in `firestore.indexes.json` (collection-group scope). Votes from Phase 1 and 2 appear with no migration. Recorded (proxy) votes belong to no account and never appear.
 - "Recently viewed" polls are kept in `localStorage` (`nk-recent-polls`), so the landing page can list them without loading Firebase. For first-time visitors the header shows a plain "Sign in" link, and the account menu (and Firebase) loads with `@defer` only when a saved session exists.
 
+### Preferences & customisation (Phase 4A)
+- **Comfort preferences** (theme, text size, reduce motion, high contrast, vibration) live in `PrefsService` and `localStorage` (`nk-prefs`), applied as classes on `<html>` (`nk-text-lg`, `nk-text-xl`, `nk-reduce-motion`, `nk-contrast`). They work without signing in and without Firebase.
+- **Sync**: for signed-in Google accounts, `PrefsSync` mirrors them to `users/{uid}` (`prefs`, `identity`, `updatedAt`). The newer side wins on first load, and later changes are uploaded after a short debounce. Rules: only the owner can read or write the doc, with checked keys and values.
+- **Voter identity**: `users/{uid}.identity` holds an optional display name (e.g. "Nani (Asha)") and relation. It's copied onto `votes/{uid}` (`displayName`, `relation`) when someone votes or changes a vote, and earlier votes stay as they were.
+- **Poll look**: `couples.pollLook` (`useAccent`, `pattern`) is snapshotted to each poll as `appearance` (`accent` or `null`, `pattern`), because pollers can't read couple docs. Saving the family profile updates all the couple's polls in one batch. `PollerFrame` applies it to the poller pages through CSS variables.
+- **What voters see**: `poll.display` (`showDob`, `showRashi`, `showMessage`, `showVoterCount`). If it's missing, everything is shown, so Phase 1–3 polls look the same.
+
 ### Secret reveal
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 

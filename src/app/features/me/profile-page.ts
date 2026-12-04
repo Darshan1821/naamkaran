@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { Relation, RELATION_LABELS, RELATIONS } from '../../core/models/relation.model';
+import { PrefsSync } from '../../core/services/prefs-sync.service';
+import { PrefsService } from '../../core/services/prefs.service';
+import { ToastService } from '../../core/services/toast.service';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { MyActivityService } from '../../core/services/my-activity.service';
@@ -12,7 +23,20 @@ import { toVoteView } from './vote-view';
 /** The poller's account: identity, activity counts, appearance, switch account / sign out. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, ThemePicker, InitialsPipe],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    MatProgressSpinnerModule,
+    MatIconModule,
+    ThemePicker,
+    InitialsPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (actions.auth.user(); as u) {
@@ -46,10 +70,70 @@ import { toVoteView } from './vote-view';
         </a>
       </div>
 
+      <section class="nk-card profile-sec" aria-labelledby="family-h">
+        <h2 id="family-h">How the family sees you</h2>
+        <p class="muted small">Shown to the parents next to your picks on the polls you vote in from now on (and when you change a vote).</p>
+        <div class="id-fields">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Your name</mat-label>
+            <input matInput [formControl]="idName" maxlength="60" [placeholder]="u.displayName ?? ''" />
+            <mat-hint>Leave empty to use your Google name. e.g. “Nani (Asha)”</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>You are the baby's… (optional)</mat-label>
+            <mat-select [formControl]="idRelation">
+              <mat-option [value]="null">Prefer not to say</mat-option>
+              @for (r of relations; track r) {
+                <mat-option [value]="r">{{ relationLabels[r] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="sec-actions">
+          <button mat-flat-button type="button" (click)="saveIdentity()" [disabled]="savingId() || !idDirty()">
+            @if (savingId()) {
+              <mat-spinner diameter="16" strokeWidth="2.5" />
+            }
+            Save
+          </button>
+        </div>
+      </section>
+
       <section class="nk-card profile-sec" aria-labelledby="appearance-h">
         <h2 id="appearance-h">Appearance</h2>
         <app-theme-picker />
-        <p class="muted small">Auto follows your phone's light or dark setting. Saved on this device.</p>
+        <p class="muted small">Auto follows your phone's light or dark setting.</p>
+      </section>
+
+      <section class="nk-card profile-sec" aria-labelledby="comfort-h">
+        <h2 id="comfort-h">Text &amp; comfort</h2>
+        <span class="sub" id="text-lbl">Text size</span>
+        <mat-button-toggle-group
+          class="seg"
+          [value]="prefs.textSize()"
+          (change)="prefs.update({ textSize: $event.value })"
+          aria-labelledby="text-lbl"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="md" aria-label="Standard text"><span class="aa aa-md">Aa</span> Standard</mat-button-toggle>
+          <mat-button-toggle value="lg" aria-label="Large text"><span class="aa aa-lg">Aa</span> Large</mat-button-toggle>
+          <mat-button-toggle value="xl" aria-label="Extra large text"><span class="aa aa-xl">Aa</span> Extra large</mat-button-toggle>
+        </mat-button-toggle-group>
+        <div class="toggles">
+          <mat-slide-toggle [checked]="prefs.motion() === 'reduced'" (change)="prefs.update({ motion: $event.checked ? 'reduced' : 'system' })">
+            Reduce motion
+            <span class="t-hint">Fewer animations and no confetti</span>
+          </mat-slide-toggle>
+          <mat-slide-toggle [checked]="prefs.contrast()" (change)="prefs.update({ contrast: $event.checked })">
+            High contrast
+            <span class="t-hint">Darker text and stronger outlines</span>
+          </mat-slide-toggle>
+          <mat-slide-toggle [checked]="prefs.haptics()" (change)="prefs.update({ haptics: $event.checked })">
+            Vibrate when I vote
+            <span class="t-hint">On phones that support it</span>
+          </mat-slide-toggle>
+        </div>
+        <p class="muted small">Saved on this device and to your account, so your other devices match.</p>
       </section>
 
       <details class="nk-card profile-sec privacy">
@@ -83,6 +167,46 @@ export class ProfilePage {
     const now = Date.now();
     return cards.filter((c) => toVoteView(c, now, null).won).length;
   });
+
+  protected readonly prefs = inject(PrefsService);
+  private readonly sync = inject(PrefsSync);
+  private readonly toast = inject(ToastService);
+  protected readonly relations = RELATIONS;
+  protected readonly relationLabels = RELATION_LABELS;
+  protected readonly idName = new FormControl('', { nonNullable: true, validators: Validators.maxLength(60) });
+  protected readonly idRelation = new FormControl<Relation | null>(null);
+  protected readonly savingId = signal(false);
+  /** Bumps on form edits so idDirty() re-evaluates (form controls aren't signals). */
+  private readonly idEdits = toSignal(this.idName.valueChanges, { initialValue: '' });
+  private readonly idRelEdits = toSignal(this.idRelation.valueChanges, { initialValue: null });
+  protected readonly idDirty = computed(() => {
+    this.idEdits();
+    this.idRelEdits();
+    const saved = this.sync.identity();
+    return (this.idName.value.trim() || '') !== (saved?.displayName ?? '') || (this.idRelation.value ?? null) !== (saved?.relation ?? null);
+  });
+
+  constructor() {
+    // Fill the form once the saved identity arrives (and after each save).
+    effect(() => {
+      const saved = this.sync.identity();
+      if (!saved) return;
+      this.idName.setValue(saved.displayName ?? '');
+      this.idRelation.setValue(saved.relation ?? null);
+    });
+  }
+
+  protected async saveIdentity(): Promise<void> {
+    this.savingId.set(true);
+    try {
+      await this.sync.saveIdentity({ displayName: this.idName.value, relation: this.idRelation.value ?? undefined });
+      this.toast.success('Saved. The parents will see this on your next vote or change.');
+    } catch (err) {
+      this.toast.error(err, 'Couldn’t save. Please try again.');
+    } finally {
+      this.savingId.set(false);
+    }
+  }
 
   protected count(list: readonly unknown[] | null | undefined): string {
     return list ? String(list.length) : '–';

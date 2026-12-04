@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { PrefsService } from '../../../core/services/prefs.service';
 import { ThemePreference, ThemeService } from '../../../core/services/theme.service';
 
 /** Light / Dark / Auto segmented control. */
@@ -12,7 +13,7 @@ import { ThemePreference, ThemeService } from '../../../core/services/theme.serv
     <mat-button-toggle-group
       class="theme-picker"
       [value]="theme.preference()"
-      (change)="theme.set($event.value)"
+      (change)="prefs.update({ theme: $event.value })"
       aria-label="Appearance"
       hideSingleSelectionIndicator
     >
@@ -49,6 +50,7 @@ import { ThemePreference, ThemeService } from '../../../core/services/theme.serv
 })
 export class ThemePicker {
   protected readonly theme = inject(ThemeService);
+  protected readonly prefs = inject(PrefsService);
   protected readonly options: { value: ThemePreference; label: string; icon: string; aria: string }[] = [
     { value: 'light', label: 'Light', icon: 'light_mode', aria: 'Light theme' },
     { value: 'dark', label: 'Dark', icon: 'dark_mode', aria: 'Dark theme' },

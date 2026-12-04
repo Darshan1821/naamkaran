@@ -131,7 +131,7 @@ export function toVoteView(d: VoteCardData, now: number, ownedCoupleId: string |
   }
 
   const sex = poll.babySex === 'unspecified' ? 'Our little one' : `Baby ${SEX_LABELS[poll.babySex].toLowerCase()}`;
-  const born = poll.babyDob ? ` · born ${formatDate(poll.babyDob, { day: 'numeric', month: 'short' })}` : '';
+  const born = poll.babyDob && poll.display.showDob ? ` · born ${formatDate(poll.babyDob, { day: 'numeric', month: 'short' })}` : '';
   const baby = poll.babyNickname ? `“${poll.babyNickname}” · ${sex}${born}` : `${sex}${born}`;
 
   return {

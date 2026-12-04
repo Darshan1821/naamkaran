@@ -11,6 +11,8 @@ import { firstValueFrom } from 'rxjs';
 import { matchingSyllable } from '../../../core/data/jyotish.data';
 import { isPollAcceptingVotes, NameGender, PollName } from '../../../core/models/poll.model';
 import { MetaService } from '../../../core/services/meta.service';
+import { PrefsSync, VoterIdentity } from '../../../core/services/prefs-sync.service';
+import { PrefsService } from '../../../core/services/prefs.service';
 import { PollsService } from '../../../core/services/polls.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { VotesService } from '../../../core/services/votes.service';
@@ -24,7 +26,7 @@ import { ResultsSection } from '../components/results-section';
 import { RevealCountdownCard } from '../components/reveal-countdown-card';
 import { SignInCard } from '../components/sign-in-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
-import { ConfirmVoteDialog, ConfirmVoteData } from '../confirm-vote-dialog/confirm-vote-dialog';
+import { ConfirmVoteData, ConfirmVoteDialog, ConfirmVoteResult } from '../confirm-vote-dialog/confirm-vote-dialog';
 import { PollerContext } from '../poller-context';
 
 type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | 'signin' | 'checking' | 'voted' | 'ballot';
@@ -63,6 +65,8 @@ export class PollPage {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly meta = inject(MetaService);
+  private readonly prefs = inject(PrefsService);
+  private readonly prefsSync = inject(PrefsSync);
 
   // Ballot state
   protected readonly selected = signal<string[]>([]);
@@ -212,23 +216,33 @@ export class PollPage {
       return;
     }
     const updating = this.changing();
-    const data: ConfirmVoteData = { names: this.selectedNames().map((n) => n.name), updating };
-    const ok = await firstValueFrom(
+    const data: ConfirmVoteData = {
+      names: this.selectedNames().map((n) => n.name),
+      updating,
+      googleName: user.displayName ?? '',
+      identity: this.prefsSync.identity(),
+    };
+    const result = await firstValueFrom(
       this.dialog
-        .open<ConfirmVoteDialog, ConfirmVoteData, boolean>(ConfirmVoteDialog, { data, width: '420px', maxWidth: '94vw' })
+        .open<ConfirmVoteDialog, ConfirmVoteData, ConfirmVoteResult>(ConfirmVoteDialog, { data, width: '440px', maxWidth: '94vw' })
         .afterClosed(),
     );
-    if (!ok) return;
+    if (!result) return;
+    const identity = result.identity;
+    // Remember it for next time (best effort; the vote itself carries it either way).
+    if (JSON.stringify(identity) !== JSON.stringify(cleanIdentity(this.prefsSync.identity()))) {
+      void this.prefsSync.saveIdentity(identity).catch((err: unknown) => console.warn(err));
+    }
 
     this.submitting.set(true);
     try {
       if (updating) {
-        await this.votes.updateVote(poll.id, user, this.validSelected());
-        navigator.vibrate?.(15);
+        await this.votes.updateVote(poll.id, user, this.validSelected(), identity);
+        this.prefs.vibrate();
         this.toast.success('Your vote has been updated');
       } else {
-        await this.votes.submitVote(poll.id, user, this.validSelected());
-        navigator.vibrate?.(15); // short haptic confirmation on phones that support it
+        await this.votes.submitVote(poll.id, user, this.validSelected(), identity);
+        this.prefs.vibrate(); // short haptic confirmation (unless turned off in settings)
         void celebrate('vote');
       }
       await this.router.navigate(['/p', poll.id, 'thank-you'], { replaceUrl: true });
@@ -272,4 +286,11 @@ export class PollPage {
     }
     this.toast.error('Your vote couldn’t be saved. Please refresh and try again.');
   }
+}
+
+function cleanIdentity(i: VoterIdentity | undefined): VoterIdentity {
+  return {
+    ...(i?.displayName ? { displayName: i.displayName } : {}),
+    ...(i?.relation ? { relation: i.relation } : {}),
+  };
 }

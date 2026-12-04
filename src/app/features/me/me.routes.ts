@@ -9,7 +9,7 @@ export const ME_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Your profile · Naamkaran',
+        title: 'Profile & settings · Naamkaran',
         loadComponent: () => import('./profile-page').then((m) => m.ProfilePage),
       },
       {

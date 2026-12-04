@@ -47,6 +47,8 @@ export class RevealExperience {
   readonly coupleDisplayName = input.required<string>();
   readonly shareUrl = input('');
   readonly pickedByMe = input(false);
+  /** The family can hide rashi / nakshatra from voters. */
+  readonly showRashi = input(true);
   /** Preview mode (admin dialog): no share actions. */
   readonly preview = input(false);
 

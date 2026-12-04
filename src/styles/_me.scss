@@ -476,3 +476,70 @@ html.dark-theme .me-status.st-s-approved {
 .danger-text {
   color: var(--mat-sys-error) !important;
 }
+
+// ---------- Settings sections (Profile & settings) ----------
+.profile-sec {
+  .sub {
+    font-size: 0.85rem;
+    color: var(--nk-ink-soft);
+  }
+  .id-fields {
+    display: grid;
+    gap: 14px;
+
+    @media (min-width: 600px) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .sec-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    border-radius: 999px;
+    --mat-button-toggle-height: 48px;
+    --mat-button-toggle-selected-state-background-color: color-mix(in srgb, var(--nk-marigold) 26%, var(--nk-surface));
+    --mat-button-toggle-selected-state-text-color: var(--nk-ink);
+  }
+  .aa {
+    font-family: var(--nk-font-display);
+    font-weight: 700;
+    margin-right: 4px;
+  }
+  .aa-md {
+    font-size: 0.9rem;
+  }
+  .aa-lg {
+    font-size: 1.05rem;
+  }
+  .aa-xl {
+    font-size: 1.2rem;
+  }
+  .toggles {
+    display: grid;
+    gap: 4px;
+    margin-top: 6px;
+
+    mat-slide-toggle {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+    }
+  }
+  .t-hint {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--nk-ink-soft);
+  }
+}
+// Phones: the 3-way text-size control shows just the "Aa" sizes with short labels.
+@media (max-width: 420px) {
+  .profile-sec .seg .mat-button-toggle-label-content {
+    padding: 0 6px;
+    font-size: 0.8rem;
+  }
+}

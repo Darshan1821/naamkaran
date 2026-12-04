@@ -19,7 +19,7 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
           {{ poll().coupleDisplayName }}
           <span class="muted-h">{{ compact() ? '' : 'are expecting your help!' }}</span>
         </h1>
-        @if (poll().message && !compact()) {
+        @if (poll().message && poll().display.showMessage && !compact()) {
           <blockquote class="welcome">“{{ poll().message }}”</blockquote>
         }
 
@@ -30,14 +30,14 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
           <div class="baby-meta">
             @if (poll().babyNickname; as nick) {
               <strong class="nickname name-display">“{{ nick }}”</strong>
-              <span>{{ sexLabel() }}@if (poll().babyDob) { · born {{ dob() }} }</span>
+              <span>{{ sexLabel() }}@if (poll().babyDob && poll().display.showDob) { · born {{ dob() }} }</span>
             } @else {
               <strong>{{ sexLabel() }}</strong>
-              @if (poll().babyDob) {
+              @if (poll().babyDob && poll().display.showDob) {
                 <span>Born {{ dob() }}</span>
               }
             }
-            @if (poll().rashiLabel) {
+            @if (poll().rashiLabel && poll().display.showRashi) {
               <span class="muted">{{ poll().rashiLabel }} · {{ poll().nakshatraLabel }}</span>
             }
           </div>

@@ -117,7 +117,7 @@ export class MeLayout {
   protected readonly nav = computed(() => [
     { link: '/me/votes', icon: 'how_to_vote', label: 'My votes', short: 'My votes', badge: this.activity.votes()?.length ?? 0 },
     { link: '/me/suggestions', icon: 'lightbulb', label: 'My suggestions', short: 'Suggestions', badge: this.activity.suggestions()?.length ?? 0 },
-    { link: '/me', icon: 'person', label: 'Profile', short: 'Profile', badge: 0 },
+    { link: '/me', icon: 'person', label: 'Profile & settings', short: 'Profile', badge: 0 },
   ]);
 
   constructor() {

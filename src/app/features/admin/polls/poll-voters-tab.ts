@@ -11,6 +11,7 @@ import { isPollAcceptingVotes, Poll, PollName, Vote } from '../../../core/models
 import { ToastService } from '../../../core/services/toast.service';
 import { VotesService } from '../../../core/services/votes.service';
 import { downloadCsv, slugify } from '../../../core/utils/csv-export';
+import { relationShort } from '../../../core/models/relation.model';
 import { formatDateTime } from '../../../core/utils/date-utils';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -65,7 +66,12 @@ interface VoterRow {
                   }
                 </span>
                 <span class="who-text">
-                  <strong>{{ r.vote.displayName || '—' }}</strong>
+                  <strong>
+                    {{ r.vote.displayName || '—' }}
+                    @if (r.vote.relation) {
+                      <span class="tag tag-relation">{{ relation(r.vote.relation) }}</span>
+                    }
+                  </strong>
                   @if (r.vote.source === 'proxy') {
                     <span class="muted small">
                       <span class="tag recorded">Recorded</span> by {{ r.vote.recordedByName || 'an admin' }}@if (r.vote.note) { · {{ r.vote.note }} }
@@ -143,6 +149,7 @@ interface VoterRow {
   `,
 })
 export class PollVotersTab {
+  protected readonly relation = relationShort;
   readonly poll = input.required<Poll>();
   readonly names = input.required<readonly PollName[]>();
   readonly votes = input.required<Vote[] | null | undefined>();
@@ -172,6 +179,7 @@ export class PollVotersTab {
       ? rows.filter(
           (r) =>
             r.vote.displayName.toLowerCase().includes(q) ||
+            (r.vote.relation ?? '').includes(q) ||
             r.vote.email.includes(q) ||
             (r.vote.recordedByName ?? '').toLowerCase().includes(q) ||
             (r.vote.note ?? '').toLowerCase().includes(q) ||
@@ -205,6 +213,7 @@ export class PollVotersTab {
   protected exportCsv(): void {
     const rows = this.rows().map((r) => [
       r.vote.displayName,
+      r.vote.relation ? relationShort(r.vote.relation) : '',
       r.vote.email,
       r.picks.join('; '),
       r.vote.createdAt?.toISOString() ?? '',
@@ -214,7 +223,7 @@ export class PollVotersTab {
     ]);
     downloadCsv(
       `${slugify(this.poll().title)}-voters.csv`,
-      ['Name', 'Email', 'Picks', 'Voted at', 'Changed at', 'Recorded by', 'Note'],
+      ['Name', 'Relation', 'Email', 'Picks', 'Voted at', 'Changed at', 'Recorded by', 'Note'],
       rows,
     );
   }

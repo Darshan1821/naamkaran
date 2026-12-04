@@ -1,4 +1,6 @@
+/** Device setting, or "Reduce motion" chosen in the app (PreferencesService adds html.nk-reduce-motion). */
 export function prefersReducedMotion(): boolean {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('nk-reduce-motion')) return true;
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 

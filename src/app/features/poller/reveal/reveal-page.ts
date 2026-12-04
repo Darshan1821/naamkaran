@@ -53,8 +53,10 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
               <div class="baby-card rw-baby">
                 <span [class]="'baby-icon sex-' + poll.babySex"><mat-icon class="icon-filled">{{ sexIcon() }}</mat-icon></span>
                 <div class="baby-meta">
-                  @if (poll.babyDob) { <strong>Born {{ dob() }}</strong> }
-                  <span class="muted">{{ poll.rashiLabel }} · {{ poll.nakshatraLabel }}</span>
+                  @if (poll.babyDob && poll.display.showDob) { <strong>Born {{ dob() }}</strong> }
+                  @if (poll.rashiLabel && poll.display.showRashi) {
+                    <span class="muted">{{ poll.rashiLabel }} · {{ poll.nakshatraLabel }}</span>
+                  }
                 </div>
               </div>
               <div class="row rw-actions">
@@ -81,6 +83,7 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
             [coupleDisplayName]="ctx.coupleName()"
             [shareUrl]="ctx.revealUrl()"
             [pickedByMe]="pickedByMe()"
+            [showRashi]="ctx.poll()?.display?.showRashi ?? true"
           />
           <p class="poller-foot muted small"><a [routerLink]="['/p', pollId()]">Back to the poll</a></p>
         }

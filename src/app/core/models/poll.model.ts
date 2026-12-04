@@ -1,4 +1,6 @@
 import { BabySex } from './baby.model';
+import { AccentToken, PollPattern } from './couple.model';
+import { Relation } from './relation.model';
 
 export type PollStatus = 'draft' | 'open' | 'closed';
 export type ResultsVisibility = 'after-vote' | 'after-close' | 'admin-only';
@@ -37,7 +39,25 @@ export interface Poll {
   revealAt: Date | null;
   createdAt: Date | null;
   updatedAt: Date | null;
+  /** Family look, copied from the couple. accent null = Naamkaran gold. */
+  appearance: PollAppearance;
+  /** What pollers see. Missing on older polls = everything shown. */
+  display: PollDisplay;
 }
+
+export interface PollAppearance {
+  accent: AccentToken | null;
+  pattern: PollPattern;
+}
+export const DEFAULT_APPEARANCE: PollAppearance = { accent: null, pattern: 'mandala' };
+
+export interface PollDisplay {
+  showDob: boolean;
+  showRashi: boolean;
+  showMessage: boolean;
+  showVoterCount: boolean;
+}
+export const DEFAULT_DISPLAY: PollDisplay = { showDob: true, showRashi: true, showMessage: true, showVoterCount: true };
 
 /** Fields the admin edits in the create stepper / settings tab. */
 export interface PollSettings {
@@ -51,6 +71,7 @@ export interface PollSettings {
   maxSuggestionsPerUser: number;
   resultsVisibility: ResultsVisibility;
   resultsMode: ResultsMode;
+  display: PollDisplay;
 }
 
 export interface PollName {
@@ -92,6 +113,8 @@ export interface Vote {
   recordedByUid?: string;
   recordedByName?: string;
   note?: string;
+  /** How the voter relates to the family (Nani, Mama, Friend…), if they said. */
+  relation?: Relation;
 }
 
 export interface ProxyVoteInput {
@@ -173,6 +196,7 @@ export const DEFAULT_POLL_SETTINGS: PollSettings = {
   maxSuggestionsPerUser: 3,
   resultsVisibility: 'after-vote',
   resultsMode: 'full',
+  display: DEFAULT_DISPLAY,
 };
 
 /** True when the reveal can be shown to the public right now (client clock). */

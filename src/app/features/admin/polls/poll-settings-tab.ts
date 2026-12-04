@@ -22,6 +22,7 @@ function settingsOf(p: Poll): PollSettings {
     maxSuggestionsPerUser: p.maxSuggestionsPerUser,
     resultsVisibility: p.resultsVisibility,
     resultsMode: p.resultsMode,
+    display: p.display,
   };
 }
 

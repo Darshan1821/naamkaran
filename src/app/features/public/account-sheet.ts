@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+import { TextSizeStepper } from '../../shared/components/theme-picker/text-size-stepper';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 import { InitialsPipe } from '../../shared/pipes/initials.pipe';
 import { AccountActions, maskEmail } from './account-items';
@@ -9,7 +10,7 @@ import { AccountActions, maskEmail } from './account-items';
 /** Phones: the account menu as a bottom sheet. */
 @Component({
   selector: 'app-account-sheet',
-  imports: [RouterLink, MatIconModule, ThemePicker, InitialsPipe],
+  imports: [RouterLink, MatIconModule, ThemePicker, TextSizeStepper, InitialsPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (actions.auth.user(); as u) {
@@ -42,6 +43,8 @@ import { AccountActions, maskEmail } from './account-items';
     <div class="theme">
       <span class="small muted">Theme</span>
       <app-theme-picker />
+      <span class="small muted">Text size</span>
+      <app-text-size-stepper />
     </div>
     <div class="links">
       <button type="button" class="sheet-row" (click)="switchAccount()">

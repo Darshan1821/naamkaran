@@ -1,13 +1,27 @@
 import { DocumentData, FirestoreDataConverter, QueryDocumentSnapshot } from 'firebase/firestore';
 import { NakshatraKey, Pada, RashiKey } from '../data/jyotish.data';
 import { Baby, BabySex, BabyStatus } from '../models/baby.model';
-import { ACCENT_TOKENS, AccentToken, ApprovalStatus, Couple, CoupleOrigin } from '../models/couple.model';
+import {
+  ACCENT_TOKENS,
+  AccentToken,
+  ApprovalStatus,
+  Couple,
+  CoupleOrigin,
+  DEFAULT_LOOK,
+  PATTERNS,
+  PollLook,
+  PollPattern,
+} from '../models/couple.model';
+import { isRelation } from '../models/relation.model';
 import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OwnerRecord } from '../models/family.model';
 import {
   Ballot,
+  DEFAULT_APPEARANCE,
   NameGender,
   NameSource,
   Poll,
+  PollAppearance,
+  PollDisplay,
   PollName,
   PollStatus,
   ResultsMode,
@@ -66,6 +80,7 @@ export const coupleConverter = readConverter<Couple>((id, d) => ({
   reviewedAt: toDate(d['reviewedAt']),
   rejectReason: str(d['rejectReason']),
   welcomeNote: str(d['welcomeNote']),
+  pollLook: readLook(d['pollLook']),
 }));
 
 export const ownerConverter = readConverter<OwnerRecord>((id, d) => ({
@@ -185,7 +200,38 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   revealAt: toDate(d['revealAt']),
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
+  appearance: readAppearance(d['appearance']),
+  display: readDisplay(d['display']),
 }));
+
+function obj(v: unknown): Record<string, unknown> {
+  return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+}
+
+export function readAppearance(v: unknown): PollAppearance {
+  const a = obj(v);
+  return {
+    accent: (ACCENT_TOKENS as readonly unknown[]).includes(a['accent']) ? (a['accent'] as AccentToken) : null,
+    pattern: oneOf<PollPattern>(a['pattern'], PATTERNS, DEFAULT_APPEARANCE.pattern),
+  };
+}
+
+export function readDisplay(v: unknown): PollDisplay {
+  const d = obj(v);
+  // Missing flags mean "shown" (polls from before Phase 4).
+  return {
+    showDob: d['showDob'] !== false,
+    showRashi: d['showRashi'] !== false,
+    showMessage: d['showMessage'] !== false,
+    showVoterCount: d['showVoterCount'] !== false,
+  };
+}
+
+export function readLook(v: unknown): PollLook | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const l = obj(v);
+  return { useAccent: l['useAccent'] === true, pattern: oneOf<PollPattern>(l['pattern'], PATTERNS, DEFAULT_LOOK.pattern) };
+}
 
 export const pollNameConverter = readConverter<PollName>((id, d) => ({
   id,
@@ -217,6 +263,7 @@ export const voteConverter = readConverter<Vote>((id, d, snap) => ({
   recordedByUid: str(d['recordedByUid']),
   recordedByName: str(d['recordedByName']),
   note: str(d['note']),
+  relation: isRelation(d['relation']) ? d['relation'] : undefined,
 }));
 
 export const ballotConverter = readConverter<Ballot>((id, d) => ({

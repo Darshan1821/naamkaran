@@ -58,6 +58,31 @@ service cloud.firestore {
       return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function isPattern(p) { return p in ['mandala', 'florals', 'stars', 'rangoli', 'plain']; }
+    function isAccent(a) {
+      return a in ['marigold', 'peach', 'coral', 'rose', 'berry', 'plum', 'lavender', 'sky', 'ocean', 'teal', 'mint', 'sage', 'lime', 'sand', 'slate'];
+    }
+    // Couple: how the family's poll pages look.
+    function validLook(l) {
+      return l is map && l.keys().hasOnly(['useAccent', 'pattern']) && l.useAccent is bool && isPattern(l.pattern);
+    }
+    // Poll: public copy of the look, and what pollers see. Both optional (older polls have neither).
+    function validPollExtras(d) {
+      let a = d.get('appearance', {});
+      let s = d.get('display', {});
+      return a.keys().hasOnly(['accent', 'pattern'])
+        && (!('accent' in a) || a.accent == null || isAccent(a.accent))
+        && (!('pattern' in a) || isPattern(a.pattern))
+        && s.keys().hasOnly(['showDob', 'showRashi', 'showMessage', 'showVoterCount'])
+        && (!('showDob' in s) || s.showDob is bool)
+        && (!('showRashi' in s) || s.showRashi is bool)
+        && (!('showMessage' in s) || s.showMessage is bool)
+        && (!('showVoterCount' in s) || s.showVoterCount is bool);
+    }
+    function isRelation(r) {
+      return r in ['nani', 'nana', 'dadi', 'dada', 'mama', 'mami', 'masi', 'masa', 'kaka', 'kaki', 'fai', 'fua',
+                   'chacha', 'chachi', 'bua', 'sibling', 'cousin', 'friend', 'other'];
+    }
 
     // ---------- Admins (console only) ----------
     match /admins/{uid} {
@@ -133,18 +158,19 @@ service cloud.firestore {
     // ---------- Couples & babies ----------
     match /couples/{coupleId} {
       function profileKeys() {
-        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote'];
+        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote', 'pollLook'];
       }
       function validProfile(d) {
         return d.partner1Name is string && d.partner1Name.size() > 0 && d.partner1Name.size() <= 60
           && d.partner2Name is string && d.partner2Name.size() > 0 && d.partner2Name.size() <= 60
-          && d.coverColor in ['marigold', 'peach', 'coral', 'rose', 'berry', 'plum', 'lavender', 'sky', 'ocean', 'teal', 'mint', 'sage', 'lime', 'sand', 'slate']
+          && isAccent(d.coverColor)
           && optString(d, 'familyName', 60)
           && optString(d, 'email', 120)
           && optString(d, 'phone', 30)
           && optString(d, 'city', 60)
           && optString(d, 'notes', 1000)
-          && optString(d, 'teamNote', 500);
+          && optString(d, 'teamNote', 500)
+          && (!('pollLook' in d) || validLook(d.pollLook));
       }
       function statusNow() { return resource.data.get('approvalStatus', 'approved'); }
       function selfRegister() {
@@ -221,10 +247,12 @@ service cloud.firestore {
       // Couple owners must filter their queries on coupleId.
       allow list: if isAdmin() || ownsCouple(resource.data.coupleId);
       allow create: if canManageCouple(request.resource.data.coupleId)
-        && exists(/databases/$(db)/documents/couples/$(request.resource.data.coupleId)/babies/$(request.resource.data.babyId));
+        && exists(/databases/$(db)/documents/couples/$(request.resource.data.coupleId)/babies/$(request.resource.data.babyId))
+        && validPollExtras(request.resource.data);
       allow update: if canManageCouple(resource.data.coupleId)
         && request.resource.data.coupleId == resource.data.coupleId
-        && request.resource.data.babyId == resource.data.babyId;
+        && request.resource.data.babyId == resource.data.babyId
+        && validPollExtras(request.resource.data);
       allow delete: if canManageCouple(resource.data.coupleId);
 
       match /names/{nameId} {
@@ -263,11 +291,13 @@ service cloud.firestore {
         allow create: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
-          && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'userAgent'])
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'userAgent', 'relation'])
           && request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt'])
           && request.resource.data.uid == uid
           && request.resource.data.email == myEmail()
           && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 80
+          && (!('relation' in request.resource.data) || isRelation(request.resource.data.relation))
           && request.resource.data.photoURL is string
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.createdAt == request.time
@@ -278,10 +308,13 @@ service cloud.firestore {
         allow update: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
-          && changed().hasOnly(['nameIds', 'updatedAt', 'userAgent'])
+          && changed().hasOnly(['nameIds', 'updatedAt', 'userAgent', 'displayName', 'relation'])
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.updatedAt == request.time
           && optString(request.resource.data, 'userAgent', 300)
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 80
+          && (!('relation' in request.resource.data) || isRelation(request.resource.data.relation))
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
         allow delete: if canManagePoll(pollId); // remove spam/test votes (ballot deleted in the same batch)
       }
@@ -347,6 +380,29 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update, delete: if canManagePoll(pollId);
       }
+    }
+
+    // ---------- Poller preferences & identity (Phase 4) ----------
+    // Private to the account. Comfort settings sync across devices; identity is how the
+    // family sees this person on their votes ("Nani (Asha)", relation).
+    match /users/{uid} {
+      function validUserDoc(d) {
+        let p = d.get('prefs', {});
+        let i = d.get('identity', {});
+        return d.keys().hasOnly(['prefs', 'identity', 'updatedAt'])
+          && d.updatedAt == request.time
+          && p.keys().hasOnly(['theme', 'textSize', 'motion', 'haptics', 'contrast'])
+          && (!('theme' in p) || p.theme in ['light', 'dark', 'system'])
+          && (!('textSize' in p) || p.textSize in ['md', 'lg', 'xl'])
+          && (!('motion' in p) || p.motion in ['system', 'reduced'])
+          && (!('haptics' in p) || p.haptics is bool)
+          && (!('contrast' in p) || p.contrast is bool)
+          && i.keys().hasOnly(['displayName', 'relation'])
+          && optString(i, 'displayName', 60)
+          && (!('relation' in i) || isRelation(i.relation));
+      }
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validUserDoc(request.resource.data);
     }
 
     // ---------- In-app notifications ----------

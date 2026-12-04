@@ -7,8 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
+import { PrefsSync } from '../../core/services/prefs-sync.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorCode } from '../../core/utils/error-messages';
+import { TextSizeStepper } from '../../shared/components/theme-picker/text-size-stepper';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 import { ThemeToggle } from '../../shared/components/theme-picker/theme-toggle';
 import { InitialsPipe } from '../../shared/pipes/initials.pipe';
@@ -22,7 +24,7 @@ import { AccountSheet } from './account-sheet';
  */
 @Component({
   selector: 'app-account-button',
-  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, MatProgressSpinnerModule, ThemePicker, ThemeToggle, InitialsPipe],
+  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, MatProgressSpinnerModule, ThemePicker, ThemeToggle, TextSizeStepper, InitialsPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let u = actions.auth.user();
@@ -71,6 +73,8 @@ import { AccountSheet } from './account-sheet';
         <div class="acct-theme" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
           <span class="small muted">Theme</span>
           <app-theme-picker />
+          <span class="small muted">Text size</span>
+          <app-text-size-stepper />
         </div>
         <mat-divider />
         <button mat-menu-item (click)="actions.switchAccount()"><mat-icon>swap_horiz</mat-icon><span>Switch account</span></button>
@@ -123,6 +127,8 @@ export class AccountButton {
   private readonly toast = inject(ToastService);
   protected readonly busy = signal(false);
   protected readonly mask = maskEmail;
+  // Starts syncing preferences with the account as soon as the header knows who's signed in.
+  private readonly sync = inject(PrefsSync);
 
   protected openSheet(): void {
     this.sheet.open(AccountSheet, { panelClass: 'nk-account-sheet', ariaLabel: 'Your account' });

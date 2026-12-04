@@ -15,13 +15,15 @@ const ROW_H = 76;
   imports: [MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="lb-total">
-      <mat-icon class="icon-filled">groups</mat-icon>
-      <span aria-live="polite">
-        <strong>{{ tally().totalVoters }}</strong>
-        {{ tally().totalVoters === 1 ? 'family member has' : 'family members have' }} voted
-      </span>
-    </div>
+    @if (showVoterCount()) {
+      <div class="lb-total">
+        <mat-icon class="icon-filled">groups</mat-icon>
+        <span aria-live="polite">
+          <strong>{{ tally().totalVoters }}</strong>
+          {{ tally().totalVoters === 1 ? 'family member has' : 'family members have' }} voted
+        </span>
+      </div>
+    }
 
     @if (picksInTop5() > 0) {
       <p class="lb-picks" animate.enter="enter-pop">
@@ -73,6 +75,8 @@ export class Leaderboard {
   readonly ballots = input.required<readonly Ballot[]>();
   readonly myPicks = input<readonly string[]>([]);
   readonly mode = input<ResultsMode>('full');
+  /** The family can hide how many people voted (poll.display.showVoterCount). */
+  readonly showVoterCount = input(true);
 
   protected readonly rowH = ROW_H;
   protected readonly medal = medal;

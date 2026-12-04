@@ -36,6 +36,34 @@ export const ACCENT_COLORS: Readonly<Record<AccentToken, { bg: string; fg: strin
   slate: { bg: '#BFC8D2', fg: '#1F2A36', label: 'Slate' },
 };
 
+/** Hero background on the family's poll pages. */
+export const PATTERNS = ['mandala', 'florals', 'stars', 'rangoli', 'plain'] as const;
+export type PollPattern = (typeof PATTERNS)[number];
+export const PATTERN_LABELS: Readonly<Record<PollPattern, string>> = {
+  mandala: 'Mandala',
+  florals: 'Florals',
+  stars: 'Stars & moon',
+  rangoli: 'Rangoli dots',
+  plain: 'Plain',
+};
+
+/** How the family's poll pages look (couple setting, copied to each poll as `appearance`). */
+export interface PollLook {
+  /** Use the family's accent colour on poll pages (otherwise Naamkaran gold). */
+  useAccent: boolean;
+  pattern: PollPattern;
+}
+export const DEFAULT_LOOK: PollLook = { useAccent: false, pattern: 'mandala' };
+
+/** Public snapshot of the family's poll-page look, stored on each poll as `appearance`. */
+export function appearanceFor(couple: { coverColor: AccentToken; pollLook?: PollLook }): {
+  accent: AccentToken | null;
+  pattern: PollPattern;
+} {
+  const look = couple.pollLook ?? DEFAULT_LOOK;
+  return { accent: look.useAccent ? couple.coverColor : null, pattern: look.pattern };
+}
+
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type CoupleOrigin = 'admin' | 'self';
 
@@ -76,11 +104,13 @@ export interface Couple {
   reviewedAt: Date | null;
   rejectReason?: string;
   welcomeNote?: string;
+  /** Missing on couples from before Phase 4: poll pages look as before. */
+  pollLook?: PollLook;
 }
 
 export type CoupleInput = Pick<
   Couple,
-  'partner1Name' | 'partner2Name' | 'familyName' | 'email' | 'phone' | 'city' | 'notes' | 'coverColor' | 'teamNote'
+  'partner1Name' | 'partner2Name' | 'familyName' | 'email' | 'phone' | 'city' | 'notes' | 'coverColor' | 'teamNote' | 'pollLook'
 >;
 
 export function coupleDisplayName(c: Pick<Couple, 'partner1Name' | 'partner2Name'>): string {
