@@ -47,6 +47,15 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] `ng build`: zero errors, zero warnings; initial bundle unchanged (354 kB)
 - [x] Recorded (proxy) votes: admins and approved owners record votes for family members without Google (Voters tab → *Record a vote*); rules + 19 emulator checks (87 total, all Phase 1 checks still pass)
 
+## 🎨 UI/UX review fixes (ui-ux-pro-max audit)
+- [x] Contrast: `--nk-gold-ink` (5.6:1) for eyebrows, gold icons and syllable pills (were 2.1–3.5:1)
+- [x] No text below 12px; ballot chip remove buttons have a 44×44 tap area
+- [x] No stray browser tooltips from `title` inputs (page header, empty state, not-found)
+- [x] Warm stepper header states; admin/family form dialogs go full-screen on phones
+- [x] Getting started: waiting steps shown as status, one "next step" button
+- [x] Couple cards: whole card opens the couple; delete moved into a ⋮ menu
+- [x] Poller: haptic tap on vote submit, "No Google account?" hint, filters folded behind a button on phones
+
 ## ⏳ Phase 2 rollout (needs you)
 - [ ] `firebase deploy --only firestore` (new rules + `auditLog` index; also needed for recorded votes), then `npm run build && firebase deploy --only hosting`
 - [ ] Optional: App Check site key (README §1 step 4), then enforce

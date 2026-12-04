@@ -49,7 +49,7 @@ import { countdownParts } from '../../../core/utils/date-utils';
       line-height: 1.1;
     }
     .lbl {
-      font-size: 0.68rem;
+      font-size: 0.75rem;
       text-transform: uppercase;
       letter-spacing: 0.1em;
       color: var(--nk-ink-soft);

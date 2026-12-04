@@ -57,9 +57,12 @@
                 <mat-icon class="origin" matTooltip="Self-registered with Google">person_add</mat-icon>
               }
               <span class="spacer"></span>
-              <a mat-icon-button [routerLink]="['/admin/couples', c.id]" matTooltip="View" aria-label="View couple"><mat-icon>visibility</mat-icon></a>
-              <button mat-icon-button (click)="edit(c)" matTooltip="Edit" aria-label="Edit couple"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button (click)="remove(c)" matTooltip="Delete" aria-label="Delete couple"><mat-icon>delete</mat-icon></button>
+              <button mat-icon-button (click)="edit(c)" matTooltip="Edit" [attr.aria-label]="'Edit ' + c.partner1Name + ' & ' + c.partner2Name"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button [matMenuTriggerFor]="cardMenu" matTooltip="More" [attr.aria-label]="'More actions for ' + c.partner1Name + ' & ' + c.partner2Name"><mat-icon>more_vert</mat-icon></button>
+              <mat-menu #cardMenu="matMenu" xPosition="before">
+                <a mat-menu-item [routerLink]="['/admin/couples', c.id]"><mat-icon>visibility</mat-icon> Open</a>
+                <button mat-menu-item class="danger-item" (click)="remove(c)"><mat-icon>delete</mat-icon> Delete couple…</button>
+              </mat-menu>
             </div>
           </article>
         }
@@ -101,7 +104,7 @@
               <mat-menu #menu="matMenu">
                 <a mat-menu-item [routerLink]="['/admin/couples', c.id]"><mat-icon>visibility</mat-icon>View</a>
                 <button mat-menu-item (click)="edit(c)"><mat-icon>edit</mat-icon>Edit</button>
-                <button mat-menu-item (click)="remove(c)"><mat-icon>delete</mat-icon>Delete</button>
+                <button mat-menu-item class="danger-item" (click)="remove(c)"><mat-icon>delete</mat-icon>Delete</button>
               </mat-menu>
             </td>
           </ng-container>

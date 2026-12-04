@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-not-found',
+  // `title` is also a native attribute: drop it from the host so the browser shows no tooltip.
+  host: { '[attr.title]': 'null' },
   imports: [RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

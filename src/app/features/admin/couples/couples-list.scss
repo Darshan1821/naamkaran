@@ -35,8 +35,36 @@
     a {
       color: inherit;
       text-decoration: none;
+
+      /* The whole card opens the couple; the footer buttons sit above this layer. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: inherit;
+      }
+
+      &:focus-visible {
+        outline: none;
+      }
     }
   }
+
+  &:has(h3 a:focus-visible) {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.cc-foot {
+  position: relative;
+  z-index: 3;
+}
+
+.danger-item,
+.danger-item mat-icon {
+  color: var(--mat-sys-error);
 }
 
 .cc-top {

@@ -129,8 +129,8 @@ interface VoterRow {
       white-space: nowrap;
     }
     .recorded {
-      font-size: 11px;
-      padding: 1px 6px;
+      font-size: 0.75rem;
+      padding: 1px 8px;
     }
   `,
 })

@@ -147,7 +147,37 @@
   margin-bottom: 16px;
 
   .search {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filters-toggle {
+  display: none !important;
+  flex: none;
+  height: 48px !important;
+}
+
+// Phones: fold the syllable/gender chips behind the Filters button so names show sooner.
+@media (max-width: 599.98px) {
+  .filters-toggle {
+    display: inline-flex !important;
+  }
+
+  .filter-chips:not(.open) {
+    display: none;
   }
 }
 
@@ -312,6 +342,7 @@
   font-weight: 600;
 
   button {
+    position: relative;
     display: grid;
     place-items: center;
     width: 26px;
@@ -324,6 +355,13 @@
 
     &:hover {
       background: rgba(0, 0, 0, 0.06);
+    }
+
+    /* 44×44 tap area around the small visual circle. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -9px;
     }
 
     mat-icon {

@@ -122,7 +122,7 @@ import { ThemeService } from '../../core/services/theme.service';
       font-size: 0.9rem;
     }
     .steps mat-icon {
-      color: var(--nk-marigold);
+      color: var(--nk-gold-ink);
     }
     .parents-cta {
       display: flex;
@@ -137,7 +137,7 @@ import { ThemeService } from '../../core/services/theme.service';
       flex: 1;
     }
     .parents-cta mat-icon:first-child {
-      color: var(--nk-marigold);
+      color: var(--nk-gold-ink);
     }
     .foot {
       font-size: 0.85rem;

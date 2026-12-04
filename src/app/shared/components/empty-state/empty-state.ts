@@ -4,6 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 /** Friendly illustrated empty state; project a call-to-action button inside. */
 @Component({
   selector: 'app-empty-state',
+  // `title` is also a native attribute: drop it from the host so the browser shows no tooltip.
+  host: { '[attr.title]': 'null' },
   imports: [MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,7 +44,7 @@ import { MatIconModule } from '@angular/material/icon';
       width: 48px;
       height: 48px;
       font-size: 48px;
-      color: var(--nk-marigold);
+      color: var(--nk-gold-ink);
     }
     p {
       max-width: 420px;

@@ -118,7 +118,7 @@ import { SignInCard } from '../poller/components/sign-in-card';
       font-size: 0.9rem;
     }
     .steps mat-icon {
-      color: var(--nk-marigold);
+      color: var(--nk-gold-ink);
     }
     .go {
       margin-top: 16px;

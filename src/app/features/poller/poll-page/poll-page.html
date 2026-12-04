@@ -91,6 +91,7 @@
               </div>
 
               <div class="filters">
+                <div class="search-row">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
                   <mat-label>Search names or meanings</mat-label>
                   <mat-icon matPrefix>search</mat-icon>
@@ -99,6 +100,19 @@
                     <button mat-icon-button matSuffix (click)="search.set('')" aria-label="Clear search"><mat-icon>close</mat-icon></button>
                   }
                 </mat-form-field>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="filters-toggle"
+                  (click)="filtersOpen.set(!filtersOpen())"
+                  [attr.aria-expanded]="filtersOpen()"
+                  aria-controls="name-filters"
+                >
+                  <mat-icon>tune</mat-icon>
+                  Filters@if (activeFilterCount()) { ({{ activeFilterCount() }}) }
+                </button>
+                </div>
+                <div id="name-filters" class="filter-chips" [class.open]="filtersOpen()">
                 <mat-chip-listbox aria-label="Filter by starting syllable" class="chip-row">
                   @for (s of poll.syllables; track s) {
                     <mat-chip-option [selected]="syllableFilter() === s" (selectionChange)="syllableFilter.set($event.selected ? s : null)">{{ s }}</mat-chip-option>
@@ -109,6 +123,7 @@
                     <mat-chip-option [selected]="genderFilter() === g.key" (selectionChange)="genderFilter.set($event.selected ? g.key : null)">{{ g.label }}</mat-chip-option>
                   }
                 </mat-chip-listbox>
+                </div>
               </div>
 
               @if (ctx.allNames() === undefined) {

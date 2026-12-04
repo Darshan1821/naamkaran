@@ -2,6 +2,8 @@
 :root {
   --nk-marigold: #e8a33d;
   --nk-marigold-deep: #b7791f;
+  /* Gold for text and meaningful icons on light surfaces: 5.6:1 on ivory (marigold is only 2.1:1). */
+  --nk-gold-ink: #8a5a12;
   --nk-rose: #e9a6a6;
   --nk-rose-deep: #c46d78;
   --nk-sage: #8fb9a8;
@@ -40,6 +42,7 @@
 }
 
 html.dark-theme {
+  --nk-gold-ink: #e8a33d;
   --nk-bg: #1c1522;
   --nk-surface: #261d2e;
   --nk-surface-2: #2f2438;

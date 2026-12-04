@@ -67,6 +67,9 @@ export class PollPage {
   protected readonly search = signal('');
   protected readonly syllableFilter = signal<string | null>(null);
   protected readonly genderFilter = signal<NameGender | null>(null);
+  /** Phones: syllable/gender chips are folded behind a "Filters" button. */
+  protected readonly filtersOpen = signal(false);
+  protected readonly activeFilterCount = computed(() => (this.syllableFilter() ? 1 : 0) + (this.genderFilter() ? 1 : 0));
   protected readonly shaking = signal(false);
   protected readonly submitting = signal(false);
   protected readonly genders: { key: NameGender; label: string }[] = [
@@ -196,6 +199,7 @@ export class PollPage {
     this.submitting.set(true);
     try {
       await this.votes.submitVote(poll.id, user, this.validSelected());
+      navigator.vibrate?.(15); // short haptic confirmation on phones that support it
       void celebrate('vote');
       await this.router.navigate(['/p', poll.id, 'thank-you'], { replaceUrl: true });
     } catch (err) {

@@ -108,5 +108,7 @@ export function openAdminDialog<T, D, R>(
   component: ComponentType<T>,
   config: MatDialogConfig<D>,
 ): MatDialogRef<T, R> {
-  return dialog.open<T, D, R>(component, { maxWidth: '96vw', autoFocus: 'first-tabbable', ...config, injector });
+  const extra = config.panelClass ?? [];
+  const panelClass = ['nk-form-dialog', ...(Array.isArray(extra) ? extra : [extra])];
+  return dialog.open<T, D, R>(component, { maxWidth: '96vw', autoFocus: 'first-tabbable', ...config, panelClass, injector });
 }

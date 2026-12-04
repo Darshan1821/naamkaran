@@ -137,7 +137,7 @@ export function pollOptionLabel(p: Poll): string {
     }
     mat-option .status-chip {
       margin-right: 8px;
-      font-size: 0.65rem;
+      font-size: 0.75rem;
     }
   `,
 })

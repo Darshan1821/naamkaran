@@ -56,6 +56,7 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
           <mat-icon>lock</mat-icon>
           {{ note() }}
         </p>
+        <p class="muted small no-google">No Google account? Ask the parents to record your vote for you.</p>
         @if (error()) {
           <p class="err" role="alert">{{ error() }}</p>
         }
@@ -97,6 +98,9 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
       display: flex;
       align-items: center;
       gap: 6px;
+      margin: 0;
+    }
+    .no-google {
       margin: 0;
     }
     .why mat-icon {

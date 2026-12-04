@@ -42,6 +42,16 @@ html {
       container-shape: 0,
     )
   );
+  // Soft warm tint instead of M3's grey state layer on the active/hovered step header.
+  @include mat.stepper-overrides(
+    (
+      header-focus-state-layer-color: color-mix(in srgb, var(--nk-marigold) 12%, transparent),
+      header-hover-state-layer-color: color-mix(in srgb, var(--nk-marigold) 8%, transparent),
+      header-focus-state-layer-shape: 14px,
+      header-hover-state-layer-shape: 14px,
+      header-selected-state-label-text-weight: 600,
+    )
+  );
 }
 
 // Deep plum/indigo dark mode with the same accents.
