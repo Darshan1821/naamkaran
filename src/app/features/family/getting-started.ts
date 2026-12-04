@@ -77,6 +77,7 @@ interface Step {
       gap: 8px;
     }
     li mat-icon {
+      flex: none;
       color: var(--nk-ink-soft);
     }
     li.done mat-icon {
