@@ -8,7 +8,7 @@ export const APP_INFO = {
 
 export const DEVELOPER = {
   name: 'Darshan Bangoria',
-  role: 'Designer & developer',
+  role: 'Full stack developer',
   bio: 'I built Naamkaran so families can choose a baby name together: grandparents, cousins and friends all get a say, wherever they live.',
   /** Public links only. Leave a link empty ('') to hide it. */
   github: 'https://github.com/Darshan1821',
