@@ -149,7 +149,7 @@ export class PollStats {
       .map((v) => ({
         id: v.id,
         who: v.displayName || 'Someone',
-        email: maskEmail(v.email),
+        email: v.source === 'proxy' ? `recorded by ${v.recordedByName || 'an admin'}` : maskEmail(v.email),
         photo: v.photoURL,
         picks: v.nameIds.map((id) => byId.get(id)).filter((n): n is string => !!n),
         at: v.createdAt,

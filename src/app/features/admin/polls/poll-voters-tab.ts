@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Poll, PollName, Vote } from '../../../core/models/poll.model';
+import { isPollAcceptingVotes, Poll, PollName, Vote } from '../../../core/models/poll.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { VotesService } from '../../../core/services/votes.service';
 import { downloadCsv, slugify } from '../../../core/utils/csv-export';
@@ -15,6 +16,8 @@ import { ConfirmService } from '../../../shared/components/confirm-dialog/confir
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
+import { openAdminDialog } from '../admin-store';
+import { RecordVoteData, RecordVoteDialog } from './record-vote-dialog';
 
 interface VoterRow {
   vote: Vote;
@@ -33,6 +36,13 @@ interface VoterRow {
         <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
       </mat-form-field>
       <span class="spacer"></span>
+      @if (!readonly()) {
+        <span [matTooltip]="accepting() ? '' : 'Votes can only be recorded while the poll is open'">
+          <button mat-flat-button (click)="record()" [disabled]="!accepting() || !names().length">
+            <mat-icon>how_to_vote</mat-icon> Record a vote
+          </button>
+        </span>
+      }
       <button mat-stroked-button (click)="exportCsv()" [disabled]="!rows().length"><mat-icon>download</mat-icon> Export CSV</button>
     </div>
 
@@ -54,7 +64,16 @@ interface VoterRow {
                     {{ r.vote.displayName || r.vote.email | initials }}
                   }
                 </span>
-                <span class="who-text"><strong>{{ r.vote.displayName || '—' }}</strong><span class="muted small">{{ r.vote.email }}</span></span>
+                <span class="who-text">
+                  <strong>{{ r.vote.displayName || '—' }}</strong>
+                  @if (r.vote.source === 'proxy') {
+                    <span class="muted small">
+                      <span class="tag recorded">Recorded</span> by {{ r.vote.recordedByName || 'an admin' }}@if (r.vote.note) { · {{ r.vote.note }} }
+                    </span>
+                  } @else {
+                    <span class="muted small">{{ r.vote.email }}</span>
+                  }
+                </span>
               </div>
             </td>
           </ng-container>
@@ -109,6 +128,10 @@ interface VoterRow {
     .nowrap {
       white-space: nowrap;
     }
+    .recorded {
+      font-size: 11px;
+      padding: 1px 6px;
+    }
   `,
 })
 export class PollVotersTab {
@@ -120,6 +143,8 @@ export class PollVotersTab {
   private readonly votesSvc = inject(VotesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
 
   protected readonly columns = ['voter', 'picks', 'createdAt', 'actions'];
   protected readonly fmt = formatDateTime;
@@ -140,6 +165,8 @@ export class PollVotersTab {
           (r) =>
             r.vote.displayName.toLowerCase().includes(q) ||
             r.vote.email.includes(q) ||
+            (r.vote.recordedByName ?? '').toLowerCase().includes(q) ||
+            (r.vote.note ?? '').toLowerCase().includes(q) ||
             r.picks.some((p) => p.toLowerCase().includes(q)),
         )
       : rows;
@@ -153,20 +180,43 @@ export class PollVotersTab {
     );
   });
 
+  /** Recorded votes, like Google votes, are only accepted while the poll is open. */
+  protected readonly accepting = computed(() => isPollAcceptingVotes(this.poll()));
+
+  protected record(): void {
+    openAdminDialog<RecordVoteDialog, RecordVoteData, boolean>(this.dialog, this.injector, RecordVoteDialog, {
+      data: {
+        poll: this.poll(),
+        names: this.names(),
+        existingVoters: (this.votes() ?? []).map((v) => v.displayName.trim().toLowerCase()).filter(Boolean),
+      },
+      width: '640px',
+    });
+  }
+
   protected exportCsv(): void {
     const rows = this.rows().map((r) => [
       r.vote.displayName,
       r.vote.email,
       r.picks.join('; '),
       r.vote.createdAt?.toISOString() ?? '',
+      r.vote.source === 'proxy' ? (r.vote.recordedByName ?? '') : '',
+      r.vote.note ?? '',
     ]);
-    downloadCsv(`${slugify(this.poll().title)}-voters.csv`, ['Name', 'Email', 'Picks', 'Voted at'], rows);
+    downloadCsv(
+      `${slugify(this.poll().title)}-voters.csv`,
+      ['Name', 'Email', 'Picks', 'Voted at', 'Recorded by', 'Note'],
+      rows,
+    );
   }
 
   protected async remove(v: Vote): Promise<void> {
     const ok = await this.confirm.confirm({
       title: 'Remove this vote?',
-      message: `${v.displayName || v.email}'s vote will be deleted and no longer counted. They'll be able to vote again while the poll is open.`,
+      message:
+        v.source === 'proxy'
+          ? `The vote recorded for ${v.displayName} will be deleted and no longer counted. You can record it again while the poll is open.`
+          : `${v.displayName || v.email}'s vote will be deleted and no longer counted. They'll be able to vote again while the poll is open.`,
       confirmText: 'Remove vote',
       danger: true,
     });

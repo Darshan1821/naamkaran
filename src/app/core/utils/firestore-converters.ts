@@ -201,6 +201,10 @@ export const voteConverter = readConverter<Vote>((id, d, snap) => ({
   nameIds: strList(d['nameIds']),
   createdAt: toDate(d['createdAt']),
   userAgent: str(d['userAgent']),
+  source: d['source'] === 'proxy' ? 'proxy' : undefined,
+  recordedByUid: str(d['recordedByUid']),
+  recordedByName: str(d['recordedByName']),
+  note: str(d['note']),
 }));
 
 export const ballotConverter = readConverter<Ballot>((id, d) => ({

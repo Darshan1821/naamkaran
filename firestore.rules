@@ -5,6 +5,7 @@ rules_version = '2';
 // Couple owners (Phase 2): Google accounts linked to one couple through owners/{uid}. They manage
 //   only their own couple's babies and polls, and only while the couple is approved.
 // Pollers: Google accounts with a verified email. One vote per uid per poll, create-only.
+// Recorded votes: admins / approved couple owners may enter votes for people without Google (proxy_ ids).
 service cloud.firestore {
   match /databases/{db}/documents {
 
@@ -230,6 +231,30 @@ service cloud.firestore {
         allow write: if canManagePoll(pollId);
       }
 
+      // Recorded (proxy) votes: an admin or the poll's approved couple enters the picks of a family
+      // member who can't sign in with Google. Doc id `proxy_<20 random chars>`, never a real uid.
+      function isProxyId(id) { return id.matches('^proxy_[A-Za-z0-9]{20}$'); }
+      function proxyVote(uid) {
+        let d = request.resource.data;
+        return isProxyId(uid)
+          && canManagePoll(pollId)
+          && pollOpen(pollId)
+          && d.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'source', 'recordedByUid', 'recordedByName', 'note'])
+          && d.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'source', 'recordedByUid', 'recordedByName'])
+          && d.uid == uid
+          && d.email == ''
+          && d.photoURL == ''
+          && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 60
+          && d.source == 'proxy'
+          && d.recordedByUid == request.auth.uid
+          && d.recordedByName is string && d.recordedByName.size() <= 80
+          && optString(d, 'note', 200)
+          && validNameIds(d.nameIds, pollId)
+          && d.createdAt == request.time
+          && existsAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid))
+          && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == d.nameIds;
+      }
+
       // Identity-bearing votes: admins and the poll's couple (plus your own).
       match /votes/{uid} {
         allow get: if (signedIn() && request.auth.uid == uid) || canReadPoll(pollId);
@@ -247,6 +272,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid))
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
+        allow create: if proxyVote(uid);
         allow update: if false;   // votes are final
         allow delete: if canManagePoll(pollId); // remove spam/test votes (ballot deleted in the same batch)
       }
@@ -269,6 +295,15 @@ service cloud.firestore {
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.createdAt == request.time
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid));
+        // Ballot of a recorded vote: the matching votes doc is validated by proxyVote().
+        allow create: if isProxyId(uid)
+          && canManagePoll(pollId)
+          && pollOpen(pollId)
+          && request.resource.data.keys().hasOnly(['nameIds', 'createdAt'])
+          && validNameIds(request.resource.data.nameIds, pollId)
+          && request.resource.data.createdAt == request.time
+          && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid))
+          && getAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid)).data.get('source', '') == 'proxy';
         allow update: if false;
         allow delete: if canManagePoll(pollId);
       }

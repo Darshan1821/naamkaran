@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
-import { Ballot, Vote } from '../models/poll.model';
+import { Ballot, ProxyVoteInput, Vote } from '../models/poll.model';
 import { ballotConverter, voteConverter } from '../utils/firestore-converters';
 import { collectionData$, docData$, mergePerPoll } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
@@ -70,6 +70,36 @@ export class VotesService {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+  }
+
+  /**
+   * Admin / couple owner: records the picks of someone who can't sign in with Google.
+   * Writes votes/proxy_<id> (identity + who recorded it) and the matching anonymous ballot in one batch.
+   */
+  async recordProxyVote(pollId: string, recorder: User, input: ProxyVoteInput): Promise<void> {
+    const ids = [...new Set(input.nameIds)];
+    const id = `proxy_${doc(collection(this.db, 'polls', pollId, 'votes')).id}`;
+    const voterName = input.voterName.trim().slice(0, 60);
+    const note = input.note?.trim().slice(0, 200);
+    const batch = writeBatch(this.db);
+    batch.set(doc(this.db, 'polls', pollId, 'votes', id), {
+      uid: id,
+      email: '',
+      displayName: voterName,
+      photoURL: '',
+      nameIds: ids,
+      createdAt: serverTimestamp(),
+      source: 'proxy',
+      recordedByUid: recorder.uid,
+      recordedByName: (recorder.displayName || recorder.email || 'Admin').slice(0, 80),
+      ...(note ? { note } : {}),
+    });
+    batch.set(doc(this.db, 'polls', pollId, 'ballots', id), {
+      nameIds: ids,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+    void this.audit.recordPoll(pollId, 'vote.recorded', `Recorded a vote for ${voterName} (${ids.length} picks)`);
   }
 
   /** Admin: removes a spam/test vote and its anonymous ballot. */

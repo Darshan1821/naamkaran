@@ -45,8 +45,9 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Poller: "You're a host of this poll · Manage" chip; landing "Parents: start your own poll" link
 - [x] B1 partner invite · B6 notification centre · B7 audit trail · B14 App Check · B3 name library (+ B8 pronunciation)
 - [x] `ng build`: zero errors, zero warnings; initial bundle unchanged (354 kB)
+- [x] Recorded (proxy) votes: admins and approved owners record votes for family members without Google (Voters tab → *Record a vote*); rules + 19 emulator checks (87 total, all Phase 1 checks still pass)
 
 ## ⏳ Phase 2 rollout (needs you)
-- [ ] `firebase deploy --only firestore` (new rules + `auditLog` index), then `npm run build && firebase deploy --only hosting`
+- [ ] `firebase deploy --only firestore` (new rules + `auditLog` index; also needed for recorded votes), then `npm run build && firebase deploy --only hosting`
 - [ ] Optional: App Check site key (README §1 step 4), then enforce
 - [ ] End-to-end on the live project: register a family with a second Google account → approve → baby → poll → vote → reveal; invite a partner

@@ -83,6 +83,17 @@ export interface Vote {
   nameIds: string[];
   createdAt: Date | null;
   userAgent?: string;
+  /** 'proxy': entered by an admin/owner for someone without Google (id `proxy_…`, no email). */
+  source?: 'proxy';
+  recordedByUid?: string;
+  recordedByName?: string;
+  note?: string;
+}
+
+export interface ProxyVoteInput {
+  voterName: string;
+  note?: string;
+  nameIds: string[];
 }
 
 export interface Ballot {

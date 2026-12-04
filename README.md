@@ -69,6 +69,7 @@ See PRD §5. In addition, polls carry `babyLabel`, an admin-facing label for lis
 - The vote document ID is the voter's uid. Votes and ballots are **create-only** in the rules.
 - `votes/{uid}` (with identity, admin-only) and `ballots/{uid}` (anonymous) are written in **one batch**. The rules use `existsAfter`/`getAfter` so neither can exist without the other, and both must hold the same unique `nameIds` within min/max.
 - Only verified Google accounts can vote (`sign_in_provider == 'google.com'`, `email_verified`).
+- **Recorded votes** (for family members without Google): in the Voters tab, an admin or an owner of the poll's approved family can *Record a vote* with the person's name, an optional note and their picks. It's stored as `votes/proxy_<random>` (`source: 'proxy'`, `recordedByUid`, `recordedByName`, empty email) plus the usual anonymous ballot, so it counts in results like any other vote. The rules allow this only to the poll's managers, only while the poll is open, with the recorder's own uid and the same min/max checks. The voter list labels these votes "Recorded by …", and the activity log records who entered them. A recorded voter has no account, so duplicates can't be prevented; the dialog warns when the name has already voted.
 
 ### Results privacy
 Voter-facing results come from `ballots` (counts only). Readability is controlled by `resultsVisibility` in the rules: `after-vote`, `after-close` or `admin-only`.
