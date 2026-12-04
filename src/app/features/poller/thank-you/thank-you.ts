@@ -30,19 +30,30 @@ import { PollerContext } from '../poller-context';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .change-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
     .new-names {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin: 4px 0 12px;
+      margin: 0;
+      text-align: left;
       padding: 6px 14px;
       border-radius: 999px;
       background: color-mix(in srgb, var(--nk-marigold) 20%, transparent);
       color: var(--nk-gold-ink);
       font-weight: 600;
     }
-    .change-btn {
-      margin-top: 4px;
+    .new-names mat-icon {
+      flex: none;
+    }
+    .change-note {
+      margin: 0;
     }
   `,
   template: `
@@ -78,6 +89,7 @@ import { PollerContext } from '../poller-context';
               }
             </p>
             @if (ctx.canChangeVote()) {
+              <div class="change-block">
               @if (newCount()) {
                 <p class="new-names" role="status">
                   <mat-icon>fiber_new</mat-icon>
@@ -87,7 +99,8 @@ import { PollerContext } from '../poller-context';
               <a mat-stroked-button class="change-btn" [routerLink]="['/p', poll.id]" [queryParams]="{ change: 1 }">
                 <mat-icon>edit</mat-icon> Change my vote
               </a>
-              <p class="muted small">You can change your picks until the poll closes.</p>
+              <p class="muted small change-note">You can change your picks until the poll closes.</p>
+              </div>
             }
           </section>
 
