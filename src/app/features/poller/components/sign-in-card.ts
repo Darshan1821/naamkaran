@@ -56,7 +56,9 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
           <mat-icon>lock</mat-icon>
           {{ note() }}
         </p>
-        <p class="muted small no-google">No Google account? Ask the parents to record your vote for you.</p>
+        @if (proxyHint()) {
+          <p class="muted small no-google">No Google account? Ask the parents to record your vote for you.</p>
+        }
         @if (error()) {
           <p class="err" role="alert">{{ error() }}</p>
         }
@@ -153,6 +155,8 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 export class SignInCard {
   protected readonly auth = inject(AuthService);
   readonly heading = input('Sign in to vote');
+  /** Voting page only: tell people without Google that the parents can record their vote. */
+  readonly proxyHint = input(false);
   readonly note = input('So each person votes only once. We only see your name and email.');
   protected readonly busy = signal(false);
   protected readonly error = signal('');

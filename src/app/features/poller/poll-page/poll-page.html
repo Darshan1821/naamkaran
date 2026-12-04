@@ -64,12 +64,12 @@
           }
 
           @case ('signin') {
-            <app-sign-in-card />
+            <app-sign-in-card [proxyHint]="true" />
             <app-suggestions-panel />
           }
 
           @case ('checking') {
-            <app-sign-in-card />
+            <app-sign-in-card [proxyHint]="true" />
             <app-skeleton variant="cards" [count]="4" />
           }
 
@@ -78,7 +78,7 @@
           }
 
           @case ('ballot') {
-            <app-sign-in-card />
+            <app-sign-in-card [proxyHint]="true" />
 
             <section class="ballot" aria-labelledby="ballot-h">
               <div class="ballot-head">
