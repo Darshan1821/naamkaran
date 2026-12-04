@@ -1,13 +1,36 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, Observable, of, switchMap } from 'rxjs';
-import { Ballot, isPollAcceptingVotes, isRevealLive, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
+import { Ballot, isPollAcceptingVotes, isRevealLive, NameOrder, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
 import { AuthService } from '../../core/services/auth.service';
 import { NetworkService } from '../../core/services/network.service';
 import { PollsService } from '../../core/services/polls.service';
 import { SuggestionsService } from '../../core/services/suggestions.service';
 import { VotesService } from '../../core/services/votes.service';
 import { rememberPoll } from '../../core/utils/recent-polls';
+
+/** Signed-out viewers get one shuffle per browser tab. */
+const SESSION_SEED = Math.random().toString(36).slice(2);
+
+/** Small, fast string hash (FNV-1a): a stable sort key per name for the shuffle. */
+function hash(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** Ballot order. A shuffle keyed by voter + poll stays the same across reloads, and new names don't move the others. */
+export function orderNames(names: readonly PollName[], order: NameOrder, seed: string): PollName[] {
+  if (order === 'az') return [...names].sort((a, b) => a.name.localeCompare(b.name));
+  if (order === 'shuffle') {
+    const keyed = names.map((n) => ({ n, k: hash(`${seed}|${n.id}`) }));
+    return keyed.sort((a, b) => a.k - b.k).map((x) => x.n);
+  }
+  return [...names];
+}
 
 /** undefined = loading, null = missing/not allowed. */
 type Loadable<T> = T | null | undefined;
@@ -55,7 +78,12 @@ export class PollerContext {
     ),
     { initialValue: undefined },
   );
-  readonly names = computed(() => this.allNames()?.filter((n) => n.isActive) ?? []);
+  /** Active names in the family's chosen order (A–Z, theirs, or a per-voter shuffle). */
+  readonly names = computed(() => {
+    const active = this.allNames()?.filter((n) => n.isActive) ?? [];
+    const p = this.poll();
+    return p ? orderNames(active, p.display.nameOrder, `${p.id}|${this.voter()?.uid ?? SESSION_SEED}`) : active;
+  });
 
   readonly user = this.auth.user;
   readonly voter = computed(() => {
@@ -111,7 +139,7 @@ export class PollerContext {
   });
 
   /** Voters can change their picks for as long as the poll accepts votes. */
-  readonly canChangeVote = computed(() => this.hasVoted() && this.acceptingVotes());
+  readonly canChangeVote = computed(() => this.hasVoted() && this.acceptingVotes() && !!this.poll()?.allowVoteChange);
 
   readonly mySuggestions = toSignal(
     toObservable(this.voterKey).pipe(

@@ -13,9 +13,12 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { map } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
+import { PrefsService } from '../../../core/services/prefs.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 import { BellTask, NotificationBell } from '../../../shared/components/notification-bell/notification-bell';
+import { FamilyAlerts } from '../../family/family-alerts';
+import { FamilyAutomation } from '../../family/family-automation';
 import { FamilyStatusBanner } from '../../family/status-banner';
 import { AdminStore } from '../admin-store';
 import { Workspace } from '../workspace';
@@ -38,7 +41,7 @@ import { Workspace } from '../workspace';
     NotificationBell,
     FamilyStatusBanner,
   ],
-  providers: [Workspace, AdminStore],
+  providers: [Workspace, AdminStore, FamilyAutomation, FamilyAlerts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -46,6 +49,7 @@ import { Workspace } from '../workspace';
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  private readonly prefs = inject(PrefsService);
   protected readonly store = inject(AdminStore);
   protected readonly ws = inject(Workspace);
   protected readonly crumbs = inject(BreadcrumbService).crumbs;
@@ -75,23 +79,24 @@ export class Shell {
           { link: '/family/babies', icon: 'child_care', label: 'Babies', short: 'Babies', badge: 0 },
           { link: '/family/polls', icon: 'how_to_vote', label: 'Polls', short: 'Polls', badge: 0 },
           { link: '/family/suggestions', icon: 'lightbulb', label: 'Suggestions', short: 'Ideas', badge: this.store.pendingCount() },
+          { link: '/family/settings', icon: 'tune', label: 'Settings', short: 'Settings', badge: 0 },
         ],
   );
 
-  protected readonly tasks = computed<BellTask[]>(() => {
-    const suggestions: BellTask = {
-      icon: 'lightbulb',
-      label: 'Suggestions to review',
-      count: this.store.pendingCount(),
-      link: `${this.ws.base}/suggestions`,
-    };
-    return this.ws.isAdmin
+  /** Phones keep 5 items: the family's Profile is reached from Settings there. */
+  protected readonly bottomNav = computed(() =>
+    this.ws.isAdmin ? this.nav() : this.nav().filter((i) => i.link !== '/family/profile'),
+  );
+
+  private readonly alerts = inject(FamilyAlerts);
+  protected readonly tasks = computed<BellTask[]>(() =>
+    this.ws.isAdmin
       ? [
           { icon: 'verified_user', label: 'Couples awaiting approval', count: this.store.pendingApprovals().length, link: '/admin/approvals' },
-          suggestions,
+          { icon: 'lightbulb', label: 'Suggestions to review', count: this.store.pendingCount(), link: '/admin/suggestions' },
         ]
-      : [suggestions];
-  });
+      : this.alerts.tasks(),
+  );
 
   /** Phones: the parent crumb (if any) becomes a back button, the last crumb the title. */
   protected readonly backLink = computed(() => {
@@ -110,9 +115,16 @@ export class Shell {
   });
 
   constructor() {
+    // Family portal: apply the suggestion settings (auto-add / declined names) while it's open.
+    inject(FamilyAutomation);
     // Lets global overlays (toasts) sit above the bottom bar on phones.
     effect(() => document.body.classList.toggle('has-bottom-nav', this.isMobile()));
     inject(DestroyRef).onDestroy(() => document.body.classList.remove('has-bottom-nav'));
+  }
+
+  /** Through PrefsService, so the choice is saved (and synced to the account) like everywhere else. */
+  protected toggleTheme(): void {
+    this.prefs.update({ theme: this.theme.mode() === 'dark' ? 'light' : 'dark' });
   }
 
   protected async logout(): Promise<void> {

@@ -27,6 +27,7 @@
       <div class="head-actions">
         @if (ws.isAdmin) {
           <button mat-stroked-button (click)="editCouple(c)"><mat-icon>edit</mat-icon> Edit</button>
+          <a mat-stroked-button [routerLink]="['/admin/couples', c.id, 'settings']"><mat-icon>tune</mat-icon> Settings</a>
           <button mat-icon-button [matMenuTriggerFor]="more" aria-label="More actions"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #more="matMenu">
             <button mat-menu-item (click)="deleteCouple(c)"><mat-icon>delete</mat-icon>Delete couple</button>

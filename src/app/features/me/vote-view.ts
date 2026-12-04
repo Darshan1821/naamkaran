@@ -147,7 +147,7 @@ export function toVoteView(d: VoteCardData, now: number, ownedCoupleId: string |
     urgent,
     picks,
     picksHidden: !names,
-    canChange: isPollAcceptingVotes(poll, now),
+    canChange: isPollAcceptingVotes(poll, now) && poll.allowVoteChange,
     resultsVisible: !!ballots,
     finalName: reveal?.finalName ?? null,
     won: picks.some((p) => p.won),

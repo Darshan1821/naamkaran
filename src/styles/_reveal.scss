@@ -250,6 +250,27 @@
   }
 }
 
+// Diyas instead of petals: small lamps drifting down.
+.rx-diya-fall {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  opacity: 0.9;
+
+  &.hue-1,
+  &.hue-2 {
+    background: none;
+    width: auto;
+    height: auto;
+  }
+  &.hue-2 {
+    font-size: 1.05rem;
+  }
+}
+
 @keyframes rx-fall {
   0% {
     transform: translate(0, -40px) rotate(0deg);
@@ -308,6 +329,46 @@
 
   mat-icon {
     color: var(--nk-rose-deep);
+  }
+}
+
+.rx-runners {
+  align-items: flex-start;
+
+  ul {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  li {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--nk-surface-2);
+    font-size: 0.9rem;
+  }
+}
+
+.rx-thanks {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: var(--nk-radius);
+  border: 1px dashed color-mix(in srgb, var(--nk-marigold) 60%, transparent);
+  text-align: center;
+
+  .rx-thanks-h {
+    margin: 0 0 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--nk-gold-text);
+  }
+  p {
+    margin: 0;
+    white-space: pre-line;
   }
 }
 

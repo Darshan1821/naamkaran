@@ -5,6 +5,7 @@ import {
   collection,
   collectionGroup,
   doc,
+  getDocFromServer,
   onSnapshot,
   orderBy,
   query,
@@ -96,6 +97,16 @@ export class SuggestionsService {
     );
   }
 
+  /** Still pending on the server (another parent's device may have just handled it). */
+  async stillPending(s: Suggestion): Promise<boolean> {
+    try {
+      const snap = await getDocFromServer(doc(this.db, 'polls', s.pollId, 'suggestions', s.id));
+      return snap.exists() && snap.get('status') === 'pending';
+    } catch {
+      return false;
+    }
+  }
+
   /** Admin: all suggestions of one poll. */
   forPoll$(pollId: string): Observable<Suggestion[]> {
     return collectionData$(
@@ -130,7 +141,7 @@ export class SuggestionsService {
   }
 
   /** Approves suggestions: creates a `names` doc for each and marks the suggestion approved, in one batch. */
-  async approve(edits: readonly ApproveEdit[]): Promise<void> {
+  async approve(edits: readonly ApproveEdit[], auto = false): Promise<void> {
     const batch = new ChunkedBatch(this.db);
     const reviewer = this.auth.user()?.email ?? this.auth.user()?.uid ?? 'admin';
     let order = Date.now();
@@ -160,7 +171,11 @@ export class SuggestionsService {
       });
     }
     await batch.commit();
-    this.auditByPoll(edits.map((e) => ({ pollId: e.suggestion.pollId, name: normalizeName(e.name) })), 'suggestion.approved', 'Approved');
+    this.auditByPoll(
+      edits.map((e) => ({ pollId: e.suggestion.pollId, name: normalizeName(e.name) })),
+      'suggestion.approved',
+      auto ? 'Automatically added' : 'Approved',
+    );
   }
 
   private auditByPoll(items: readonly { pollId: string; name: string }[], action: string, verb: string): void {
@@ -171,7 +186,7 @@ export class SuggestionsService {
     }
   }
 
-  async reject(suggestions: readonly Suggestion[], reason?: string): Promise<void> {
+  async reject(suggestions: readonly Suggestion[], reason?: string, auto = false): Promise<void> {
     const batch = new ChunkedBatch(this.db);
     const reviewer = this.auth.user()?.email ?? this.auth.user()?.uid ?? 'admin';
     for (const s of suggestions) {
@@ -183,6 +198,10 @@ export class SuggestionsService {
       });
     }
     await batch.commit();
-    this.auditByPoll(suggestions.map((s) => ({ pollId: s.pollId, name: s.name })), 'suggestion.rejected', 'Rejected');
+    this.auditByPoll(
+      suggestions.map((s) => ({ pollId: s.pollId, name: s.name })),
+      'suggestion.rejected',
+      auto ? 'Automatically declined' : 'Rejected',
+    );
   }
 }

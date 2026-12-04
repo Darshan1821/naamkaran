@@ -18,6 +18,8 @@ export interface SuggestDialogData {
   existingKeys: string[];
   syllables: string[];
   remaining: number;
+  /** The family asks for the meaning of every suggestion. */
+  requireMeaning?: boolean;
 }
 
 @Component({
@@ -58,8 +60,14 @@ export interface SuggestDialogData {
           <p class="hint small"><mat-icon>info</mat-icon> This doesn't start with the suggested syllables — that's okay!</p>
         }
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-          <mat-label>Meaning (optional)</mat-label>
-          <input matInput formControlName="meaning" maxlength="200" />
+          <mat-label>{{ data.requireMeaning ? 'Meaning' : 'Meaning (optional)' }}</mat-label>
+          <input matInput formControlName="meaning" maxlength="200" [required]="!!data.requireMeaning" />
+          @if (data.requireMeaning) {
+            <mat-hint>The parents would love to know what it means</mat-hint>
+          }
+          @if (data.requireMeaning) {
+            <mat-error>Please add the meaning (at least 2 letters)</mat-error>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>A note to the parents (optional)</mat-label>
@@ -115,7 +123,7 @@ export class SuggestDialog {
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(NAME_PATTERN), (c: AbstractControl) => this.duplicate(c)]],
-    meaning: ['', Validators.maxLength(200)],
+    meaning: ['', this.data.requireMeaning ? [Validators.required, Validators.minLength(2), Validators.maxLength(200)] : Validators.maxLength(200)],
     note: ['', Validators.maxLength(300)],
   });
 

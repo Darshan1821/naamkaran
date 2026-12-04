@@ -19,6 +19,10 @@ export interface BellTask {
   label: string;
   count: number;
   link: string;
+  /** A reminder rather than a count (e.g. "closes in 5 h"): no number pill. */
+  hideCount?: boolean;
+  /** Called when the task is opened (e.g. mark new votes as seen). */
+  onOpen?: () => void;
 }
 
 const ICONS: Readonly<Record<NotificationType, string>> = {
@@ -48,11 +52,11 @@ const ICONS: Readonly<Record<NotificationType, string>> = {
           <button mat-button (click)="markAll()">Mark all read</button>
         }
       </div>
-      @for (t of tasks(); track t.link) {
+      @for (t of tasks(); track t.label) {
         @if (t.count > 0) {
-          <button mat-menu-item (click)="go(t.link)">
+          <button mat-menu-item (click)="openTask(t)">
             <mat-icon>{{ t.icon }}</mat-icon>
-            <span>{{ t.label }} <span class="pill">{{ t.count }}</span></span>
+            <span>{{ t.label }}@if (!t.hideCount) { <span class="pill">{{ t.count }}</span>}</span>
           </button>
         }
       }
@@ -175,8 +179,9 @@ export class NotificationBell {
   protected readonly total = computed(() => this.unread().length + this.tasks().reduce((s, t) => s + t.count, 0));
   protected readonly ariaLabel = computed(() => (this.total() ? `Notifications, ${this.total()} new` : 'Notifications'));
 
-  protected go(link: string): void {
-    void this.router.navigateByUrl(link);
+  protected openTask(t: BellTask): void {
+    t.onOpen?.();
+    void this.router.navigateByUrl(t.link);
   }
 
   protected async open(n: AppNotification): Promise<void> {

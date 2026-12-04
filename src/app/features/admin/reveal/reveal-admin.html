@@ -18,7 +18,7 @@
     <div class="row">
       <button mat-flat-button (click)="preview()"><mat-icon>visibility</mat-icon> Preview</button>
       @if (!readonly()) {
-        <button mat-stroked-button (click)="editing.set(!editing())"><mat-icon>edit</mat-icon> Edit message / photo</button>
+        <button mat-stroked-button (click)="editing.set(!editing())"><mat-icon>edit</mat-icon> Edit message, photo &amp; look</button>
         <span class="spacer"></span>
         <button mat-button class="danger" (click)="undo()" [disabled]="busy()"><mat-icon>undo</mat-icon> Undo reveal</button>
       }
@@ -38,6 +38,8 @@
           <mat-error>Enter a full https:// link</mat-error>
         </mat-form-field>
       </div>
+      <h3>How the reveal looks</h3>
+      <app-reveal-style-fields [form]="styleForm" />
       <div class="row end">
         <button mat-button (click)="editing.set(false)">Cancel</button>
         <button mat-flat-button (click)="saveDetails()" [disabled]="busy()">Save</button>
@@ -91,6 +93,9 @@
         <mat-error>Enter a full https:// link</mat-error>
       </mat-form-field>
     </div>
+
+    <h3>How the reveal looks</h3>
+    <app-reveal-style-fields [form]="styleForm" />
 
     <h3>When to reveal</h3>
     <mat-radio-group formControlName="when" class="when">

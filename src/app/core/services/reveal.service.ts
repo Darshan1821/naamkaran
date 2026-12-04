@@ -7,11 +7,12 @@ import {
   getDocs,
   serverTimestamp,
   Timestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { matchingSyllable } from '../data/jyotish.data';
 import { FIRESTORE } from '../firebase/firebase';
-import { Poll, PollName, Reveal, RevealInput } from '../models/poll.model';
+import { Poll, PollName, Reveal, RevealInput, RevealStyle, RunnerUp } from '../models/poll.model';
 import { isPermissionDenied } from '../utils/error-messages';
 import { revealConverter, pollNameConverter, voteConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, docData$ } from '../utils/firestore-rx';
@@ -19,6 +20,7 @@ import { nameKey } from '../utils/name-utils';
 import { computeTally } from '../utils/tally';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
+import { PollsService } from './polls.service';
 
 export interface RevealDetails {
   finalName: string;
@@ -33,6 +35,7 @@ export class RevealService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
   private readonly audit = inject(AuditService);
+  private readonly polls = inject(PollsService);
 
   private ref(pollId: string) {
     return doc(this.db, 'polls', pollId, 'reveal', 'main').withConverter(revealConverter);
@@ -79,7 +82,12 @@ export class RevealService {
   ): Omit<RevealInput, keyof RevealDetails> {
     const tally = computeTally(names, ballots, true);
     const row = tally.rows.find((r) => r.name.nameLower === nameKey(finalName));
+    const runnersUp = tally.rows
+      .filter((r) => r !== row && r.votes > 0)
+      .slice(0, 3)
+      .map((r) => ({ name: r.name.name, votes: r.votes }));
     return {
+      runnersUp,
       onBallot: !!row,
       voteCount: row?.votes ?? 0,
       rank: row && row.votes > 0 ? row.rank : null,
@@ -100,6 +108,8 @@ export class RevealService {
     revealAt: Date | null;
     closePolls: boolean;
     existingRevealAt?: Date | null;
+    /** Saved on every poll; decides whether runners-up are stored with the reveal. */
+    style: RevealStyle;
   }): Promise<void> {
     const batch = new ChunkedBatch(this.db);
     const by = this.auth.user()?.email ?? this.auth.user()?.uid ?? 'admin';
@@ -122,12 +132,14 @@ export class RevealService {
         totalVoters: stats?.totalVoters ?? 0,
         matchedSyllable: stats?.matchedSyllable ?? null,
         nakshatraLabel: p.nakshatraLabel,
+        runnersUp: opts.style.runnersUp ? (stats?.runnersUp ?? []) : null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
       batch.update(doc(this.db, 'polls', p.id), {
         revealStatus: scheduled ? 'scheduled' : 'revealed',
         revealAt: at,
+        revealStyle: this.polls.revealStylePayload(opts.style),
         ...(opts.closePolls && p.status === 'open' ? { status: 'closed' } : {}),
         updatedAt: serverTimestamp(),
       });
@@ -152,17 +164,24 @@ export class RevealService {
     }
   }
 
-  /** Edits the message/photo/meaning of an existing reveal without changing its time. */
-  async updateDetails(pollId: string, details: RevealDetails): Promise<void> {
+  /** Edits the message/photo/meaning and the look of an existing reveal without changing its time. */
+  async updateDetails(pollId: string, details: RevealDetails, style: RevealStyle, runnersUp: readonly RunnerUp[]): Promise<void> {
     const batch = new ChunkedBatch(this.db);
     batch.update(doc(this.db, 'polls', pollId, 'reveal', 'main'), {
       meaning: details.meaning?.trim() || null,
       origin: details.origin?.trim() || null,
       revealMessage: details.revealMessage?.trim() || null,
       babyPhotoUrl: details.babyPhotoUrl?.trim() || null,
+      runnersUp: style.runnersUp ? runnersUp.map((r) => ({ ...r })) : null,
       updatedAt: serverTimestamp(),
     });
+    batch.update(doc(this.db, 'polls', pollId), { revealStyle: this.polls.revealStylePayload(style), updatedAt: serverTimestamp() });
     await batch.commit();
+  }
+
+  /** Reveal look for a poll that hasn't been revealed yet (or the family default). */
+  async updateStyle(pollId: string, style: RevealStyle): Promise<void> {
+    await updateDoc(doc(this.db, 'polls', pollId), { revealStyle: this.polls.revealStylePayload(style), updatedAt: serverTimestamp() });
   }
 
   /** Undo: deletes reveal/main, resets the poll's reveal state and the baby's name status. */

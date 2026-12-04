@@ -106,6 +106,7 @@ export class SuggestionsPanel {
       existingKeys,
       syllables: poll.syllables,
       remaining: this.remaining(),
+      requireMeaning: poll.requireMeaning,
     };
     this.dialog
       .open<SuggestDialog, SuggestDialogData, boolean>(SuggestDialog, { data, width: '480px', maxWidth: '94vw' })

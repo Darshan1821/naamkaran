@@ -6,7 +6,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTimepickerModule } from '@angular/material/timepicker';
-import { PollSettings, ResultsMode, ResultsVisibility, VISIBILITY_LABELS } from '../../../core/models/poll.model';
+import {
+  NAME_ORDER_LABELS,
+  NAME_ORDERS,
+  NameOrder,
+  PollSettings,
+  ResultsMode,
+  ResultsVisibility,
+  VISIBILITY_LABELS,
+} from '../../../core/models/poll.model';
 import { combineDateTime } from '../../../core/utils/date-utils';
 
 export type PollForm = FormGroup<{
@@ -26,6 +34,12 @@ export type PollForm = FormGroup<{
   showRashi: FormControl<boolean>;
   showMessage: FormControl<boolean>;
   showVoterCount: FormControl<boolean>;
+  showMeaning: FormControl<boolean>;
+  showOrigin: FormControl<boolean>;
+  showGender: FormControl<boolean>;
+  nameOrder: FormControl<NameOrder>;
+  allowVoteChange: FormControl<boolean>;
+  requireMeaning: FormControl<boolean>;
 }>;
 
 function crossValidator(group: AbstractControl): ValidationErrors | null {
@@ -62,6 +76,12 @@ export function createPollForm(s: PollSettings): PollForm {
       showRashi: new FormControl(s.display.showRashi, nn),
       showMessage: new FormControl(s.display.showMessage, nn),
       showVoterCount: new FormControl(s.display.showVoterCount, nn),
+      showMeaning: new FormControl(s.display.showMeaning, nn),
+      showOrigin: new FormControl(s.display.showOrigin, nn),
+      showGender: new FormControl(s.display.showGender, nn),
+      nameOrder: new FormControl<NameOrder>(s.display.nameOrder, nn),
+      allowVoteChange: new FormControl(s.allowVoteChange, nn),
+      requireMeaning: new FormControl(s.requireMeaning, nn),
     },
     { validators: crossValidator },
   );
@@ -85,8 +105,30 @@ export function readPollForm(form: PollForm): PollSettings {
       showRashi: v.showRashi,
       showMessage: v.showMessage,
       showVoterCount: v.showVoterCount,
+      showMeaning: v.showMeaning,
+      showOrigin: v.showOrigin,
+      showGender: v.showGender,
+      nameOrder: v.nameOrder,
     },
+    allowVoteChange: v.allowVoteChange,
+    requireMeaning: v.requireMeaning,
   };
+}
+
+/** Sets the rules part of the form (not title, message or dates), e.g. from the family defaults. */
+export function patchPollRules(form: PollForm, s: PollSettings): void {
+  form.patchValue({
+    minSelections: s.minSelections,
+    maxSelections: s.maxSelections,
+    allowSuggestions: s.allowSuggestions,
+    maxSuggestionsPerUser: s.maxSuggestionsPerUser,
+    resultsVisibility: s.resultsVisibility,
+    resultsMode: s.resultsMode,
+    ...s.display,
+    allowVoteChange: s.allowVoteChange,
+    requireMeaning: s.requireMeaning,
+  });
+  form.markAsDirty();
 }
 
 /** Form fields for the poll "Basics" or "Rules" section. */
@@ -157,6 +199,26 @@ export function readPollForm(form: PollForm): PollSettings {
         @if (form().hasError('minMax')) {
           <p class="form-err" role="alert">The maximum must be at least the minimum.</p>
         }
+        <div class="see-block">
+          <mat-slide-toggle formControlName="allowVoteChange">Let voters change their vote while the poll is open</mat-slide-toggle>
+        </div>
+        <div class="radio-block">
+          <span class="lbl" id="order-lbl">Name order on the ballot</span>
+          <mat-radio-group formControlName="nameOrder" aria-labelledby="order-lbl">
+            @for (o of orders; track o.key) {
+              <mat-radio-button [value]="o.key">{{ o.label }}</mat-radio-button>
+            }
+          </mat-radio-group>
+          @if (form().controls.nameOrder.value === 'shuffle') {
+            <p class="hint">Names at the top get more votes just for being first. Each voter sees their own order, which stays the same when they come back.</p>
+          }
+        </div>
+        <fieldset class="see-block">
+          <legend class="lbl">Show on name cards</legend>
+          <mat-slide-toggle formControlName="showMeaning">Meaning</mat-slide-toggle>
+          <mat-slide-toggle formControlName="showOrigin">Origin</mat-slide-toggle>
+          <mat-slide-toggle formControlName="showGender">Boy / girl / unisex tag</mat-slide-toggle>
+        </fieldset>
         <div class="toggle-row">
           <mat-slide-toggle formControlName="allowSuggestions">Allow family to suggest names</mat-slide-toggle>
           @if (form().controls.allowSuggestions.value) {
@@ -166,6 +228,11 @@ export function readPollForm(form: PollForm): PollSettings {
             </mat-form-field>
           }
         </div>
+        @if (form().controls.allowSuggestions.value) {
+          <div class="see-block sub-toggle">
+            <mat-slide-toggle formControlName="requireMeaning">Ask suggesters for the meaning (required)</mat-slide-toggle>
+          </div>
+        }
         <div class="radio-block">
           <span class="lbl" id="vis-lbl">Who can see results?</span>
           <mat-radio-group formControlName="resultsVisibility" aria-labelledby="vis-lbl">
@@ -234,6 +301,9 @@ export function readPollForm(form: PollForm): PollSettings {
       display: flex;
       align-items: center;
     }
+    .sub-toggle {
+      margin-top: -4px;
+    }
     .hint {
       margin: 2px 0 0;
       font-size: 0.8rem;
@@ -244,6 +314,7 @@ export function readPollForm(form: PollForm): PollSettings {
 export class PollFormFields {
   readonly form = input.required<PollForm>();
   readonly section = input<'basics' | 'rules'>('basics');
+  protected readonly orders = NAME_ORDERS.map((key) => ({ key, label: NAME_ORDER_LABELS[key] }));
   protected readonly visibilities = (Object.keys(VISIBILITY_LABELS) as ResultsVisibility[]).map((key) => ({
     key,
     label: VISIBILITY_LABELS[key],

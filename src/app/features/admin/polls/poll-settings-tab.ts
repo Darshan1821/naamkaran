@@ -8,7 +8,9 @@ import { PollsService } from '../../../core/services/polls.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Workspace } from '../workspace';
-import { createPollForm, PollForm, PollFormFields, readPollForm } from './poll-form';
+import { differencesFromDefaults, PollDefaults, settingsFromDefaults } from '../../../core/models/family-prefs.model';
+import { AdminStore } from '../admin-store';
+import { createPollForm, patchPollRules, PollForm, PollFormFields, readPollForm } from './poll-form';
 
 function settingsOf(p: Poll): PollSettings {
   return {
@@ -23,6 +25,8 @@ function settingsOf(p: Poll): PollSettings {
     resultsVisibility: p.resultsVisibility,
     resultsMode: p.resultsMode,
     display: p.display,
+    allowVoteChange: p.allowVoteChange,
+    requireMeaning: p.requireMeaning,
   };
 }
 
@@ -60,6 +64,19 @@ function settingsOf(p: Poll): PollSettings {
         <h3>Basics</h3>
         <app-poll-form-fields [form]="f" section="basics" />
         <h3 class="rules-h">Rules &amp; results</h3>
+        @if (familyDefaults(); as d) {
+          @if (diffs().length) {
+            <div class="defaults-note differs">
+              <mat-icon aria-hidden="true">tune</mat-icon>
+              <span class="grow">Custom for this poll: {{ diffs().join(', ') }}.</span>
+              @if (!readonly()) {
+                <button mat-button type="button" (click)="useDefaults(d)">Use family defaults</button>
+              }
+            </div>
+          } @else {
+            <div class="defaults-note"><mat-icon aria-hidden="true">check_circle</mat-icon><span class="grow">Matches your family defaults.</span></div>
+          }
+        }
         <app-poll-form-fields [form]="f" section="rules" />
         @if (!readonly()) {
         <div class="row actions">
@@ -95,6 +112,29 @@ function settingsOf(p: Poll): PollSettings {
     .actions {
       justify-content: flex-end;
     }
+    .defaults-note {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 4px 0 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--nk-surface-2);
+      font-size: 0.875rem;
+    }
+    .defaults-note.differs {
+      background: color-mix(in srgb, var(--nk-marigold) 16%, transparent);
+    }
+    .defaults-note mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: var(--nk-ink-soft);
+    }
+    .grow {
+      flex: 1 1 200px;
+    }
     .danger-zone {
       border-color: color-mix(in srgb, var(--mat-sys-error) 40%, transparent);
     }
@@ -115,6 +155,17 @@ export class PollSettingsTab {
   protected readonly busy = signal(false);
   protected readonly form = signal<PollForm | null>(null);
   protected readonly status = computed(() => effectiveStatus(this.poll()));
+  private readonly store = inject(AdminStore);
+  /** Bumps on every edit of the current form (forms aren't signals). */
+  private readonly formTick = signal(0);
+  /** The family's saved defaults, if they have set any. */
+  protected readonly familyDefaults = computed(() => this.store.coupleById().get(this.poll().coupleId)?.prefs?.defaults ?? null);
+  protected readonly diffs = computed(() => {
+    this.formTick();
+    const f = this.form();
+    const d = this.familyDefaults();
+    return f && d ? differencesFromDefaults(readPollForm(f), d) : [];
+  });
 
   constructor() {
     // Build the form once, and refresh it from live data while the admin hasn't edited it.
@@ -126,11 +177,25 @@ export class PollSettingsTab {
         else if (!f.dirty) this.form.set(createPollForm(settingsOf(p)));
       });
     });
+    effect((onCleanup) => {
+      const f = this.form();
+      if (!f) return;
+      const sub = f.valueChanges.subscribe(() => this.formTick.update((v) => v + 1));
+      onCleanup(() => sub.unsubscribe());
+    });
     // Read-only workspaces (couple not approved) see the settings but can't change them.
     effect(() => {
       const f = this.form();
       if (f && this.readonly()) f.disable({ emitEvent: false });
     });
+  }
+
+  protected useDefaults(d: PollDefaults): void {
+    const f = this.form();
+    if (!f) return;
+    const current = readPollForm(f);
+    patchPollRules(f, settingsFromDefaults({ ...d, durationDays: 0 }, current));
+    this.toast.info('Family defaults applied. Save to keep them.');
   }
 
   protected reset(): void {

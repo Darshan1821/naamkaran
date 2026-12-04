@@ -12,6 +12,21 @@ export interface VoterIdentity {
   relation?: Relation;
 }
 
+/** Family portal alerts, per person (each parent chooses their own). */
+export interface NotifyPrefs {
+  newSuggestion: boolean;
+  everyVote: boolean;
+  dailySummary: boolean;
+  closingSoon: boolean;
+}
+export const DEFAULT_NOTIFY: NotifyPrefs = { newSuggestion: true, everyVote: false, dailySummary: true, closingSoon: true };
+
+function readNotify(v: unknown): NotifyPrefs {
+  const n = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const b = (k: keyof NotifyPrefs): boolean => (typeof n[k] === 'boolean' ? (n[k] as boolean) : DEFAULT_NOTIFY[k]);
+  return { newSuggestion: b('newSuggestion'), everyVote: b('everyVote'), dailySummary: b('dailySummary'), closingSoon: b('closingSoon') };
+}
+
 /**
  * Syncs comfort preferences with `users/{uid}` for signed-in Google accounts (newer change wins)
  * and holds the voter identity ("Nani (Asha)", relation). Device-first: PrefsService works alone.
@@ -24,6 +39,10 @@ export class PrefsSync {
 
   /** undefined while loading / signed out. */
   readonly identity = signal<VoterIdentity | undefined>(undefined);
+  /** Family portal alerts (defaults until the account doc loads). */
+  readonly notify = signal<NotifyPrefs>(DEFAULT_NOTIFY);
+  /** The account doc has loaded at least once. */
+  readonly loaded = signal(false);
   private uid: string | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private unsub: Unsubscribe | undefined;
@@ -63,12 +82,21 @@ export class PrefsSync {
     await this.write(clean);
   }
 
+  /** Saves the family-portal alert choices for this account. */
+  async saveNotify(n: NotifyPrefs): Promise<void> {
+    if (!this.uid) throw new Error('Sign in first');
+    this.notify.set(n);
+    await setDoc(doc(this.db, 'users', this.uid), { notify: { ...n }, updatedAt: serverTimestamp() }, { mergeFields: ['notify', 'updatedAt'] });
+  }
+
   private listen(uid: string | null): void {
     if (uid === this.uid) return;
     this.unsub?.();
     this.unsub = undefined;
     this.uid = uid;
     this.identity.set(undefined);
+    this.notify.set(DEFAULT_NOTIFY);
+    this.loaded.set(false);
     this.lastRemote = -1;
     if (!uid) return;
     this.unsub = onSnapshot(
@@ -82,6 +110,8 @@ export class PrefsSync {
           displayName: typeof id['displayName'] === 'string' ? id['displayName'] : undefined,
           relation: isRelation(id['relation']) ? id['relation'] : undefined,
         });
+        this.notify.set(readNotify(d['notify']));
+        this.loaded.set(true);
         const remoteAt = toDate(d['updatedAt'])?.getTime() ?? 0;
         const remotePrefs = d['prefs'] ? sanitize(d['prefs'] as Partial<Record<keyof Prefs, unknown>>) : null;
         if (this.lastRemote < 0) {

@@ -1,3 +1,5 @@
+import type { CouplePrefs } from './family-prefs.model';
+
 export const ACCENT_TOKENS = [
   'marigold',
   'peach',
@@ -106,6 +108,8 @@ export interface Couple {
   welcomeNote?: string;
   /** Missing on couples from before Phase 4: poll pages look as before. */
   pollLook?: PollLook;
+  /** Family settings (poll defaults, suggestions, reveal). Missing = today's behaviour. */
+  prefs?: CouplePrefs;
 }
 
 export type CoupleInput = Pick<

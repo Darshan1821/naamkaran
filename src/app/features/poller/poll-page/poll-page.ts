@@ -221,6 +221,7 @@ export class PollPage {
       updating,
       googleName: user.displayName ?? '',
       identity: this.prefsSync.identity(),
+      canChangeLater: poll.allowVoteChange,
     };
     const result = await firstValueFrom(
       this.dialog

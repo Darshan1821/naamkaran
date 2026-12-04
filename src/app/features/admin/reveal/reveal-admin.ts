@@ -12,7 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { catchError, of, switchMap } from 'rxjs';
-import { Poll, PollName, Reveal, RevealInput, Vote } from '../../../core/models/poll.model';
+import { DEFAULT_REVEAL_STYLE, Poll, PollName, Reveal, RevealInput, Vote } from '../../../core/models/poll.model';
 import { PollsService } from '../../../core/services/polls.service';
 import { RevealDetails, RevealService } from '../../../core/services/reveal.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -24,6 +24,7 @@ import { QrShare } from '../../../shared/components/qr-share/qr-share';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { openAdminDialog } from '../admin-store';
 import { RevealPreviewData, RevealPreviewDialog } from './reveal-preview-dialog';
+import { createRevealStyleForm, readRevealStyleForm, RevealStyleFields } from './reveal-style-fields';
 
 type Stats = Omit<RevealInput, keyof RevealDetails>;
 
@@ -42,6 +43,7 @@ type Stats = Omit<RevealInput, keyof RevealDetails>;
     MatTimepickerModule,
     QrShare,
     Skeleton,
+    RevealStyleFields,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reveal-admin.html',
@@ -83,6 +85,10 @@ export class RevealAdmin {
     time: new FormControl<Date | null>(null),
   });
 
+  /** How the reveal looks (saved on the poll; seeded from the family default when the poll was created). */
+  protected readonly styleForm = createRevealStyleForm(DEFAULT_REVEAL_STYLE);
+  private styleFor = '';
+
   private readonly nameQuery = toSignal(this.form.controls.finalName.valueChanges, { initialValue: '' });
   protected readonly when = toSignal(this.form.controls.when.valueChanges, { initialValue: this.form.controls.when.value });
 
@@ -94,6 +100,15 @@ export class RevealAdmin {
   protected readonly topPick = computed(() => this.tally().rows[0] ?? null);
 
   constructor() {
+    // Load the poll's reveal look once per poll (and again while it hasn't been edited).
+    effect(() => {
+      const p = this.poll();
+      untracked(() => {
+        if (this.styleFor === p.id && this.styleForm.dirty) return;
+        this.styleFor = p.id;
+        this.styleForm.reset(createRevealStyleForm(p.revealStyle).getRawValue());
+      });
+    });
     // When a reveal exists, load its editable details into the form.
     effect(() => {
       const r = this.reveal();
@@ -145,9 +160,11 @@ export class RevealAdmin {
       return;
     }
     const stats = this.currentStats(d.finalName);
+    const style = readRevealStyleForm(this.styleForm);
     const reveal: Reveal = {
       ...d,
       ...stats,
+      runnersUp: style.runnersUp ? stats.runnersUp : undefined,
       nakshatraLabel: this.poll().nakshatraLabel,
       revealAt: this.reveal()?.revealAt ?? this.revealAt() ?? new Date(),
       revealedBy: '',
@@ -155,7 +172,7 @@ export class RevealAdmin {
       updatedAt: null,
     };
     openAdminDialog<RevealPreviewDialog, RevealPreviewData, void>(this.dialog, this.injector, RevealPreviewDialog, {
-      data: { reveal, coupleDisplayName: this.poll().coupleDisplayName },
+      data: { reveal, coupleDisplayName: this.poll().coupleDisplayName, style, showRashi: this.poll().display.showRashi },
       width: '960px',
       maxWidth: '98vw',
       autoFocus: false,
@@ -165,7 +182,7 @@ export class RevealAdmin {
 
   protected async save(): Promise<void> {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) return;
+    if (this.form.invalid || this.styleForm.invalid || this.busy()) return;
     const poll = this.poll();
     const d = this.details();
     let at = this.revealAt();
@@ -206,7 +223,15 @@ export class RevealAdmin {
       for (const p of targets.slice(1)) {
         statsByPoll.set(p.id, await this.revealSvc.statsFor(p.id, d.finalName, p.syllables));
       }
-      await this.revealSvc.saveReveal({ polls: targets, details: d, statsByPoll, revealAt: at, closePolls });
+      await this.revealSvc.saveReveal({
+        polls: targets,
+        details: d,
+        statsByPoll,
+        revealAt: at,
+        closePolls,
+        style: readRevealStyleForm(this.styleForm),
+      });
+      this.styleForm.markAsPristine();
       this.toast.success(at ? `Reveal scheduled for ${formatDateTime(at)} ✨` : 'The name is revealed! 🎉');
     } catch (err) {
       this.toast.error(err);
@@ -216,10 +241,13 @@ export class RevealAdmin {
   }
 
   protected async saveDetails(): Promise<void> {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.styleForm.invalid) return;
     this.busy.set(true);
     try {
-      await this.revealSvc.updateDetails(this.poll().id, this.details());
+      const name = this.reveal()?.finalName ?? this.details().finalName;
+      const runnersUp = this.currentStats(name).runnersUp ?? [];
+      await this.revealSvc.updateDetails(this.poll().id, this.details(), readRevealStyleForm(this.styleForm), runnersUp);
+      this.styleForm.markAsPristine();
       this.editing.set(false);
       this.toast.success('Reveal updated');
     } catch (err) {

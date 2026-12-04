@@ -98,9 +98,19 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] 4A-5 Poll page look from the family profile: use the family colour on poll pages + background pattern (mandala, florals, stars & moon, rangoli dots, plain); copied to the family's polls on save (`poll.appearance`)
 - [x] 4A-6 "What voters see" in poll settings: welcome message, date of birth, rashi/nakshatra, voter count (all on by default)
 - [ ] 4A deferred: sounds (the app has none yet); comfort settings for signed-out visitors beyond the device; the "Make it comfortable" first-visit prompt
-- [ ] 4B: family Settings page + poll defaults, name order, vote changes on/off, suggestion auto-add/blocked names, reveal style, notification prefs
+- [x] 4B-1 Family **Settings** page (`/family/settings`; admin: `/admin/couples/:id/settings`) with new-poll defaults (incl. poll length); new polls are seeded from them; a poll's Settings tab says "Matches your family defaults" or lists what's custom, with "Use family defaults"
+- [x] 4B-2 Name order (our order / A–Z / shuffled per voter, stable across reloads) and which details show on name cards (meaning, origin, gender)
+- [x] 4B-3 Let voters change their vote on/off (enforced in the rules; the confirm dialog says so)
+- [x] 4B-4 Suggestions: auto-add (off / matching syllables / everything), declined names (≤ 50, declined kindly), meaning required (rules-enforced). Runs on the family's device while the portal is open
+- [x] 4B-5 Reveal look: envelope or simple, confetti / petals / diyas / none, show stats, runners-up (stored with the reveal only when on), thank-you note. Family default + per poll on the Reveal tab
+- [x] 4B-6 Per-person notifications (`users/{uid}.notify`): suggestions to review, new votes since last looked, poll closing within a day, daily summary
+- [ ] 4B deferred: reveal sound (no sounds yet); scratch-card reveal; "Apply to open polls" diff dialog for poll defaults (polls keep their own settings; use the poll's "Use family defaults")
 - [ ] 4C: Hindi/Gujarati poller pages, team roles, cover image, heading font, "who voted" list
 
 ## ⏳ Phase 4A rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (new `users/{uid}` rules, vote `relation`, couple `pollLook`, poll `appearance`/`display` validation). Old polls without these fields read as gold + mandala with everything shown
+- [ ] `npm run build && firebase deploy --only hosting`
+
+## ⏳ Phase 4B rollout (needs you)
+- [ ] `firebase deploy --only firestore` **before** hosting (couple `prefs`, poll `display`/`allowVoteChange`/`requireMeaning`/`revealStyle` validation, vote-change switch, meaning rule, `users.notify`). Polls without these fields behave exactly as before
 - [ ] `npm run build && firebase deploy --only hosting`

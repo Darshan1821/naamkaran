@@ -97,6 +97,13 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **Poll look**: `couples.pollLook` (`useAccent`, `pattern`) is snapshotted to each poll as `appearance` (`accent` or `null`, `pattern`), because pollers can't read couple docs. Saving the family profile updates all the couple's polls in one batch. `PollerFrame` applies it to the poller pages through CSS variables.
 - **What voters see**: `poll.display` (`showDob`, `showRashi`, `showMessage`, `showVoterCount`). If it's missing, everything is shown, so Phase 1–3 polls look the same.
 
+### Family settings (Phase 4B)
+- `couples/{id}.prefs` (private): `defaults` (rules for new polls, incl. `durationDays`), `suggestions` (`autoAdd`, `blocked`), `reveal` (look). Read by `readCouplePrefs` with safe fallbacks. New polls copy the defaults and reveal look; existing polls keep their own settings.
+- Poll fields (public, all optional): `display.nameOrder` / `showMeaning` / `showOrigin` / `showGender`, `allowVoteChange` (missing = true, checked by the vote and ballot update rules), `requireMeaning` (checked by the suggestion create rule), `revealStyle`. `reveal/main.runnersUp` is written only when the family turns runners-up on.
+- **Shuffle** is keyed by poll + voter uid (FNV hash per name id), so it's stable across reloads and new names don't reorder the rest.
+- **Auto-add / declined names** run in `FamilyAutomation` (family shell) while a parent has the portal open. Each suggestion is re-read from the server first, so two open devices don't act twice. No Cloud Functions.
+- **Alerts** (`FamilyAlerts`) follow each parent's `users/{uid}.notify`. "New votes" and the daily summary use per-device timestamps in `localStorage`.
+
 ### Secret reveal
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 

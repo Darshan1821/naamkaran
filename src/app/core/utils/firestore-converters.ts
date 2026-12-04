@@ -12,6 +12,7 @@ import {
   PollLook,
   PollPattern,
 } from '../models/couple.model';
+import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/family-prefs.model';
 import { isRelation } from '../models/relation.model';
 import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OwnerRecord } from '../models/family.model';
 import {
@@ -81,6 +82,7 @@ export const coupleConverter = readConverter<Couple>((id, d) => ({
   rejectReason: str(d['rejectReason']),
   welcomeNote: str(d['welcomeNote']),
   pollLook: readLook(d['pollLook']),
+  prefs: d['prefs'] ? readCouplePrefs(d['prefs']) : undefined,
 }));
 
 export const ownerConverter = readConverter<OwnerRecord>((id, d) => ({
@@ -202,6 +204,9 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   updatedAt: toDate(d['updatedAt']),
   appearance: readAppearance(d['appearance']),
   display: readDisplay(d['display']),
+  allowVoteChange: d['allowVoteChange'] !== false,
+  requireMeaning: d['requireMeaning'] === true,
+  revealStyle: readRevealStyle(d['revealStyle']),
 }));
 
 function obj(v: unknown): Record<string, unknown> {
@@ -216,15 +221,9 @@ export function readAppearance(v: unknown): PollAppearance {
   };
 }
 
+/** Missing flags mean "shown" and "our order" (polls from before Phase 4). */
 export function readDisplay(v: unknown): PollDisplay {
-  const d = obj(v);
-  // Missing flags mean "shown" (polls from before Phase 4).
-  return {
-    showDob: d['showDob'] !== false,
-    showRashi: d['showRashi'] !== false,
-    showMessage: d['showMessage'] !== false,
-    showVoterCount: d['showVoterCount'] !== false,
-  };
+  return readDisplayMap(v);
 }
 
 export function readLook(v: unknown): PollLook | undefined {
@@ -303,6 +302,13 @@ export const revealConverter = readConverter<Reveal>((_id, d) => ({
   totalVoters: num(d['totalVoters'], 0),
   matchedSyllable: str(d['matchedSyllable']) ?? null,
   nakshatraLabel: str(d['nakshatraLabel']),
+  runnersUp: Array.isArray(d['runnersUp'])
+    ? (d['runnersUp'] as unknown[])
+        .map((r) => obj(r))
+        .filter((r) => typeof r['name'] === 'string')
+        .map((r) => ({ name: r['name'] as string, votes: num(r['votes'], 0) }))
+        .slice(0, 3)
+    : undefined,
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
 }));

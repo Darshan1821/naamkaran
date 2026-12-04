@@ -13,19 +13,21 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
       class="name-card"
       [class.selected]="selected()"
       [attr.aria-pressed]="selected()"
-      [attr.aria-label]="name().name + (name().meaning ? ', meaning ' + name().meaning : '')"
+      [attr.aria-label]="name().name + (name().meaning && showMeaning() ? ', meaning ' + name().meaning : '')"
       (click)="toggle.emit()"
     >
       <span class="check" aria-hidden="true">
         <mat-icon class="icon-filled">{{ selected() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
       </span>
       <span class="name-display nm">{{ name().name }}</span>
-      @if (name().meaning) {
+      @if (name().meaning && showMeaning()) {
         <span class="meaning">{{ name().meaning }}</span>
       }
       <span class="tags">
-        <span class="tag" [class]="'tag tag-' + name().gender">{{ genderLabels[name().gender] }}</span>
-        @if (name().origin) {
+        @if (showGender()) {
+          <span class="tag" [class]="'tag tag-' + name().gender">{{ genderLabels[name().gender] }}</span>
+        }
+        @if (name().origin && showOrigin()) {
           <span class="tag">{{ name().origin }}</span>
         }
         @if (isNew()) {
@@ -43,6 +45,10 @@ export class NameCard {
   readonly selected = input(false);
   /** Added after the voter last voted. */
   readonly isNew = input(false);
+  /** The family chooses which details appear on the cards. */
+  readonly showMeaning = input(true);
+  readonly showOrigin = input(true);
+  readonly showGender = input(true);
   readonly toggle = output<void>();
   protected readonly genderLabels = GENDER_LABELS;
 }

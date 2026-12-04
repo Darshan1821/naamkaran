@@ -17,6 +17,8 @@ export interface ConfirmVoteData {
   googleName: string;
   /** Saved "how the family sees you", if any. */
   identity?: VoterIdentity;
+  /** The family lets voters change their picks later (default true). */
+  canChangeLater?: boolean;
 }
 
 /** false = cancelled; otherwise the identity to store on the vote. */
@@ -69,7 +71,11 @@ export type ConfirmVoteResult = false | { identity: VoterIdentity };
         }
       </section>
 
-      <p class="banner"><mat-icon>edit_note</mat-icon> You can change your vote until the poll closes.</p>
+      @if (data.canChangeLater === false) {
+        <p class="banner"><mat-icon>lock</mat-icon> The parents have asked that votes stay as they are once submitted, so please check your picks.</p>
+      } @else {
+        <p class="banner"><mat-icon>edit_note</mat-icon> You can change your vote until the poll closes.</p>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="ref.close(false)">Go back</button>

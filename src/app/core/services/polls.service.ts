@@ -20,7 +20,7 @@ import { nakshatraLabel, rashiLabel, startsWithSyllable } from '../data/jyotish.
 import { FIRESTORE } from '../firebase/firebase';
 import { Baby, babyLabel } from '../models/baby.model';
 import { appearanceFor, Couple, coupleDisplayName } from '../models/couple.model';
-import { Poll, PollName, PollNameInput, PollSettings, PollStatus } from '../models/poll.model';
+import { DEFAULT_REVEAL_STYLE, Poll, PollName, PollNameInput, PollSettings, PollStatus, RevealStyle } from '../models/poll.model';
 import { pollConverter, pollNameConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$, queueDeleteAll } from '../utils/firestore-rx';
 import { nameKey, normalizeName } from '../utils/name-utils';
@@ -122,6 +122,19 @@ export class PollsService {
       resultsVisibility: s.resultsVisibility,
       resultsMode: s.resultsMode,
       display: { ...s.display },
+      allowVoteChange: s.allowVoteChange,
+      requireMeaning: s.requireMeaning,
+    };
+  }
+
+  /** Public copy of the reveal look (family default for new polls, or edited on the Reveal tab). */
+  revealStylePayload(r: RevealStyle): Record<string, unknown> {
+    return {
+      style: r.style,
+      celebration: r.celebration,
+      showStats: r.showStats,
+      runnersUp: r.runnersUp,
+      thanksNote: r.thanksNote.trim().slice(0, 300),
     };
   }
 
@@ -155,6 +168,7 @@ export class PollsService {
       babyId: baby.id,
       ...this.snapshotFromBaby(baby, couple),
       ...this.settingsPayload(settings),
+      revealStyle: this.revealStylePayload(couple.prefs?.reveal ?? DEFAULT_REVEAL_STYLE),
       status,
       revealStatus: 'none',
       revealAt: null,

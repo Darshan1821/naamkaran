@@ -13,7 +13,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Reveal } from '../../../core/models/poll.model';
+import { DEFAULT_REVEAL_STYLE, Reveal, RevealStyle } from '../../../core/models/poll.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatDate } from '../../../core/utils/date-utils';
 import { celebrate, prefersReducedMotion } from '../../../core/utils/motion';
@@ -51,6 +51,9 @@ export class RevealExperience {
   readonly showRashi = input(true);
   /** Preview mode (admin dialog): no share actions. */
   readonly preview = input(false);
+  /** The family's choice of animation, celebration and extras. */
+  readonly revealStyle = input<RevealStyle>(DEFAULT_REVEAL_STYLE);
+  protected readonly showPetals = computed(() => ['confetti', 'petals', 'diyas'].includes(this.revealStyle().celebration));
 
   protected readonly phase = signal<Phase>('sealed');
   protected readonly petals = PETALS;
@@ -82,6 +85,11 @@ export class RevealExperience {
       this.phase.set('done');
       return;
     }
+    if (this.revealStyle().style === 'simple') {
+      // No envelope: the name appears straight away, letter by letter.
+      this.showName();
+      return;
+    }
     this.phase.set('sealed');
     this.later(() => this.open(), 3000); // auto-play after 3s
   }
@@ -90,14 +98,16 @@ export class RevealExperience {
     if (this.phase() !== 'sealed') return;
     this.clearTimers();
     this.phase.set('opening');
+    this.later(() => this.showName(), 1100);
+  }
+
+  private showName(): void {
+    this.phase.set('name');
+    const lettersMs = this.letters().length * 110 + 500;
     this.later(() => {
-      this.phase.set('name');
-      const lettersMs = this.letters().length * 110 + 500;
-      this.later(() => {
-        this.phase.set('done');
-        void celebrate('reveal');
-      }, lettersMs);
-    }, 1100);
+      this.phase.set('done');
+      if (this.revealStyle().celebration === 'confetti') void celebrate('reveal');
+    }, lettersMs);
   }
 
   protected replay(): void {

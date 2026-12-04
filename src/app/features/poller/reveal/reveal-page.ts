@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { SEX_ICONS } from '../../../core/models/baby.model';
-import { Reveal } from '../../../core/models/poll.model';
+import { DEFAULT_REVEAL_STYLE, Reveal } from '../../../core/models/poll.model';
 import { MetaService } from '../../../core/services/meta.service';
 import { RevealService } from '../../../core/services/reveal.service';
 import { formatDate } from '../../../core/utils/date-utils';
@@ -84,6 +84,7 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
             [shareUrl]="ctx.revealUrl()"
             [pickedByMe]="pickedByMe()"
             [showRashi]="ctx.poll()?.display?.showRashi ?? true"
+            [revealStyle]="ctx.poll()?.revealStyle ?? defaultStyle"
           />
           <p class="poller-foot muted small"><a [routerLink]="['/p', pollId()]">Back to the poll</a></p>
         }
@@ -98,6 +99,7 @@ export class RevealPage {
   private readonly meta = inject(MetaService);
 
   protected readonly reveal = signal<Reveal | null>(null);
+  protected readonly defaultStyle = DEFAULT_REVEAL_STYLE;
   private readonly fetching = signal(false);
   protected readonly fetchMessage = signal('');
   private fetchedFor = '';

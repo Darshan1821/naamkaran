@@ -43,6 +43,12 @@ export interface Poll {
   appearance: PollAppearance;
   /** What pollers see. Missing on older polls = everything shown. */
   display: PollDisplay;
+  /** Voters may change their picks while the poll is open (missing = true). */
+  allowVoteChange: boolean;
+  /** Suggestions must include a meaning (missing = false). */
+  requireMeaning: boolean;
+  /** How the name reveal looks (missing = today's envelope + confetti). */
+  revealStyle: RevealStyle;
 }
 
 export interface PollAppearance {
@@ -51,13 +57,69 @@ export interface PollAppearance {
 }
 export const DEFAULT_APPEARANCE: PollAppearance = { accent: null, pattern: 'mandala' };
 
+/** Order of names on the ballot: the family's order, A–Z, or shuffled per voter (stable across reloads). */
+export const NAME_ORDERS = ['ours', 'az', 'shuffle'] as const;
+export type NameOrder = (typeof NAME_ORDERS)[number];
+export const NAME_ORDER_LABELS: Readonly<Record<NameOrder, string>> = {
+  ours: 'Our order',
+  az: 'A to Z',
+  shuffle: 'Shuffled for each voter',
+};
+
 export interface PollDisplay {
   showDob: boolean;
   showRashi: boolean;
   showMessage: boolean;
   showVoterCount: boolean;
+  /** Name cards: meaning, origin and gender tags. */
+  showMeaning: boolean;
+  showOrigin: boolean;
+  showGender: boolean;
+  nameOrder: NameOrder;
 }
-export const DEFAULT_DISPLAY: PollDisplay = { showDob: true, showRashi: true, showMessage: true, showVoterCount: true };
+export const DEFAULT_DISPLAY: PollDisplay = {
+  showDob: true,
+  showRashi: true,
+  showMessage: true,
+  showVoterCount: true,
+  showMeaning: true,
+  showOrigin: true,
+  showGender: true,
+  nameOrder: 'ours',
+};
+
+export const REVEAL_STYLES = ['envelope', 'simple'] as const;
+export type RevealAnimation = (typeof REVEAL_STYLES)[number];
+export const REVEAL_STYLE_LABELS: Readonly<Record<RevealAnimation, string>> = {
+  envelope: 'Envelope, letter by letter',
+  simple: 'Simple, no envelope',
+};
+export const CELEBRATIONS = ['confetti', 'petals', 'diyas', 'none'] as const;
+export type Celebration = (typeof CELEBRATIONS)[number];
+export const CELEBRATION_LABELS: Readonly<Record<Celebration, string>> = {
+  confetti: 'Confetti & petals',
+  petals: 'Flower petals',
+  diyas: 'Diyas',
+  none: 'None',
+};
+
+export interface RevealStyle {
+  style: RevealAnimation;
+  celebration: Celebration;
+  /** "18 votes (#1 on the family poll)". */
+  showStats: boolean;
+  /** Other family favourites (top 3), saved with the reveal. */
+  runnersUp: boolean;
+  /** Shown to everyone on the reveal page. */
+  thanksNote: string;
+}
+export const DEFAULT_REVEAL_STYLE: RevealStyle = {
+  style: 'envelope',
+  celebration: 'confetti',
+  showStats: true,
+  runnersUp: false,
+  thanksNote: '',
+};
 
 /** Fields the admin edits in the create stepper / settings tab. */
 export interface PollSettings {
@@ -72,6 +134,8 @@ export interface PollSettings {
   resultsVisibility: ResultsVisibility;
   resultsMode: ResultsMode;
   display: PollDisplay;
+  allowVoteChange: boolean;
+  requireMeaning: boolean;
 }
 
 export interface PollName {
@@ -161,8 +225,15 @@ export interface Reveal {
   totalVoters: number;
   matchedSyllable?: string | null;
   nakshatraLabel?: string;
+  /** Other favourites (only when the family chose to show them). */
+  runnersUp?: RunnerUp[];
   createdAt: Date | null;
   updatedAt: Date | null;
+}
+
+export interface RunnerUp {
+  name: string;
+  votes: number;
 }
 
 export type RevealInput = Omit<Reveal, 'revealAt' | 'revealedBy' | 'createdAt' | 'updatedAt'>;
@@ -197,6 +268,8 @@ export const DEFAULT_POLL_SETTINGS: PollSettings = {
   resultsVisibility: 'after-vote',
   resultsMode: 'full',
   display: DEFAULT_DISPLAY,
+  allowVoteChange: true,
+  requireMeaning: false,
 };
 
 /** True when the reveal can be shown to the public right now (client clock). */

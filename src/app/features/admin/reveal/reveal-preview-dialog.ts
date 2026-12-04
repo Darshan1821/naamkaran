@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { Reveal } from '../../../core/models/poll.model';
+import { Reveal, RevealStyle } from '../../../core/models/poll.model';
 import { RevealExperience } from '../../poller/reveal/reveal-experience';
 
 export interface RevealPreviewData {
   reveal: Reveal;
   coupleDisplayName: string;
+  style: RevealStyle;
+  showRashi: boolean;
 }
 
 /** Renders the real public reveal component so the admin sees exactly what guests will see. */
@@ -20,7 +22,13 @@ export interface RevealPreviewData {
       <button mat-button mat-dialog-close>Close preview</button>
     </div>
     <mat-dialog-content class="preview">
-      <app-reveal-experience [reveal]="data.reveal" [coupleDisplayName]="data.coupleDisplayName" [preview]="true" />
+      <app-reveal-experience
+        [reveal]="data.reveal"
+        [coupleDisplayName]="data.coupleDisplayName"
+        [revealStyle]="data.style"
+        [showRashi]="data.showRashi"
+        [preview]="true"
+      />
     </mat-dialog-content>
   `,
   styles: `

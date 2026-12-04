@@ -51,6 +51,11 @@ export const FAMILY_ROUTES: Routes = [
         loadComponent: () => import('./profile-page').then((m) => m.ProfilePage),
       },
       {
+        path: 'settings',
+        title: 'Settings · Naamkaran',
+        loadComponent: () => import('./settings-page').then((m) => m.SettingsPage),
+      },
+      {
         path: 'babies',
         title: 'Babies · Naamkaran',
         loadComponent: () => import('../admin/couples/couple-detail').then((m) => m.CoupleDetail),

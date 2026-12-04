@@ -70,7 +70,7 @@
       <app-notification-bell [tasks]="tasks()" />
       <button
         mat-icon-button
-        (click)="theme.toggle()"
+        (click)="toggleTheme()"
         [matTooltip]="theme.mode() === 'dark' ? 'Light mode' : 'Dark mode'"
         [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
       >
@@ -101,7 +101,7 @@
 
     @if (isMobile()) {
       <nav class="bottom-nav" aria-label="Sections">
-        @for (item of nav(); track item.link) {
+        @for (item of bottomNav(); track item.link) {
           <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page" class="bn-item">
             <span class="bn-icon">
               <mat-icon>{{ item.icon }}</mat-icon>

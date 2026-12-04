@@ -66,18 +66,56 @@ service cloud.firestore {
     function validLook(l) {
       return l is map && l.keys().hasOnly(['useAccent', 'pattern']) && l.useAccent is bool && isPattern(l.pattern);
     }
-    // Poll: public copy of the look, and what pollers see. Both optional (older polls have neither).
+    function optBool(m, key) { return !(key in m) || m[key] is bool; }
+    // What pollers see on the poll page and name cards (missing = shown, family's own order).
+    function validDisplay(s) {
+      return s is map
+        && s.keys().hasOnly(['showDob', 'showRashi', 'showMessage', 'showVoterCount', 'showMeaning', 'showOrigin', 'showGender', 'nameOrder'])
+        && optBool(s, 'showDob') && optBool(s, 'showRashi') && optBool(s, 'showMessage') && optBool(s, 'showVoterCount')
+        && optBool(s, 'showMeaning') && optBool(s, 'showOrigin') && optBool(s, 'showGender')
+        && (!('nameOrder' in s) || s.nameOrder in ['ours', 'az', 'shuffle']);
+    }
+    // How the name reveal looks (missing = envelope + confetti).
+    function validRevealStyle(r) {
+      return r is map
+        && r.keys().hasOnly(['style', 'celebration', 'showStats', 'runnersUp', 'thanksNote'])
+        && (!('style' in r) || r.style in ['envelope', 'simple'])
+        && (!('celebration' in r) || r.celebration in ['confetti', 'petals', 'diyas', 'none'])
+        && optBool(r, 'showStats') && optBool(r, 'runnersUp')
+        && optString(r, 'thanksNote', 300);
+    }
+    // Poll: public copy of the look, what pollers see, vote/suggestion rules and the reveal look.
+    // All optional (older polls have none of them).
     function validPollExtras(d) {
       let a = d.get('appearance', {});
-      let s = d.get('display', {});
       return a.keys().hasOnly(['accent', 'pattern'])
         && (!('accent' in a) || a.accent == null || isAccent(a.accent))
         && (!('pattern' in a) || isPattern(a.pattern))
-        && s.keys().hasOnly(['showDob', 'showRashi', 'showMessage', 'showVoterCount'])
-        && (!('showDob' in s) || s.showDob is bool)
-        && (!('showRashi' in s) || s.showRashi is bool)
-        && (!('showMessage' in s) || s.showMessage is bool)
-        && (!('showVoterCount' in s) || s.showVoterCount is bool);
+        && validDisplay(d.get('display', {}))
+        && validRevealStyle(d.get('revealStyle', {}))
+        && optBool(d, 'allowVoteChange')
+        && optBool(d, 'requireMeaning');
+    }
+    // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
+    function validCouplePrefs(p) {
+      let df = p.get('defaults', {});
+      let sg = p.get('suggestions', {});
+      return p is map
+        && p.keys().hasOnly(['defaults', 'suggestions', 'reveal'])
+        && df.keys().hasOnly(['minSelections', 'maxSelections', 'resultsVisibility', 'resultsMode', 'durationDays',
+             'allowSuggestions', 'maxSuggestionsPerUser', 'requireMeaning', 'allowVoteChange', 'display'])
+        && (!('minSelections' in df) || (df.minSelections is int && df.minSelections >= 1 && df.minSelections <= 50))
+        && (!('maxSelections' in df) || (df.maxSelections is int && df.maxSelections >= 1 && df.maxSelections <= 50))
+        && (!('resultsVisibility' in df) || df.resultsVisibility in ['after-vote', 'after-close', 'admin-only'])
+        && (!('resultsMode' in df) || df.resultsMode in ['full', 'top3'])
+        && (!('durationDays' in df) || df.durationDays in [0, 3, 7, 14])
+        && (!('maxSuggestionsPerUser' in df) || (df.maxSuggestionsPerUser is int && df.maxSuggestionsPerUser >= 1 && df.maxSuggestionsPerUser <= 20))
+        && optBool(df, 'allowSuggestions') && optBool(df, 'requireMeaning') && optBool(df, 'allowVoteChange')
+        && validDisplay(df.get('display', {}))
+        && sg.keys().hasOnly(['autoAdd', 'blocked'])
+        && (!('autoAdd' in sg) || sg.autoAdd in ['off', 'syllables', 'all'])
+        && (!('blocked' in sg) || (sg.blocked is list && sg.blocked.size() <= 50))
+        && validRevealStyle(p.get('reveal', {}));
     }
     function isRelation(r) {
       return r in ['nani', 'nana', 'dadi', 'dada', 'mama', 'mami', 'masi', 'masa', 'kaka', 'kaki', 'fai', 'fua',
@@ -158,7 +196,7 @@ service cloud.firestore {
     // ---------- Couples & babies ----------
     match /couples/{coupleId} {
       function profileKeys() {
-        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote', 'pollLook'];
+        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote', 'pollLook', 'prefs'];
       }
       function validProfile(d) {
         return d.partner1Name is string && d.partner1Name.size() > 0 && d.partner1Name.size() <= 60
@@ -170,7 +208,8 @@ service cloud.firestore {
           && optString(d, 'city', 60)
           && optString(d, 'notes', 1000)
           && optString(d, 'teamNote', 500)
-          && (!('pollLook' in d) || validLook(d.pollLook));
+          && (!('pollLook' in d) || validLook(d.pollLook))
+          && (!('prefs' in d) || validCouplePrefs(d.prefs));
       }
       function statusNow() { return resource.data.get('approvalStatus', 'approved'); }
       function selfRegister() {
@@ -304,10 +343,12 @@ service cloud.firestore {
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid))
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/ballots/$(uid)).data.nameIds == request.resource.data.nameIds;
         allow create: if proxyVote(uid);
-        // The voter may change their picks while the poll is open (ballot updated in the same batch).
+        // The voter may change their picks while the poll is open, unless the family turned that off
+        // (ballot updated in the same batch).
         allow update: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
+          && poll(pollId).get('allowVoteChange', true) == true
           && changed().hasOnly(['nameIds', 'updatedAt', 'userAgent', 'displayName', 'relation'])
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.updatedAt == request.time
@@ -350,6 +391,7 @@ service cloud.firestore {
         allow update: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
+          && poll(pollId).get('allowVoteChange', true) == true
           && changed().hasOnly(['nameIds', 'updatedAt'])
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.updatedAt == request.time
@@ -377,6 +419,8 @@ service cloud.firestore {
           && request.resource.data.nameLower == request.resource.data.name.lower()
           && optString(request.resource.data, 'meaning', 200)
           && optString(request.resource.data, 'note', 300)
+          && (poll(pollId).get('requireMeaning', false) != true
+              || (request.resource.data.get('meaning', '') is string && request.resource.data.get('meaning', '').size() >= 2))
           && request.resource.data.createdAt == request.time;
         allow update, delete: if canManagePoll(pollId);
       }
@@ -389,7 +433,10 @@ service cloud.firestore {
       function validUserDoc(d) {
         let p = d.get('prefs', {});
         let i = d.get('identity', {});
-        return d.keys().hasOnly(['prefs', 'identity', 'updatedAt'])
+        let n = d.get('notify', {});
+        return d.keys().hasOnly(['prefs', 'identity', 'notify', 'updatedAt'])
+          && n.keys().hasOnly(['newSuggestion', 'everyVote', 'dailySummary', 'closingSoon'])
+          && optBool(n, 'newSuggestion') && optBool(n, 'everyVote') && optBool(n, 'dailySummary') && optBool(n, 'closingSoon')
           && d.updatedAt == request.time
           && p.keys().hasOnly(['theme', 'textSize', 'motion', 'haptics', 'contrast'])
           && (!('theme' in p) || p.theme in ['light', 'dark', 'system'])

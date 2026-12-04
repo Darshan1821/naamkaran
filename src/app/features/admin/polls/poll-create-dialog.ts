@@ -10,6 +10,7 @@ import { DEFAULT_POLL_SETTINGS, NameGender, PollNameInput, PollStatus, VISIBILIT
 import { PollsService } from '../../../core/services/polls.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatDateTime } from '../../../core/utils/date-utils';
+import { DEFAULT_POLL_DEFAULTS, settingsFromDefaults } from '../../../core/models/family-prefs.model';
 import { SyllableChips } from '../../../shared/components/syllable-chips/syllable-chips';
 import { NamesEditor } from './names-editor';
 import { createPollForm, PollFormFields, readPollForm } from './poll-form';
@@ -35,6 +36,9 @@ export interface PollCreateData {
           </div>
         </mat-step>
         <mat-step [stepControl]="form" label="Rules">
+          @if (usingFamilyDefaults) {
+            <p class="muted small defaults-hint">Filled in from your family settings. Changes here apply to this poll only.</p>
+          }
           <app-poll-form-fields [form]="form" section="rules" />
           <div class="step-actions">
             <button mat-button matStepperPrevious type="button">Back</button>
@@ -94,6 +98,9 @@ export interface PollCreateData {
     :host ::ng-deep .mat-vertical-content {
       padding-top: 10px;
     }
+    .defaults-hint {
+      margin: 0 0 8px;
+    }
     .intro {
       margin: 0 0 8px;
     }
@@ -135,10 +142,14 @@ export class PollCreateDialog {
   protected readonly defaultGender: NameGender =
     this.data.baby.sex === 'male' ? 'boy' : this.data.baby.sex === 'female' ? 'girl' : 'unisex';
 
-  protected readonly form = createPollForm({
-    ...DEFAULT_POLL_SETTINGS,
-    message: `Help us choose a name for our little one! Pick your favourites — names starting with ${this.data.baby.finalSyllables.join(', ')} are traditional for our baby.`,
-  });
+  /** The family's defaults (Settings page) seed the rules; otherwise the app defaults. */
+  protected readonly form = createPollForm(
+    settingsFromDefaults(this.data.couple.prefs?.defaults ?? DEFAULT_POLL_DEFAULTS, {
+      ...DEFAULT_POLL_SETTINGS,
+      message: `Help us choose a name for our little one! Pick your favourites — names starting with ${this.data.baby.finalSyllables.join(', ')} are traditional for our baby.`,
+    }),
+  );
+  protected readonly usingFamilyDefaults = !!this.data.couple.prefs;
   protected readonly basicsCtrl = this.form.controls.title;
   protected readonly names = signal<PollNameInput[]>([]);
   protected readonly busy = signal(false);

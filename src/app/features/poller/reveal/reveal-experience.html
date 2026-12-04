@@ -1,14 +1,25 @@
 <section class="rx hero-bg hero-bg-center" [class]="'rx hero-bg hero-bg-center phase-' + phase()">
-  @if (phase() === 'done') {
+  @if (phase() === 'done' && showPetals()) {
     <div class="rx-petals" aria-hidden="true">
       @for (p of petals; track $index) {
-        <span
-          class="rx-petal"
-          [class]="'rx-petal hue-' + p.hue"
-          [style.left.%]="p.left"
-          [style.animation-delay.s]="p.delay"
-          [style.animation-duration.s]="p.duration"
-        ></span>
+        @if (revealStyle().celebration === 'diyas') {
+          @if ($index % 2 === 0) {
+            <span
+              [class]="'rx-petal rx-diya-fall hue-' + p.hue"
+              [style.left.%]="p.left"
+              [style.animation-delay.s]="p.delay"
+              [style.animation-duration.s]="p.duration + 2"
+            >🪔</span>
+          }
+        } @else {
+          <span
+            class="rx-petal"
+            [class]="'rx-petal hue-' + p.hue"
+            [style.left.%]="p.left"
+            [style.animation-delay.s]="p.delay"
+            [style.animation-duration.s]="p.duration"
+          ></span>
+        }
       }
     </div>
   }
@@ -60,7 +71,7 @@
           </span>
         </div>
       }
-      @if (reveal().onBallot && reveal().voteCount > 0) {
+      @if (revealStyle().showStats && reveal().onBallot && reveal().voteCount > 0) {
         <div class="rx-fact">
           <mat-icon>how_to_vote</mat-icon>
           <span>
@@ -70,6 +81,19 @@
         </div>
       } @else if (!reveal().onBallot) {
         <div class="rx-fact"><mat-icon class="icon-filled">favorite</mat-icon><span>A special choice by the parents 💛</span></div>
+      }
+      @if (revealStyle().runnersUp && reveal().runnersUp?.length) {
+        <div class="rx-fact rx-runners">
+          <mat-icon>favorite_border</mat-icon>
+          <span>
+            Other family favourites
+            <ul>
+              @for (r of reveal().runnersUp; track r.name) {
+                <li><span class="name-display">{{ r.name }}</span>@if (revealStyle().showStats) { · {{ r.votes }} }</li>
+              }
+            </ul>
+          </span>
+        </div>
       }
       @if (pickedByMe()) {
         <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">celebration</mat-icon><span>You picked this name! 🎉</span></div>
@@ -85,6 +109,13 @@
         <p>{{ reveal().revealMessage }}</p>
         <footer>— {{ coupleDisplayName() }}</footer>
       </blockquote>
+    }
+
+    @if (revealStyle().thanksNote) {
+      <aside class="rx-thanks">
+        <p class="rx-thanks-h">To everyone who voted</p>
+        <p>{{ revealStyle().thanksNote }}</p>
+      </aside>
     }
 
     <div class="rx-actions">

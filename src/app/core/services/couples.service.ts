@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { addDoc, collection, doc, getDocs, orderBy, query, serverTimestamp, where } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
+import { CouplePrefs, MAX_BLOCKED } from '../models/family-prefs.model';
 import { appearanceFor, ApprovalStatus, Couple, coupleDisplayName, CoupleInput } from '../models/couple.model';
 import { coupleConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
@@ -90,6 +91,20 @@ export class CouplesService {
     }
     await batch.commit();
     void this.audit.record({ action: 'couple.updated', summary: 'Updated the family profile', coupleId: couple.id });
+  }
+
+  /** Family settings (poll defaults, suggestions, reveal). Existing polls keep their own settings. */
+  async savePrefs(couple: Couple, prefs: CouplePrefs, summary: string): Promise<void> {
+    const p = prefs;
+    await updateDoc(doc(this.db, 'couples', couple.id), {
+      prefs: {
+        defaults: { ...p.defaults, display: { ...p.defaults.display } },
+        suggestions: { autoAdd: p.suggestions.autoAdd, blocked: [...new Set(p.suggestions.blocked)].slice(0, MAX_BLOCKED) },
+        reveal: this.polls.revealStylePayload(p.reveal),
+      },
+      updatedAt: serverTimestamp(),
+    });
+    void this.audit.record({ action: 'couple.settings', summary, coupleId: couple.id });
   }
 
   async pollCount(id: string): Promise<number> {
