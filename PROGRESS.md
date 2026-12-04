@@ -58,6 +58,14 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Couple cards: whole card opens the couple; delete moved into a ⋮ menu
 - [x] Poller: haptic tap on vote submit, "No Google account?" hint, filters folded behind a button on phones
 
+## 📱 Mobile redesign & loading states
+- [x] Phones: bottom navigation (5 sections, badges), back-arrow + page-title top bar, account menu holds "Public site"
+- [x] Phones: polls / voters / couples tables become card lists; 2-column KPI tiles; stacked suggestion actions; compact page headers
+- [x] Phones: leaderboard without the meaning column, 2-column baby facts, full-width filters, compact signed-in row and share buttons
+- [x] Ghost loading: pre-boot skeleton page, route progress bar, skeletons for activity log, invite and checklist
+- [x] Busy buttons: inline white spinner, brand colour kept while disabled ("Signing in…")
+- [x] Verified at 390px and 1280px against the Firebase emulators (throwaway scripts outside the repo)
+
 ## ⏳ Phase 2 rollout (needs you)
 - [ ] `firebase deploy --only firestore` (new rules + `auditLog` index; also needed for recorded votes), then `npm run build && firebase deploy --only hosting`
 - [ ] Optional: App Check site key (README §1 step 4), then enforce

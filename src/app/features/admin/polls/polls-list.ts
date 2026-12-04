@@ -52,26 +52,26 @@ import { Workspace } from '../workspace';
           <a mat-flat-button [routerLink]="ws.isAdmin ? '/admin/couples' : '/family/babies'">{{ ws.isAdmin ? 'Go to couples' : 'Go to babies' }}</a>
         </app-empty-state>
       } @else {
-        <div class="table-wrap">
+        <div class="table-wrap mobile-cards">
           <table mat-table [dataSource]="filtered()">
             <ng-container matColumnDef="title">
               <th mat-header-cell *matHeaderCellDef>Poll</th>
-              <td mat-cell *matCellDef="let p">
+              <td mat-cell *matCellDef="let p" class="cell-main">
                 <a class="title" [routerLink]="ws.pollLink(p.id)">{{ p.title }}</a>
                 <div class="muted small">{{ p.coupleDisplayName }} · {{ p.babyLabel }}</div>
               </td>
             </ng-container>
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef>Status</th>
-              <td mat-cell *matCellDef="let p"><span [class]="'status-chip ' + status(p)">{{ status(p) }}</span></td>
+              <td mat-cell *matCellDef="let p" class="cell-aside"><span [class]="'status-chip ' + status(p)">{{ status(p) }}</span></td>
             </ng-container>
             <ng-container matColumnDef="window">
               <th mat-header-cell *matHeaderCellDef>Closes</th>
-              <td mat-cell *matCellDef="let p" class="muted small">{{ p.closesAt ? fmtDt(p.closesAt) : '—' }}</td>
+              <td mat-cell *matCellDef="let p" class="muted small" data-label="Closes">{{ p.closesAt ? fmtDt(p.closesAt) : '—' }}</td>
             </ng-container>
             <ng-container matColumnDef="reveal">
               <th mat-header-cell *matHeaderCellDef>Reveal</th>
-              <td mat-cell *matCellDef="let p" class="small">
+              <td mat-cell *matCellDef="let p" class="small" data-label="Reveal">
                 @switch (p.revealStatus) {
                   @case ('revealed') { <span class="tag tag-match">Revealed</span> }
                   @case ('scheduled') { <span class="tag tag-warn">Scheduled</span> }
@@ -81,7 +81,7 @@ import { Workspace } from '../workspace';
             </ng-container>
             <ng-container matColumnDef="created">
               <th mat-header-cell *matHeaderCellDef>Created</th>
-              <td mat-cell *matCellDef="let p" class="muted small">{{ fmt(p.createdAt) }}</td>
+              <td mat-cell *matCellDef="let p" class="muted small" data-label="Created">{{ fmt(p.createdAt) }}</td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns" class="clickable" (click)="open(row.id)"></tr>
@@ -100,6 +100,14 @@ import { Workspace } from '../workspace';
     }
     .couple-filter {
       width: 260px;
+    }
+    @media (max-width: 599.98px) {
+      .filters {
+        justify-content: flex-start;
+      }
+      .couple-filter {
+        width: 100%;
+      }
     }
     .title {
       font-weight: 600;

@@ -120,6 +120,17 @@ export function pollOptionLabel(p: Poll): string {
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
       margin-bottom: 24px;
     }
+    /* Phones: two compact tiles per row instead of seven full-width cards. */
+    @media (max-width: 599.98px) {
+      .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      /* An odd tile out spans the row instead of leaving a gap. */
+      .kpis > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
     .selector {
       display: flex;
       gap: 12px;

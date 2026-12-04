@@ -68,17 +68,17 @@
         }
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="table-wrap mobile-cards">
         <table mat-table [dataSource]="page()">
           <ng-container matColumnDef="avatar">
             <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let c">
+            <td mat-cell *matCellDef="let c" class="cell-hide-mobile">
               <span class="avatar" [style.background]="accentOf(c).bg" [style.color]="accentOf(c).fg">{{ c.partner1Name | initials: c.partner2Name }}</span>
             </td>
           </ng-container>
           <ng-container matColumnDef="names">
             <th mat-header-cell *matHeaderCellDef>Couple</th>
-            <td mat-cell *matCellDef="let c">
+            <td mat-cell *matCellDef="let c" class="cell-main">
               <a [routerLink]="['/admin/couples', c.id]">{{ c.partner1Name }} &amp; {{ c.partner2Name }}</a>
               @if (c.approvalStatus !== 'approved') {
                 <span class="tag tag-warn">{{ approvalLabel(c) }}</span>
@@ -87,19 +87,19 @@
           </ng-container>
           <ng-container matColumnDef="city">
             <th mat-header-cell *matHeaderCellDef>City</th>
-            <td mat-cell *matCellDef="let c">{{ c.city }}</td>
+            <td mat-cell *matCellDef="let c" data-label="City">{{ c.city }}</td>
           </ng-container>
           <ng-container matColumnDef="babies">
             <th mat-header-cell *matHeaderCellDef>Babies</th>
-            <td mat-cell *matCellDef="let c">{{ c.babyCount }}</td>
+            <td mat-cell *matCellDef="let c" data-label="Babies">{{ c.babyCount }}</td>
           </ng-container>
           <ng-container matColumnDef="created">
             <th mat-header-cell *matHeaderCellDef>Added</th>
-            <td mat-cell *matCellDef="let c">{{ formatDate(c.createdAt) }}</td>
+            <td mat-cell *matCellDef="let c" data-label="Added">{{ formatDate(c.createdAt) }}</td>
           </ng-container>
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let c" class="actions">
+            <td mat-cell *matCellDef="let c" class="actions cell-actions">
               <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Actions"><mat-icon>more_vert</mat-icon></button>
               <mat-menu #menu="matMenu">
                 <a mat-menu-item [routerLink]="['/admin/couples', c.id]"><mat-icon>visibility</mat-icon>View</a>

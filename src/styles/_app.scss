@@ -29,7 +29,7 @@ a {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 18px 16px 40px;
 
   @media (min-width: 768px) {
     padding: 32px 28px 56px;
@@ -254,6 +254,64 @@ html.dark-theme .hero-bg::before {
   animation: nk-shimmer 1.4s ease-in-out infinite;
 }
 
+// Pre-bootstrap ghost page (src/index.html).
+.boot {
+  min-height: 100dvh;
+  background: var(--nk-bg);
+}
+
+.boot-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--nk-line);
+}
+
+.boot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 16px;
+}
+
+.boot-card {
+  height: 160px;
+  border-radius: var(--nk-radius);
+}
+
+// Thin indeterminate bar while a lazy page loads (app.ts).
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    border-radius: 0 3px 3px 0;
+    background: var(--nk-marigold);
+    animation: nk-route-progress 1.1s var(--nk-ease) infinite;
+  }
+}
+
+@keyframes nk-route-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
 @keyframes nk-shimmer {
   from {
     background-position: 200% 0;
@@ -356,6 +414,112 @@ html.dark-theme .hero-bg::before {
   border-radius: var(--nk-radius-lg);
 }
 
+// ---------- Busy buttons ----------
+// A spinner inside a button sits inline with its label, takes the label colour (white on filled
+// buttons), and a disabled-while-busy filled button keeps its brand colour instead of going grey.
+.mat-mdc-button-base .mdc-button__label:has(> .mat-mdc-progress-spinner) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mat-mdc-button-base .mat-mdc-progress-spinner {
+  --mat-progress-spinner-active-indicator-color: currentColor;
+  flex: none;
+}
+
+.mat-mdc-unelevated-button:disabled:has(.mat-mdc-progress-spinner) {
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  opacity: 0.88;
+  cursor: progress;
+}
+
+.mat-mdc-outlined-button:disabled:has(.mat-mdc-progress-spinner) {
+  color: var(--mat-sys-primary);
+  border-color: var(--mat-sys-outline);
+  cursor: progress;
+}
+
+// ---------- Phones: tables become a list of cards ----------
+// Add `mobile-cards` to a .table-wrap. Cells: `cell-main` (title, first line), `cell-aside` / `cell-actions`
+// (top-right), `cell-hide-mobile`; any other cell with data-label shows as "LABEL value".
+@media (max-width: 599.98px) {
+  .table-wrap.mobile-cards {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+
+    table,
+    tbody {
+      display: block;
+      width: 100%;
+    }
+
+    .mat-mdc-header-row {
+      display: none;
+    }
+
+    .mat-mdc-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 12px;
+      row-gap: 6px;
+      height: auto;
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--nk-line);
+      border-radius: var(--nk-radius);
+      background: var(--nk-surface);
+      box-shadow: var(--nk-shadow);
+    }
+
+    .mat-mdc-cell {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .mat-mdc-cell.cell-main {
+      grid-column: 1;
+      display: block;
+      font-size: 1rem;
+    }
+
+    .mat-mdc-cell.cell-aside,
+    .mat-mdc-cell.cell-actions {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+      justify-content: flex-end;
+    }
+
+    .mat-mdc-cell.cell-hide-mobile {
+      display: none;
+    }
+
+    .mat-mdc-cell[data-label]::before {
+      content: attr(data-label);
+      min-width: 76px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--nk-ink-soft);
+    }
+  }
+}
+
+// Toasts clear the phone bottom navigation.
+body.has-bottom-nav .mat-mdc-snack-bar-container {
+  margin-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
 // Admin/family form dialogs (create poll, record vote, names…) go full-screen on phones.
 @media (max-width: 599.98px) {
   .cdk-overlay-pane.nk-form-dialog {
@@ -420,6 +584,11 @@ html.dark-theme .hero-bg::before {
   color: #6b4200;
   font-size: 0.9rem;
 
+  // Icons keep their size when the message wraps onto several lines.
+  > mat-icon {
+    flex: none;
+  }
+
   &.banner-info {
     background: var(--nk-boy-bg);
     color: var(--nk-boy-fg);
@@ -447,6 +616,12 @@ html.dark-theme .banner:not(.banner-info):not(.banner-error) {
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {
+    animation: none !important;
+  }
+  // A still bar instead of a sliding one.
+  .route-progress::before {
+    width: 100%;
+    opacity: 0.6;
     animation: none !important;
   }
 }

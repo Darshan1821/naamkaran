@@ -65,3 +65,15 @@ h3 {
 .feed-picks {
   display: block;
 }
+
+// Phones: drop the meaning column so names and counts fit without wrapping.
+@media (max-width: 599.98px) {
+  .hide-sm {
+    display: none;
+  }
+
+  .lb-table .mat-mdc-cell,
+  .lb-table .mat-mdc-header-cell {
+    padding: 0 8px;
+  }
+}

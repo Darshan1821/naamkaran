@@ -65,3 +65,33 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
+// Phones: the name and details get the full width; Approve / Reject move to a row underneath.
+@media (max-width: 599.98px) {
+  .item {
+    flex-wrap: wrap;
+  }
+
+  .main {
+    flex: 1 1 calc(100% - 52px);
+  }
+
+  .actions {
+    flex: 1 1 100%;
+    justify-content: stretch;
+    padding-top: 8px;
+    border-top: 1px solid var(--nk-line);
+
+    button[mat-flat-button] {
+      flex: 1;
+    }
+  }
+
+  .poll-filter {
+    width: 100%;
+  }
+
+  .meta {
+    overflow-wrap: anywhere;
+  }
+}

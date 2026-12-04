@@ -22,6 +22,13 @@ interface Step {
   imports: [RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (steps() === null) {
+      <div class="nk-card gs" aria-busy="true" aria-label="Loading checklist">
+        <span class="skeleton" style="width: 40%; height: 24px"></span>
+        <span class="skeleton" style="height: 6px; margin: 16px 0"></span>
+        <span class="skeleton" style="width: 70%; height: 16px"></span>
+      </div>
+    }
     @if (steps(); as list) {
       @if (doneCount() < list.length) {
         <section class="nk-card gs" aria-labelledby="gs-h">

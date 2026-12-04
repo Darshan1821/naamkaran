@@ -5,6 +5,7 @@ import { catchError, of, switchMap } from 'rxjs';
 import { AuditEntry } from '../../core/models/family.model';
 import { AuditService } from '../../core/services/audit.service';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
+import { Skeleton } from '../../shared/components/skeleton/skeleton';
 
 function iconFor(action: string): string {
   const [area, verb] = action.split('.');
@@ -20,12 +21,14 @@ function iconFor(action: string): string {
 /** Recent audit-log entries for a couple (who changed what, when). */
 @Component({
   selector: 'app-audit-timeline',
-  imports: [MatIconModule, RelativeTimePipe],
+  imports: [MatIconModule, RelativeTimePipe, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="nk-card">
       <h3>Activity log</h3>
-      @if (entries() === null) {
+      @if (entries() === undefined) {
+        <app-skeleton variant="rows" [count]="3" />
+      } @else if (entries() === null) {
         <p class="muted small">The activity log isn't available yet (deploy the Firestore rules and indexes).</p>
       } @else if (!entries()?.length) {
         <p class="muted small">Changes to this family's babies, polls and reveal will be listed here.</p>

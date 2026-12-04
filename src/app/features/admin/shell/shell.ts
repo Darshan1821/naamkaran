@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
@@ -63,18 +63,18 @@ export class Shell {
   protected readonly nav = computed(() =>
     this.ws.isAdmin
       ? [
-          { link: '/admin/dashboard', icon: 'space_dashboard', label: 'Dashboard', badge: 0 },
-          { link: '/admin/approvals', icon: 'verified_user', label: 'Approvals', badge: this.store.pendingApprovals().length },
-          { link: '/admin/couples', icon: 'family_restroom', label: 'Couples', badge: 0 },
-          { link: '/admin/polls', icon: 'how_to_vote', label: 'Polls', badge: 0 },
-          { link: '/admin/suggestions', icon: 'lightbulb', label: 'Suggestions', badge: this.store.pendingCount() },
+          { link: '/admin/dashboard', icon: 'space_dashboard', label: 'Dashboard', short: 'Home', badge: 0 },
+          { link: '/admin/approvals', icon: 'verified_user', label: 'Approvals', short: 'Approvals', badge: this.store.pendingApprovals().length },
+          { link: '/admin/couples', icon: 'family_restroom', label: 'Couples', short: 'Couples', badge: 0 },
+          { link: '/admin/polls', icon: 'how_to_vote', label: 'Polls', short: 'Polls', badge: 0 },
+          { link: '/admin/suggestions', icon: 'lightbulb', label: 'Suggestions', short: 'Ideas', badge: this.store.pendingCount() },
         ]
       : [
-          { link: '/family/overview', icon: 'space_dashboard', label: 'Overview', badge: 0 },
-          { link: '/family/profile', icon: 'family_restroom', label: 'Our profile', badge: 0 },
-          { link: '/family/babies', icon: 'child_care', label: 'Babies', badge: 0 },
-          { link: '/family/polls', icon: 'how_to_vote', label: 'Polls', badge: 0 },
-          { link: '/family/suggestions', icon: 'lightbulb', label: 'Suggestions', badge: this.store.pendingCount() },
+          { link: '/family/overview', icon: 'space_dashboard', label: 'Overview', short: 'Home', badge: 0 },
+          { link: '/family/profile', icon: 'family_restroom', label: 'Our profile', short: 'Profile', badge: 0 },
+          { link: '/family/babies', icon: 'child_care', label: 'Babies', short: 'Babies', badge: 0 },
+          { link: '/family/polls', icon: 'how_to_vote', label: 'Polls', short: 'Polls', badge: 0 },
+          { link: '/family/suggestions', icon: 'lightbulb', label: 'Suggestions', short: 'Ideas', badge: this.store.pendingCount() },
         ],
   );
 
@@ -93,10 +93,27 @@ export class Shell {
       : [suggestions];
   });
 
+  /** Phones: the parent crumb (if any) becomes a back button, the last crumb the title. */
+  protected readonly backLink = computed(() => {
+    const c = this.crumbs();
+    for (let i = c.length - 2; i >= 0; i--) {
+      const link = c[i].link;
+      if (link) return { link, label: c[i].label };
+    }
+    return null;
+  });
+  protected readonly pageTitle = computed(() => this.crumbs().at(-1)?.label ?? this.title());
+
   protected readonly title = computed(() => {
     const c = this.ws.couple();
     return this.ws.isAdmin ? 'Naamkaran' : c ? `${c.partner1Name} & ${c.partner2Name}` : 'Our family';
   });
+
+  constructor() {
+    // Lets global overlays (toasts) sit above the bottom bar on phones.
+    effect(() => document.body.classList.toggle('has-bottom-nav', this.isMobile()));
+    inject(DestroyRef).onDestroy(() => document.body.classList.remove('has-bottom-nav'));
+  }
 
   protected async logout(): Promise<void> {
     await this.auth.signOut();

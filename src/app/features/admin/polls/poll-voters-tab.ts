@@ -51,11 +51,11 @@ interface VoterRow {
     } @else if (!votes()?.length) {
       <app-empty-state icon="groups" title="No voters yet" message="Share the poll link — voters appear here in real time." />
     } @else {
-      <div class="table-wrap">
+      <div class="table-wrap mobile-cards">
         <table mat-table [dataSource]="rows()" matSort (matSortChange)="sort.set($event)" matSortActive="createdAt" matSortDirection="desc">
           <ng-container matColumnDef="voter">
             <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Voter</th>
-            <td mat-cell *matCellDef="let r">
+            <td mat-cell *matCellDef="let r" class="cell-main">
               <div class="who">
                 <span class="avatar">
                   @if (r.vote.photoURL) {
@@ -79,7 +79,7 @@ interface VoterRow {
           </ng-container>
           <ng-container matColumnDef="picks">
             <th mat-header-cell *matHeaderCellDef>Picks</th>
-            <td mat-cell *matCellDef="let r">
+            <td mat-cell *matCellDef="let r" data-label="Picks">
               <div class="picks">
                 @for (p of r.picks; track p) {
                   <span class="tag">{{ p }}</span>
@@ -89,7 +89,7 @@ interface VoterRow {
           </ng-container>
           <ng-container matColumnDef="createdAt">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Voted</th>
-            <td mat-cell *matCellDef="let r" class="muted small nowrap">
+            <td mat-cell *matCellDef="let r" class="muted small nowrap" data-label="Voted">
               {{ fmt(r.vote.createdAt) }}
               @if (r.vote.updatedAt) {
                 <br /><span class="changed">Changed {{ fmt(r.vote.updatedAt) }}</span>
@@ -98,7 +98,7 @@ interface VoterRow {
           </ng-container>
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let r">
+            <td mat-cell *matCellDef="let r" class="cell-actions">
               @if (!readonly()) {
                 <button mat-icon-button (click)="remove(r.vote)" matTooltip="Remove vote" aria-label="Remove vote"><mat-icon>person_remove</mat-icon></button>
               }

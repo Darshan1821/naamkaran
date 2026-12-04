@@ -23,7 +23,7 @@ import { slugify } from '../../../core/utils/csv-export';
             <mat-icon>content_copy</mat-icon>
           </button>
         </mat-form-field>
-        <div class="row">
+        <div class="row share-btns">
           <button mat-flat-button (click)="copy()"><mat-icon>link</mat-icon> Copy link</button>
           <a mat-stroked-button class="wa" [href]="whatsappHref()" target="_blank" rel="noopener">
             <mat-icon>chat</mat-icon> WhatsApp
@@ -47,6 +47,20 @@ import { slugify } from '../../../core/utils/csv-export';
     </div>
   `,
   styles: `
+    /* Phones: Copy link spans the width, WhatsApp and Share sit side by side under it. */
+    @media (max-width: 599.98px) {
+      .share-btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .share-btns > :first-child {
+        grid-column: 1 / -1;
+      }
+      .share-btns > :last-child:nth-child(2) {
+        grid-column: 1 / -1;
+      }
+    }
     .share {
       display: flex;
       flex-wrap: wrap;

@@ -28,7 +28,9 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
           <strong>{{ u.displayName || 'Signed in' }}</strong>
           <span class="muted small">{{ u.email }}</span>
         </span>
-        <button mat-button class="switch" (click)="switchAccount()" [disabled]="busy()">Not you? Switch account</button>
+        <button mat-button class="switch" (click)="switchAccount()" [disabled]="busy()" aria-label="Not you? Switch account">
+          <span class="switch-long">Not you? Switch account</span><span class="switch-short">Switch</span>
+        </button>
       </div>
     } @else {
       <div class="gate nk-card" animate.enter="enter-up">
@@ -82,9 +84,29 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
       min-width: 0;
       flex: 1;
     }
+    .who-text strong,
     .who-text .small {
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .switch {
+      flex: none;
+    }
+    .switch-short {
+      display: none;
+    }
+    /* Phones: keep name and email on one line each; the switch button gets a short label. */
+    @media (max-width: 599.98px) {
+      .who {
+        flex-wrap: nowrap;
+      }
+      .switch-long {
+        display: none;
+      }
+      .switch-short {
+        display: inline;
+      }
     }
     .gate {
       text-align: center;
@@ -106,6 +128,7 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
       margin: 0;
     }
     .why mat-icon {
+      flex: none;
       font-size: 16px;
       width: 16px;
       height: 16px;

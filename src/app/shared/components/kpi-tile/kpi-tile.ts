@@ -9,7 +9,7 @@ import { prefersReducedMotion } from '../../../core/utils/motion';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tile" [style.--accent]="accent()">
-      <div class="icon"><mat-icon>{{ icon() }}</mat-icon></div>
+      <div class="icon" aria-hidden="true"><mat-icon>{{ icon() }}</mat-icon></div>
       <div>
         <div class="value" aria-live="polite">
           @if (value() === null) {
@@ -58,6 +58,28 @@ import { prefersReducedMotion } from '../../../core/utils/motion';
     .sk {
       width: 48px;
       height: 28px;
+    }
+    /* Phones (2 per row): icon above the number, tighter padding. */
+    @media (max-width: 599.98px) {
+      .tile {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 12px 14px;
+      }
+      .icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+      }
+      .icon mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+      .value {
+        font-size: 1.6rem;
+      }
     }
   `,
 })

@@ -34,7 +34,11 @@ type JoinState =
             <app-sign-in-card heading="Sign in to accept" note="Use the Google account you want to manage the poll with." />
           }
           @case ('loading') {
-            <mat-spinner diameter="32" />
+            <div class="ghost" aria-busy="true" aria-label="Loading invite">
+              <span class="skeleton" style="width: 60%; height: 28px"></span>
+              <span class="skeleton" style="width: 85%; height: 14px"></span>
+              <span class="skeleton" style="width: 100%; height: 46px; border-radius: 999px"></span>
+            </div>
           }
           @case ('ready') {
             @if (invite(); as i) {
@@ -73,6 +77,12 @@ type JoinState =
     </main>
   `,
   styles: `
+    .ghost {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
     .join {
       min-height: 100dvh;
       display: grid;

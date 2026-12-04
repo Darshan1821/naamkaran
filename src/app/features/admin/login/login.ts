@@ -54,11 +54,13 @@ import { friendlyError } from '../../../core/utils/error-messages';
           </button>
         </mat-form-field>
 
-        <button mat-flat-button type="submit" class="submit" [disabled]="busy()">
+        <button mat-flat-button type="submit" class="submit" [disabled]="busy()" [attr.aria-busy]="busy()">
           @if (busy()) {
-            <mat-spinner diameter="20" />
+            <mat-spinner diameter="18" strokeWidth="2.5" />
+            Signing in…
+          } @else {
+            Sign in
           }
-          Sign in
         </button>
         <div class="row links">
           <button mat-button type="button" (click)="forgot()" [disabled]="busy()">Forgot password?</button>

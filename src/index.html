@@ -24,7 +24,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <!-- Ghost page shown until Angular boots (replaced on bootstrap). -->
+    <div class="boot" aria-busy="true" aria-label="Loading Naamkaran">
+      <div class="boot-bar"><span class="skeleton" style="width: 32px; height: 32px; border-radius: 50%"></span><span class="skeleton" style="width: 120px; height: 18px"></span></div>
+      <div class="boot-body">
+        <span class="skeleton" style="width: 90px; height: 12px"></span>
+        <span class="skeleton" style="width: 62%; height: 34px"></span>
+        <span class="skeleton" style="width: 80%; height: 14px"></span>
+        <span class="skeleton boot-card"></span>
+        <span class="skeleton boot-card"></span>
+      </div>
+    </div>
+  </app-root>
   <noscript>Please enable JavaScript to use Naamkaran.</noscript>
 </body>
 </html>

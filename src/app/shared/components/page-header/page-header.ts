@@ -42,6 +42,28 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       flex-wrap: wrap;
       gap: 8px;
     }
+    /* Phones: the top bar already names the page, so the header is tighter and its actions span the width. */
+    @media (max-width: 599.98px) {
+      .ph {
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      h1 {
+        font-size: 1.75rem;
+      }
+      .sub {
+        font-size: 0.9rem;
+      }
+      .actions {
+        width: 100%;
+      }
+      .actions:empty {
+        display: none;
+      }
+      .actions > ::ng-deep * {
+        flex: 1 1 auto;
+      }
+    }
   `,
 })
 export class PageHeader {

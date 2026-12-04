@@ -43,10 +43,18 @@
   <mat-sidenav-content class="content">
     <mat-toolbar class="topbar">
       @if (isMobile()) {
-        <button mat-icon-button (click)="drawer.toggle()" aria-label="Open navigation">
-          <mat-icon>menu</mat-icon>
-        </button>
-      }
+        <!-- Phones: back to the parent page + the current page title (sections live in the bottom bar). -->
+        @if (backLink(); as back) {
+          <a mat-icon-button [routerLink]="back.link" [attr.aria-label]="'Back to ' + back.label" class="back-btn">
+            <mat-icon>arrow_back</mat-icon>
+          </a>
+        } @else {
+          <a class="mobile-brand" [routerLink]="homeLink" aria-label="Home">
+            <img src="favicon.svg" alt="" width="28" height="28" />
+          </a>
+        }
+        <span class="mobile-title">{{ pageTitle() }}</span>
+      } @else {
       <nav class="crumbs" aria-label="Breadcrumb">
         @for (c of crumbs(); track $index; let last = $last) {
           @if (c.link && !last) {
@@ -57,6 +65,7 @@
           }
         }
       </nav>
+      }
       <span class="spacer"></span>
       <app-notification-bell [tasks]="tasks()" />
       <button
@@ -76,15 +85,34 @@
         @if (!ws.isAdmin) {
           <a mat-menu-item routerLink="/" ><mat-icon>how_to_vote</mat-icon> Open a poll as a guest</a>
         }
+        @if (ws.isAdmin) {
+          <a mat-menu-item routerLink="/" target="_blank"><mat-icon>open_in_new</mat-icon> Public site</a>
+        }
         <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon> Logout</button>
       </mat-menu>
     </mat-toolbar>
 
-    <main class="main">
+    <main class="main" [class.with-bottom-nav]="isMobile()">
       @if (!ws.isAdmin) {
         <app-family-status-banner />
       }
       <router-outlet />
     </main>
+
+    @if (isMobile()) {
+      <nav class="bottom-nav" aria-label="Sections">
+        @for (item of nav(); track item.link) {
+          <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page" class="bn-item">
+            <span class="bn-icon">
+              <mat-icon>{{ item.icon }}</mat-icon>
+              @if (item.badge > 0) {
+                <span class="bn-badge" [attr.aria-label]="item.badge + ' pending'">{{ item.badge > 99 ? '99+' : item.badge }}</span>
+              }
+            </span>
+            <span class="bn-label">{{ item.short }}</span>
+          </a>
+        }
+      </nav>
+    }
   </mat-sidenav-content>
 </mat-sidenav-container>
