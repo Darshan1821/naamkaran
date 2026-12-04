@@ -2,6 +2,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -16,6 +17,9 @@ import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { PrefsService } from '../../../core/services/prefs.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
+import { AppFooter } from '../../../shared/components/app-footer/app-footer';
+import { openFeedbackDialog } from '../../../shared/components/feedback-dialog/feedback-dialog';
+import { FeedbackType } from '../../../core/models/feedback.model';
 import { BellTask, NotificationBell } from '../../../shared/components/notification-bell/notification-bell';
 import { FamilyAlerts } from '../../family/family-alerts';
 import { FamilyAutomation } from '../../family/family-automation';
@@ -40,6 +44,7 @@ import { Workspace } from '../workspace';
     InitialsPipe,
     NotificationBell,
     FamilyStatusBanner,
+    AppFooter,
   ],
   providers: [Workspace, AdminStore, FamilyAutomation, FamilyAlerts],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +77,7 @@ export class Shell {
           { link: '/admin/couples', icon: 'family_restroom', label: 'Couples', short: 'Couples', badge: 0 },
           { link: '/admin/polls', icon: 'how_to_vote', label: 'Polls', short: 'Polls', badge: 0 },
           { link: '/admin/suggestions', icon: 'lightbulb', label: 'Suggestions', short: 'Ideas', badge: this.store.pendingCount() },
+          { link: '/admin/feedback', icon: 'feedback', label: 'Feedback', short: 'Feedback', badge: this.store.newFeedbackCount() },
         ]
       : [
           { link: '/family/overview', icon: 'space_dashboard', label: 'Overview', short: 'Home', badge: 0 },
@@ -83,9 +89,9 @@ export class Shell {
         ],
   );
 
-  /** Phones keep 5 items: the family's Profile is reached from Settings there. */
+  /** Phones keep 5 items: the family's Profile is reached from Settings, the admin's Feedback from the account menu. */
   protected readonly bottomNav = computed(() =>
-    this.ws.isAdmin ? this.nav() : this.nav().filter((i) => i.link !== '/family/profile'),
+    this.nav().filter((i) => i.link !== (this.ws.isAdmin ? '/admin/feedback' : '/family/profile')),
   );
 
   private readonly alerts = inject(FamilyAlerts);
@@ -94,6 +100,7 @@ export class Shell {
       ? [
           { icon: 'verified_user', label: 'Couples awaiting approval', count: this.store.pendingApprovals().length, link: '/admin/approvals' },
           { icon: 'lightbulb', label: 'Suggestions to review', count: this.store.pendingCount(), link: '/admin/suggestions' },
+          { icon: 'feedback', label: 'New feedback', count: this.store.newFeedbackCount(), link: '/admin/feedback' },
         ]
       : this.alerts.tasks(),
   );
@@ -125,6 +132,13 @@ export class Shell {
   /** Through PrefsService, so the choice is saved (and synced to the account) like everywhere else. */
   protected toggleTheme(): void {
     this.prefs.update({ theme: this.theme.mode() === 'dark' ? 'light' : 'dark' });
+  }
+
+  private readonly dialog = inject(MatDialog);
+
+  /** Family portal: feedback, ideas and bug reports go to the admin inbox. */
+  protected sendFeedback(type: FeedbackType): void {
+    openFeedbackDialog(this.dialog, { context: 'family', coupleId: this.ws.coupleId, type });
   }
 
   protected async logout(): Promise<void> {

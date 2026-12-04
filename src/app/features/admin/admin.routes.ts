@@ -65,6 +65,11 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Suggestions · Naamkaran admin',
         loadComponent: () => import('./suggestions/suggestions-page').then((m) => m.SuggestionsPage),
       },
+      {
+        path: 'feedback',
+        title: 'Feedback · Naamkaran admin',
+        loadComponent: () => import('./feedback/feedback-page').then((m) => m.FeedbackPage),
+      },
     ],
   },
 ];

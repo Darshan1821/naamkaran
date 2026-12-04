@@ -86,7 +86,20 @@
           <a mat-menu-item routerLink="/" ><mat-icon>how_to_vote</mat-icon> Open a poll as a guest</a>
         }
         @if (ws.isAdmin) {
+          <a mat-menu-item routerLink="/admin/feedback">
+            <mat-icon>feedback</mat-icon> Feedback inbox
+            @if (store.newFeedbackCount()) {
+              <span class="menu-count">&nbsp;· {{ store.newFeedbackCount() }} new</span>
+            }
+          </a>
           <a mat-menu-item routerLink="/" target="_blank"><mat-icon>open_in_new</mat-icon> Public site</a>
+        } @else {
+          <mat-divider />
+          <button mat-menu-item (click)="sendFeedback('feedback')"><mat-icon>chat</mat-icon> Send feedback</button>
+          <button mat-menu-item (click)="sendFeedback('idea')"><mat-icon>lightbulb</mat-icon> Suggest an idea</button>
+          <button mat-menu-item (click)="sendFeedback('bug')"><mat-icon>bug_report</mat-icon> Report a bug</button>
+          <a mat-menu-item routerLink="/about"><mat-icon>info</mat-icon> About Naamkaran</a>
+          <mat-divider />
         }
         <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon> Logout</button>
       </mat-menu>
@@ -97,6 +110,7 @@
         <app-family-status-banner />
       }
       <router-outlet />
+      <app-footer class="shell-footer" [compact]="true" />
     </main>
 
     @if (isMobile()) {

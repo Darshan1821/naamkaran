@@ -110,6 +110,11 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **Cover photo**: compressed in the browser (canvas, WebP or JPEG, ≤ 160 KB as a data URL) and stored in `polls/{id}/media/cover`, with `poll.appearance.hasCover` so pages only fetch it when it exists. Couple saves update `appearance.*` field by field so the per-poll `hasCover` survives.
 - **Who voted**: `poll.display.showWhoVoted` (missing = off). Voters who opt in write `polls/{id}/voters/{uid}` (`name`, `relation`, `createdAt`) in the same batch as their vote. The rules require the vote to exist and the list to be on. Removing a vote removes the listing.
 
+### Feedback, footer & About
+- **Feedback**: signed-in Google users (pollers and families) send feedback, ideas or bug reports from the account menu. The dialog writes `feedback/{id}` (`type`, `message` 5–2000 chars, `page` path, `context`, `coupleId?`, `uid`, `email`, `name`, `userAgent`, `status: 'new'`). Rules: create only as yourself, and only admins can read, change `status` or delete. The admin inbox is `/admin/feedback`.
+- **Footer**: `AppFooter` is rendered by the root app on every page, except inside the admin/family portal shells, which draw it in their content area. It doesn't load Firebase.
+- **About** (`/about`): what Naamkaran is, a developer card and feedback buttons. Content lives in `core/config/app-info.ts`.
+
 ### Secret reveal
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 

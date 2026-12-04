@@ -16,6 +16,7 @@ import {
 } from '../models/couple.model';
 import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/family-prefs.model';
 import { isRelation } from '../models/relation.model';
+import { FEEDBACK_STATUSES, FEEDBACK_TYPES, Feedback, FeedbackStatus, FeedbackType } from '../models/feedback.model';
 import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OWNER_ROLES, OwnerRecord, OwnerRole } from '../models/family.model';
 import {
   Ballot,
@@ -329,4 +330,19 @@ export const revealConverter = readConverter<Reveal>((_id, d) => ({
     : undefined,
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
+}));
+
+export const feedbackConverter = readConverter<Feedback>((id, d) => ({
+  id,
+  type: oneOf<FeedbackType>(d['type'], FEEDBACK_TYPES, 'feedback'),
+  message: str(d['message']) ?? '',
+  page: str(d['page']) ?? '',
+  context: d['context'] === 'family' ? 'family' : 'poller',
+  coupleId: str(d['coupleId']),
+  uid: str(d['uid']) ?? '',
+  email: str(d['email']) ?? '',
+  name: str(d['name']) ?? '',
+  userAgent: str(d['userAgent']) ?? '',
+  status: oneOf<FeedbackStatus>(d['status'], FEEDBACK_STATUSES, 'new'),
+  createdAt: toDate(d['createdAt']),
 }));

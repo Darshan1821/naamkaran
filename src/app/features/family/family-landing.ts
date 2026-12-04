@@ -59,7 +59,6 @@ import { SignInCard } from '../poller/components/sign-in-card';
 
       <footer class="foot">
         <a routerLink="/">Have a poll link? Vote here</a>
-        <a routerLink="/admin">Admin</a>
       </footer>
     </div>
   `,

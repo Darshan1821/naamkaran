@@ -116,6 +116,11 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [ ] `firebase deploy --only firestore` **before** hosting (new `users/{uid}` rules, vote `relation`, couple `pollLook`, poll `appearance`/`display` validation). Old polls without these fields read as gold + mandala with everything shown
 - [ ] `npm run build && firebase deploy --only hosting`
 
+## ✅ Feedback, footer & About
+- [x] "Send feedback / Suggest an idea / Report a bug" in the poller account menu (and phone sheet) and the family portal menu → `feedback/{id}`; admin inbox at `/admin/feedback` (status New/Seen/Done, reply by e-mail, delete) with nav + bell badges
+- [x] Site-wide footer with © and the developer; About page (`/about`) with the developer card. Edit `src/app/core/config/app-info.ts` to change the name, bio or links
+- [ ] Rollout: `firebase deploy --only firestore` (new `feedback` rules) before hosting
+
 ## ⏳ Phase 4C rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (roles: `owners.role`, `invites.role`, helper/viewer limits; `media/cover`, `voters`, `appearance.headingFont/hasCover`, `display.showWhoVoted`, `identity.listed`). Owners without a role stay co-parents, and polls without the new fields look and work as before
 - [ ] `npm run build && firebase deploy --only hosting`

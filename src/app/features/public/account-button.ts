@@ -77,6 +77,11 @@ import { AccountSheet } from './account-sheet';
           <app-text-size-stepper />
         </div>
         <mat-divider />
+        @for (f of actions.feedbackItems; track f.type) {
+          <button mat-menu-item (click)="actions.sendFeedback(f.type)"><mat-icon>{{ f.icon }}</mat-icon><span>{{ f.label }}</span></button>
+        }
+        <a mat-menu-item routerLink="/about"><mat-icon>info</mat-icon><span>About Naamkaran</span></a>
+        <mat-divider />
         <button mat-menu-item (click)="actions.switchAccount()"><mat-icon>swap_horiz</mat-icon><span>Switch account</span></button>
         <button mat-menu-item (click)="actions.signOut()"><mat-icon>logout</mat-icon><span>Sign out</span></button>
       </mat-menu>

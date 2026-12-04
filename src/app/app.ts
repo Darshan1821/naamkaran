@@ -1,16 +1,25 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { PrefsService } from './core/services/prefs.service';
+import { AppFooter } from './shared/components/app-footer/app-footer';
+
+/** The admin and family portals draw the footer inside their own layout (login, landing, register and join don't). */
+const IN_PORTAL = /^\/(admin(?!\/login)|family\/(?!register|join\/))[^?#]/;
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, AppFooter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (navigating()) {
       <div class="route-progress" role="progressbar" aria-label="Loading page"></div>
     }
     <router-outlet />
+    @if (showFooter()) {
+      <app-footer [showAdmin]="isLanding()" />
+    }
   `,
 })
 export class App {
@@ -18,6 +27,17 @@ export class App {
   protected readonly prefs = inject(PrefsService);
   /** True while a navigation (lazy chunk, guards, resolvers) takes longer than a blink. */
   protected readonly navigating = signal(false);
+
+  private readonly path = toSignal(
+    inject(Router).events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.split(/[?#]/)[0]),
+    ),
+    { initialValue: '' },
+  );
+  /** Hidden until the first navigation, so it doesn't flash above a page that's still loading. */
+  protected readonly showFooter = computed(() => !!this.path() && !IN_PORTAL.test(this.path()));
+  protected readonly isLanding = computed(() => this.path() === '/' || this.path() === '/family');
 
   constructor() {
     let timer: ReturnType<typeof setTimeout> | undefined;

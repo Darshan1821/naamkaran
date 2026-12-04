@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TextSizeStepper } from '../../shared/components/theme-picker/text-size-stepper';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 import { InitialsPipe } from '../../shared/pipes/initials.pipe';
+import { FeedbackType } from '../../core/models/feedback.model';
 import { AccountActions, maskEmail } from './account-items';
 
 /** Phones: the account menu as a bottom sheet. */
@@ -46,6 +47,17 @@ import { AccountActions, maskEmail } from './account-items';
       <span class="small muted">Text size</span>
       <app-text-size-stepper />
     </div>
+    <nav class="links" aria-label="Help us improve">
+      @for (f of actions.feedbackItems; track f.type) {
+        <button type="button" class="sheet-row" (click)="feedback(f.type)">
+          <mat-icon aria-hidden="true">{{ f.icon }}</mat-icon><span class="grow">{{ f.label }}</span>
+        </button>
+      }
+      <a class="sheet-row" routerLink="/about" (click)="close()">
+        <mat-icon aria-hidden="true">info</mat-icon><span class="grow">About Naamkaran</span>
+        <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </nav>
     <div class="links">
       <button type="button" class="sheet-row" (click)="switchAccount()">
         <mat-icon aria-hidden="true">swap_horiz</mat-icon><span class="grow">Switch account</span>
@@ -109,6 +121,11 @@ export class AccountSheet {
 
   protected close(): void {
     this.ref.dismiss();
+  }
+
+  protected feedback(type: FeedbackType): void {
+    this.ref.dismiss();
+    this.actions.sendFeedback(type);
   }
 
   protected async switchAccount(): Promise<void> {

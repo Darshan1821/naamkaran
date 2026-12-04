@@ -17,6 +17,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/poller/poller.routes').then((m) => m.POLLER_ROUTES),
       },
       {
+        path: 'about',
+        title: 'About · Naamkaran',
+        loadComponent: () => import('./features/about/about-page').then((m) => m.AboutPage),
+      },
+      {
         path: 'me',
         loadChildren: () => import('./features/me/me.routes').then((m) => m.ME_ROUTES),
       },

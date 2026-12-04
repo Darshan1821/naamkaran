@@ -539,6 +539,29 @@ service cloud.firestore {
       allow create: if signedIn() && validNotification() && (isAdmin() || coOwnerNotice());
     }
 
+    // ---------- Feedback, ideas & bug reports (account menu → admin inbox) ----------
+    match /feedback/{id} {
+      allow create: if isGoogleVoter()
+        && request.resource.data.keys().hasOnly(['type', 'message', 'page', 'context', 'coupleId', 'uid', 'email', 'name', 'userAgent', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['type', 'message', 'page', 'context', 'uid', 'email', 'status', 'createdAt'])
+        && request.resource.data.type in ['feedback', 'idea', 'bug']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 2000
+        && request.resource.data.page is string && request.resource.data.page.size() <= 200
+        && request.resource.data.context in ['poller', 'family']
+        && optString(request.resource.data, 'coupleId', 64)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && optString(request.resource.data, 'name', 80)
+        && optString(request.resource.data, 'userAgent', 300)
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['new', 'seen', 'done'];
+    }
+
     // ---------- Audit trail (append-only) ----------
     match /auditLog/{entryId} {
       allow read: if isAdmin() || ownsCouple(resource.data.coupleId);

@@ -4,6 +4,8 @@ import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dial
 import { ComponentType } from '@angular/cdk/portal';
 import { catchError, distinctUntilChanged, map, Observable, of, switchMap } from 'rxjs';
 import { Couple } from '../../core/models/couple.model';
+import { Feedback } from '../../core/models/feedback.model';
+import { FeedbackService } from '../../core/services/feedback.service';
 import { Poll, Suggestion, Vote } from '../../core/models/poll.model';
 import { CouplesService } from '../../core/services/couples.service';
 import { PollsService } from '../../core/services/polls.service';
@@ -33,6 +35,7 @@ export class AdminStore {
   private readonly pollsSvc = inject(PollsService);
   private readonly suggestionsSvc = inject(SuggestionsService);
   private readonly votesSvc = inject(VotesService);
+  private readonly feedbackSvc = inject(FeedbackService);
 
   readonly couples = toSignal<Couple[] | null | undefined>(
     safe(
@@ -70,6 +73,12 @@ export class AdminStore {
     ),
     { initialValue: undefined },
   );
+
+  /** Admin inbox (families never load it). */
+  readonly feedback = toSignal<Feedback[] | null | undefined>(safe(this.ws.isAdmin ? this.feedbackSvc.all$() : of([])), {
+    initialValue: undefined,
+  });
+  readonly newFeedbackCount = computed(() => (this.feedback() ?? []).filter((f) => f.status === 'new').length);
 
   readonly coupleById = computed(() => new Map((this.couples() ?? []).map((c) => [c.id, c])));
   readonly pollById = computed(() => new Map((this.polls() ?? []).map((p) => [p.id, p])));

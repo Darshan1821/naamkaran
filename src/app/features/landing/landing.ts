@@ -63,10 +63,6 @@ import { readRecentPolls } from '../../core/utils/recent-polls';
         </a>
       </main>
 
-      <footer class="foot">
-        <span>Made with love for families</span>
-        <a routerLink="/admin">Admin</a>
-      </footer>
     </div>
   `,
   styles: `
@@ -74,12 +70,6 @@ import { readRecentPolls } from '../../core/utils/recent-polls';
       min-height: calc(100dvh - var(--nk-pub-header-h, 0px));
       display: flex;
       flex-direction: column;
-    }
-    .foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 20px;
     }
     .brand {
       display: inline-flex;

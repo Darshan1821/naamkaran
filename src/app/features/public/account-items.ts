@@ -1,5 +1,8 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { FeedbackType } from '../../core/models/feedback.model';
+import { openFeedbackDialog } from '../../shared/components/feedback-dialog/feedback-dialog';
 import { AuthService } from '../../core/services/auth.service';
 import { MyActivityService } from '../../core/services/my-activity.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -27,6 +30,19 @@ export class AccountActions {
   private readonly activity = inject(MyActivityService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+
+  /** Feedback, ideas and bug reports from the account menu (goes to the admin inbox). */
+  readonly feedbackItems: readonly { type: FeedbackType; icon: string; label: string }[] = [
+    { type: 'feedback', icon: 'chat', label: 'Send feedback' },
+    { type: 'idea', icon: 'lightbulb', label: 'Suggest an idea' },
+    { type: 'bug', icon: 'bug_report', label: 'Report a bug' },
+  ];
+
+  sendFeedback(type: FeedbackType): void {
+    const coupleId = this.activity.ownedCoupleId();
+    openFeedbackDialog(this.dialog, { context: coupleId ? 'family' : 'poller', coupleId, type });
+  }
 
   readonly links = computed<AccountLink[]>(() => {
     const votes = this.activity.votes()?.length ?? 0;
