@@ -11,6 +11,7 @@ import { ResultsSection } from '../components/results-section';
 import { RevealCountdownCard } from '../components/reveal-countdown-card';
 import { SignInCard } from '../components/sign-in-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
+import { WhoVoted } from '../components/who-voted';
 import { PollerContext } from '../poller-context';
 
 @Component({
@@ -21,6 +22,7 @@ import { PollerContext } from '../poller-context';
     ResultsSection,
     RevealCountdownCard,
     SuggestionsPanel,
+    WhoVoted,
     QrShare,
     Skeleton,
     NotFound,
@@ -64,7 +66,7 @@ import { PollerContext } from '../poller-context';
     @if (ctx.poll() === null) {
       <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you." />
     } @else if (ctx.poll(); as poll) {
-      <app-poll-hero [poll]="poll" [compact]="true" />
+      <app-poll-hero [poll]="poll" [cover]="ctx.cover()" [compact]="true" />
       <div class="poller-page">
         @if (ctx.revealScheduled() && poll.revealAt) {
           <app-reveal-countdown-card [pollId]="poll.id" [revealAt]="poll.revealAt" />
@@ -119,6 +121,7 @@ import { PollerContext } from '../poller-context';
           </a>
 
           <app-suggestions-panel />
+          <app-who-voted />
           <app-results-section />
         }
 

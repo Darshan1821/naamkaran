@@ -8,16 +8,19 @@ import {
   Couple,
   CoupleOrigin,
   DEFAULT_LOOK,
+  HEADING_FONTS,
+  HeadingFont,
   PATTERNS,
   PollLook,
   PollPattern,
 } from '../models/couple.model';
 import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/family-prefs.model';
 import { isRelation } from '../models/relation.model';
-import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OwnerRecord } from '../models/family.model';
+import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OWNER_ROLES, OwnerRecord, OwnerRole } from '../models/family.model';
 import {
   Ballot,
   DEFAULT_APPEARANCE,
+  ListedVoter,
   NameGender,
   NameSource,
   Poll,
@@ -92,6 +95,7 @@ export const ownerConverter = readConverter<OwnerRecord>((id, d) => ({
   displayName: str(d['displayName']) ?? '',
   photoURL: str(d['photoURL']),
   inviteId: str(d['inviteId']),
+  role: oneOf<OwnerRole>(d['role'], OWNER_ROLES, 'coparent'),
   createdAt: toDate(d['createdAt']),
 }));
 
@@ -106,6 +110,7 @@ export const inviteConverter = readConverter<Invite>((id, d) => ({
   usedBy: str(d['usedBy']) ?? null,
   usedByEmail: str(d['usedByEmail']),
   usedAt: toDate(d['usedAt']),
+  role: oneOf<OwnerRole>(d['role'], OWNER_ROLES, 'coparent'),
 }));
 
 export const notificationConverter = readConverter<AppNotification>((id, d) => ({
@@ -218,6 +223,8 @@ export function readAppearance(v: unknown): PollAppearance {
   return {
     accent: (ACCENT_TOKENS as readonly unknown[]).includes(a['accent']) ? (a['accent'] as AccentToken) : null,
     pattern: oneOf<PollPattern>(a['pattern'], PATTERNS, DEFAULT_APPEARANCE.pattern),
+    headingFont: oneOf<HeadingFont>(a['headingFont'], HEADING_FONTS, 'classic'),
+    hasCover: a['hasCover'] === true,
   };
 }
 
@@ -229,7 +236,11 @@ export function readDisplay(v: unknown): PollDisplay {
 export function readLook(v: unknown): PollLook | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const l = obj(v);
-  return { useAccent: l['useAccent'] === true, pattern: oneOf<PollPattern>(l['pattern'], PATTERNS, DEFAULT_LOOK.pattern) };
+  return {
+    useAccent: l['useAccent'] === true,
+    pattern: oneOf<PollPattern>(l['pattern'], PATTERNS, DEFAULT_LOOK.pattern),
+    headingFont: oneOf<HeadingFont>(l['headingFont'], HEADING_FONTS, 'classic'),
+  };
 }
 
 export const pollNameConverter = readConverter<PollName>((id, d) => ({
@@ -263,6 +274,13 @@ export const voteConverter = readConverter<Vote>((id, d, snap) => ({
   recordedByName: str(d['recordedByName']),
   note: str(d['note']),
   relation: isRelation(d['relation']) ? d['relation'] : undefined,
+}));
+
+export const listedVoterConverter = readConverter<ListedVoter>((id, d) => ({
+  uid: id,
+  name: str(d['name']) ?? '',
+  relation: isRelation(d['relation']) ? d['relation'] : undefined,
+  createdAt: toDate(d['createdAt']),
 }));
 
 export const ballotConverter = readConverter<Ballot>((id, d) => ({

@@ -34,6 +34,7 @@ export type PollForm = FormGroup<{
   showRashi: FormControl<boolean>;
   showMessage: FormControl<boolean>;
   showVoterCount: FormControl<boolean>;
+  showWhoVoted: FormControl<boolean>;
   showMeaning: FormControl<boolean>;
   showOrigin: FormControl<boolean>;
   showGender: FormControl<boolean>;
@@ -76,6 +77,7 @@ export function createPollForm(s: PollSettings): PollForm {
       showRashi: new FormControl(s.display.showRashi, nn),
       showMessage: new FormControl(s.display.showMessage, nn),
       showVoterCount: new FormControl(s.display.showVoterCount, nn),
+      showWhoVoted: new FormControl(s.display.showWhoVoted, nn),
       showMeaning: new FormControl(s.display.showMeaning, nn),
       showOrigin: new FormControl(s.display.showOrigin, nn),
       showGender: new FormControl(s.display.showGender, nn),
@@ -105,6 +107,7 @@ export function readPollForm(form: PollForm): PollSettings {
       showRashi: v.showRashi,
       showMessage: v.showMessage,
       showVoterCount: v.showVoterCount,
+      showWhoVoted: v.showWhoVoted,
       showMeaning: v.showMeaning,
       showOrigin: v.showOrigin,
       showGender: v.showGender,
@@ -254,6 +257,7 @@ export function patchPollRules(form: PollForm, s: PollSettings): void {
           <mat-slide-toggle formControlName="showDob">Baby's date of birth</mat-slide-toggle>
           <mat-slide-toggle formControlName="showRashi">Rashi and nakshatra</mat-slide-toggle>
           <mat-slide-toggle formControlName="showVoterCount">How many people have voted</mat-slide-toggle>
+          <mat-slide-toggle formControlName="showWhoVoted">A “who has voted” list (only people who choose to be listed; never their picks)</mat-slide-toggle>
           <p class="hint">Turn off anything you'd rather keep within the family. The names and the starting syllables are always shown.</p>
         </fieldset>
       }

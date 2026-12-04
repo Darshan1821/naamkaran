@@ -6,14 +6,16 @@ import {
   deleteField,
   doc,
   getDocFromServer,
+  orderBy,
   query,
   serverTimestamp,
   writeBatch,
+  WriteBatch,
 } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
-import { Ballot, ProxyVoteInput, Vote } from '../models/poll.model';
-import { ballotConverter, voteConverter } from '../utils/firestore-converters';
+import { Ballot, ListedVoter, ProxyVoteInput, Vote } from '../models/poll.model';
+import { ballotConverter, listedVoterConverter, voteConverter } from '../utils/firestore-converters';
 import { collectionData$, docData$, mergePerPoll } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
 import { VoterIdentity } from './prefs-sync.service';
@@ -55,7 +57,13 @@ export class VotesService {
   }
 
   /** Writes votes/{uid} and ballots/{uid} atomically. Rules reject either one alone. */
-  async submitVote(pollId: string, user: User, nameIds: readonly string[], identity: VoterIdentity = {}): Promise<void> {
+  async submitVote(
+    pollId: string,
+    user: User,
+    nameIds: readonly string[],
+    identity: VoterIdentity = {},
+    listed = false,
+  ): Promise<void> {
     const ids = [...new Set(nameIds)];
     const batch = writeBatch(this.db);
     batch.set(doc(this.db, 'polls', pollId, 'votes', user.uid), {
@@ -72,14 +80,41 @@ export class VotesService {
       nameIds: ids,
       createdAt: serverTimestamp(),
     });
+    if (listed) this.queueListing(batch, pollId, user, identity, true);
     await batch.commit();
+  }
+
+  /** Public "who voted" entry: name and relation only, never picks. */
+  private queueListing(batch: WriteBatch, pollId: string, user: User, identity: VoterIdentity, listed: boolean): void {
+    const ref = doc(this.db, 'polls', pollId, 'voters', user.uid);
+    if (!listed) {
+      batch.delete(ref);
+      return;
+    }
+    batch.set(ref, {
+      name: voterName(user, identity).slice(0, 60),
+      ...(identity.relation ? { relation: identity.relation } : {}),
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  /** People who chose to appear in a poll's "who voted" list. */
+  listedVoters$(pollId: string): Observable<ListedVoter[]> {
+    return collectionData$(query(collection(this.db, 'polls', pollId, 'voters').withConverter(listedVoterConverter), orderBy('createdAt', 'desc')));
   }
 
   /**
    * The voter changes their own picks while the poll is open. Updates votes/{uid} and
    * ballots/{uid} together; the rules reject either one alone.
+   * `listed`: undefined leaves the "who voted" entry as it is.
    */
-  async updateVote(pollId: string, user: User, nameIds: readonly string[], identity: VoterIdentity = {}): Promise<void> {
+  async updateVote(
+    pollId: string,
+    user: User,
+    nameIds: readonly string[],
+    identity: VoterIdentity = {},
+    listed?: boolean,
+  ): Promise<void> {
     const ids = [...new Set(nameIds)];
     const batch = writeBatch(this.db);
     batch.update(doc(this.db, 'polls', pollId, 'votes', user.uid), {
@@ -93,6 +128,7 @@ export class VotesService {
       nameIds: ids,
       updatedAt: serverTimestamp(),
     });
+    if (listed !== undefined) this.queueListing(batch, pollId, user, identity, listed);
     await batch.commit();
   }
 
@@ -131,6 +167,7 @@ export class VotesService {
     const batch = writeBatch(this.db);
     batch.delete(doc(this.db, 'polls', pollId, 'votes', vote.uid));
     batch.delete(doc(this.db, 'polls', pollId, 'ballots', vote.uid));
+    batch.delete(doc(this.db, 'polls', pollId, 'voters', vote.uid));
     await batch.commit();
     void this.audit.recordPoll(pollId, 'vote.removed', `Removed the vote of ${vote.email || vote.displayName}`);
   }

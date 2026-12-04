@@ -26,6 +26,7 @@ import { ResultsSection } from '../components/results-section';
 import { RevealCountdownCard } from '../components/reveal-countdown-card';
 import { SignInCard } from '../components/sign-in-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
+import { WhoVoted } from '../components/who-voted';
 import { ConfirmVoteData, ConfirmVoteDialog, ConfirmVoteResult } from '../confirm-vote-dialog/confirm-vote-dialog';
 import { PollerContext } from '../poller-context';
 
@@ -41,6 +42,7 @@ type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | '
     ResultsSection,
     RevealCountdownCard,
     SuggestionsPanel,
+    WhoVoted,
     NotFound,
     RouterLink,
     MatButtonModule,
@@ -222,6 +224,7 @@ export class PollPage {
       googleName: user.displayName ?? '',
       identity: this.prefsSync.identity(),
       canChangeLater: poll.allowVoteChange,
+      askListed: poll.display.showWhoVoted,
     };
     const result = await firstValueFrom(
       this.dialog
@@ -238,11 +241,11 @@ export class PollPage {
     this.submitting.set(true);
     try {
       if (updating) {
-        await this.votes.updateVote(poll.id, user, this.validSelected(), identity);
+        await this.votes.updateVote(poll.id, user, this.validSelected(), identity, result.listed);
         this.prefs.vibrate();
         this.toast.success('Your vote has been updated');
       } else {
-        await this.votes.submitVote(poll.id, user, this.validSelected(), identity);
+        await this.votes.submitVote(poll.id, user, this.validSelected(), identity, !!result.listed);
         this.prefs.vibrate(); // short haptic confirmation (unless turned off in settings)
         void celebrate('vote');
       }
@@ -293,5 +296,6 @@ function cleanIdentity(i: VoterIdentity | undefined): VoterIdentity {
   return {
     ...(i?.displayName ? { displayName: i.displayName } : {}),
     ...(i?.relation ? { relation: i.relation } : {}),
+    ...(i?.listed ? { listed: true } : {}),
   };
 }

@@ -18,7 +18,7 @@
 
   @default {
     @if (ctx.poll(); as poll) {
-      <app-poll-hero [poll]="poll" [showCloseCountdown]="state() === 'ballot' || state() === 'signin'" />
+      <app-poll-hero [poll]="poll" [cover]="ctx.cover()" [showCloseCountdown]="state() === 'ballot' || state() === 'signin'" />
 
       <div class="poller-page">
         @if (ctx.isHost()) {
@@ -61,11 +61,13 @@
             @if (poll.resultsVisibility !== 'admin-only') {
               <app-results-section />
             }
+            <app-who-voted />
           }
 
           @case ('signin') {
             <app-sign-in-card [proxyHint]="true" />
             <app-suggestions-panel />
+            <app-who-voted />
           }
 
           @case ('checking') {
@@ -165,6 +167,7 @@
             </section>
 
             <app-suggestions-panel />
+            <app-who-voted />
 
             <div class="ballot-bar" [class.shake]="shaking()" role="region" aria-label="Your selection">
               <div class="ballot-bar-inner">

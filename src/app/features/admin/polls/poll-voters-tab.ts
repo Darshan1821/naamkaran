@@ -105,7 +105,7 @@ interface VoterRow {
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let r" class="cell-actions">
-              @if (!readonly()) {
+              @if (!readonly() && canRemove()) {
                 <button mat-icon-button (click)="remove(r.vote)" matTooltip="Remove vote" aria-label="Remove vote"><mat-icon>person_remove</mat-icon></button>
               }
             </td>
@@ -154,6 +154,8 @@ export class PollVotersTab {
   readonly names = input.required<readonly PollName[]>();
   readonly votes = input.required<Vote[] | null | undefined>();
   readonly readonly = input(false);
+  /** Removing votes is for co-parents only (helpers can still record votes). */
+  readonly canRemove = input(true);
 
   private readonly votesSvc = inject(VotesService);
   private readonly confirm = inject(ConfirmService);

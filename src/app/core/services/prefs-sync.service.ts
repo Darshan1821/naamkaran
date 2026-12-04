@@ -10,6 +10,8 @@ import { Prefs, PrefsService, sanitize } from './prefs.service';
 export interface VoterIdentity {
   displayName?: string;
   relation?: Relation;
+  /** Happy to appear in "who voted" lists (only on polls whose family turned them on). */
+  listed?: boolean;
 }
 
 /** Family portal alerts, per person (each parent chooses their own). */
@@ -78,6 +80,7 @@ export class PrefsSync {
     const name = identity.displayName?.trim().slice(0, 60);
     if (name) clean.displayName = name;
     if (identity.relation && isRelation(identity.relation)) clean.relation = identity.relation;
+    if (identity.listed) clean.listed = true;
     this.identity.set(clean);
     await this.write(clean);
   }
@@ -109,6 +112,7 @@ export class PrefsSync {
         this.identity.set({
           displayName: typeof id['displayName'] === 'string' ? id['displayName'] : undefined,
           relation: isRelation(id['relation']) ? id['relation'] : undefined,
+          listed: id['listed'] === true ? true : undefined,
         });
         this.notify.set(readNotify(d['notify']));
         this.loaded.set(true);

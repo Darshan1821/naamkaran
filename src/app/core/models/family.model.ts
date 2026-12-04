@@ -1,3 +1,16 @@
+/**
+ * What a person may do for their family. Co-parent: everything (owners from before roles).
+ * Helper: names, suggestions and recorded votes. Viewer: look only.
+ */
+export const OWNER_ROLES = ['coparent', 'helper', 'viewer'] as const;
+export type OwnerRole = (typeof OWNER_ROLES)[number];
+export const ROLE_LABELS: Readonly<Record<OwnerRole, string>> = { coparent: 'Co-parent', helper: 'Helper', viewer: 'Viewer' };
+export const ROLE_HINTS: Readonly<Record<OwnerRole, string>> = {
+  coparent: 'Everything: babies, polls, settings, reveal and people',
+  helper: 'Names, suggestions and recording votes for family',
+  viewer: 'Can look at polls and results, but not change anything',
+};
+
 /** owners/{uid}: links a Google account to the one couple it manages. */
 export interface OwnerRecord {
   uid: string;
@@ -6,6 +19,8 @@ export interface OwnerRecord {
   displayName: string;
   photoURL?: string;
   inviteId?: string;
+  /** Missing = co-parent. */
+  role: OwnerRole;
   createdAt: Date | null;
 }
 
@@ -21,6 +36,8 @@ export interface Invite {
   usedBy: string | null;
   usedByEmail?: string;
   usedAt: Date | null;
+  /** The role the person joins with (missing = co-parent). */
+  role: OwnerRole;
 }
 
 export type NotificationType =

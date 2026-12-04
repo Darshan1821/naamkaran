@@ -1,7 +1,10 @@
 import { computed, inject, Injectable, Signal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, of, switchMap } from 'rxjs';
+import { OwnerRole } from '../../core/models/family.model';
+import { AuthService } from '../../core/services/auth.service';
+import { FamilyService } from '../../core/services/family.service';
 import { ApprovalStatus, Couple } from '../../core/models/couple.model';
 import { CouplesService } from '../../core/services/couples.service';
 
@@ -21,9 +24,13 @@ export class Workspace {
   /** Live couple (family only): undefined while loading, null if it can't be read. */
   readonly couple: Signal<Couple | null | undefined>;
   readonly status: Signal<ApprovalStatus | null>;
-  /** May create/edit babies, polls, names, suggestions and reveals. */
+  /** This person's role in the family (admins: co-parent). Missing on older owners = co-parent. */
+  readonly role: Signal<OwnerRole>;
+  /** May create/edit babies, polls, settings and reveals (approved co-parents). */
   readonly canEdit: Signal<boolean>;
-  /** May edit the couple profile (family: anything but suspended). */
+  /** May manage names, suggestions and recorded votes (approved co-parents and helpers). */
+  readonly canModerate: Signal<boolean>;
+  /** May edit the couple profile and settings (co-parents; anything but suspended). */
   readonly canEditProfile: Signal<boolean>;
 
   constructor() {
@@ -38,15 +45,28 @@ export class Workspace {
         ? toSignal(inject(CouplesService).couple$(coupleId).pipe(catchError(() => of(null))), { initialValue: undefined })
         : signal(null);
       this.status = computed(() => this.couple()?.approvalStatus ?? null);
-      this.canEdit = computed(() => this.status() === 'approved');
-      this.canEditProfile = computed(() => !!this.status() && this.status() !== 'suspended');
+      const auth = inject(AuthService);
+      const family = inject(FamilyService);
+      const owner = toSignal(
+        toObservable(computed(() => auth.user()?.uid ?? null)).pipe(
+          switchMap((uid) => (uid ? family.owner$(uid).pipe(catchError(() => of(null))) : of(null))),
+        ),
+        { initialValue: null },
+      );
+      // While loading, assume co-parent (true for nearly everyone); the rules enforce the real role.
+      this.role = computed(() => owner()?.role ?? 'coparent');
+      this.canEdit = computed(() => this.status() === 'approved' && this.role() === 'coparent');
+      this.canModerate = computed(() => this.status() === 'approved' && this.role() !== 'viewer');
+      this.canEditProfile = computed(() => !!this.status() && this.status() !== 'suspended' && this.role() === 'coparent');
     } else {
       this.kind = 'admin';
       this.base = '/admin';
       this.coupleId = null;
       this.couple = signal(undefined);
       this.status = signal(null);
+      this.role = signal('coparent');
       this.canEdit = signal(true);
+      this.canModerate = signal(true);
       this.canEditProfile = signal(true);
     }
   }
@@ -57,6 +77,9 @@ export class Workspace {
 
   /** Short label shown where an action is locked. */
   readonly lockedReason = computed(() => {
+    if (this.status() === 'approved' && this.role() !== 'coparent') {
+      return this.role() === 'helper' ? 'As a helper you can manage names, suggestions and recorded votes' : 'You can view, but only co-parents can make changes';
+    }
     switch (this.status()) {
       case 'pending':
         return 'Available after your profile is approved';

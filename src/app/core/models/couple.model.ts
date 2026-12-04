@@ -49,21 +49,32 @@ export const PATTERN_LABELS: Readonly<Record<PollPattern, string>> = {
   plain: 'Plain',
 };
 
+/** Heading typeface on the family's poll pages. Script loads one extra web font, only when chosen. */
+export const HEADING_FONTS = ['classic', 'modern', 'script'] as const;
+export type HeadingFont = (typeof HEADING_FONTS)[number];
+export const HEADING_FONT_LABELS: Readonly<Record<HeadingFont, string>> = {
+  classic: 'Classic serif',
+  modern: 'Modern sans',
+  script: 'Elegant script',
+};
+
 /** How the family's poll pages look (couple setting, copied to each poll as `appearance`). */
 export interface PollLook {
   /** Use the family's accent colour on poll pages (otherwise Naamkaran gold). */
   useAccent: boolean;
   pattern: PollPattern;
+  headingFont: HeadingFont;
 }
-export const DEFAULT_LOOK: PollLook = { useAccent: false, pattern: 'mandala' };
+export const DEFAULT_LOOK: PollLook = { useAccent: false, pattern: 'mandala', headingFont: 'classic' };
 
-/** Public snapshot of the family's poll-page look, stored on each poll as `appearance`. */
+/** Public snapshot of the family's look, written to each poll's `appearance` (field by field, so `hasCover` stays). */
 export function appearanceFor(couple: { coverColor: AccentToken; pollLook?: PollLook }): {
   accent: AccentToken | null;
   pattern: PollPattern;
+  headingFont: HeadingFont;
 } {
   const look = couple.pollLook ?? DEFAULT_LOOK;
-  return { accent: look.useAccent ? couple.coverColor : null, pattern: look.pattern };
+  return { accent: look.useAccent ? couple.coverColor : null, pattern: look.pattern, headingFont: look.headingFont };
 }
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';

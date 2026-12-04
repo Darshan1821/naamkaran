@@ -23,8 +23,10 @@
         <a mat-button [routerLink]="ws.babyLink(p.coupleId, p.babyId)"><mat-icon>child_care</mat-icon> Baby</a>
       </div>
     </header>
-    @if (!ws.canEdit()) {
+    @if (!ws.canModerate()) {
       <div class="banner banner-info readonly-note"><mat-icon>lock</mat-icon> Read-only: {{ ws.lockedReason() }}.</div>
+    } @else if (!ws.canEdit()) {
+      <div class="banner banner-info readonly-note"><mat-icon>groups</mat-icon> {{ ws.lockedReason() }}. Settings and the reveal stay with the co-parents.</div>
     }
 
     <mat-tab-group [selectedIndex]="selectedIndex()" (selectedIndexChange)="onTab($event)" animationDuration="200ms" mat-stretch-tabs="false" class="tabs">
@@ -41,12 +43,12 @@
       </mat-tab>
       <mat-tab label="Names">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="votes() ?? []" [readonly]="!ws.canEdit()" /></div>
+          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="votes() ?? []" [readonly]="!ws.canModerate()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab label="Voters">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="votes()" [readonly]="!ws.canEdit()" /></div>
+          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="votes()" [readonly]="!ws.canModerate()" [canRemove]="ws.canEdit()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab>
@@ -57,7 +59,7 @@
           }
         </ng-template>
         <ng-template matTabContent>
-          <div class="tab-body"><app-suggestions-table [pollId]="p.id" [readonly]="!ws.canEdit()" /></div>
+          <div class="tab-body"><app-suggestions-table [pollId]="p.id" [readonly]="!ws.canModerate()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab label="Share">

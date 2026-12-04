@@ -274,6 +274,8 @@ const DURATIONS: readonly { value: PollDuration; label: string }[] = [
       display: flex;
       flex-wrap: wrap;
       max-width: 100%;
+      --mat-button-toggle-selected-state-background-color: color-mix(in srgb, var(--nk-marigold) 26%, var(--nk-surface));
+      --mat-button-toggle-selected-state-text-color: var(--nk-ink);
     }
     .seg mat-button-toggle {
       flex: 1 1 auto;

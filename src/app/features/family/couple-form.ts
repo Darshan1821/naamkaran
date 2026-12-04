@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { map, startWith, switchMap } from 'rxjs';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
@@ -12,10 +12,14 @@ import {
   Couple,
   CoupleInput,
   DEFAULT_LOOK,
+  HEADING_FONT_LABELS,
+  HEADING_FONTS,
+  HeadingFont,
   PATTERN_LABELS,
   PATTERNS,
   PollPattern,
 } from '../../core/models/couple.model';
+import { loadScriptFont } from '../../core/utils/fonts';
 import { AccentPicker } from '../../shared/components/accent-picker/accent-picker';
 
 export type CoupleForm = FormGroup<{
@@ -31,6 +35,7 @@ export type CoupleForm = FormGroup<{
   /** Poll page look (family portal only). */
   useAccent: FormControl<boolean>;
   pattern: FormControl<PollPattern>;
+  headingFont: FormControl<HeadingFont>;
 }>;
 
 export function createCoupleForm(c: Couple | null, defaultEmail = ''): CoupleForm {
@@ -51,12 +56,13 @@ export function createCoupleForm(c: Couple | null, defaultEmail = ''): CoupleFor
     ),
     useAccent: new FormControl((c?.pollLook ?? DEFAULT_LOOK).useAccent, { nonNullable: true }),
     pattern: new FormControl<PollPattern>((c?.pollLook ?? DEFAULT_LOOK).pattern, { nonNullable: true }),
+    headingFont: new FormControl<HeadingFont>((c?.pollLook ?? DEFAULT_LOOK).headingFont, { nonNullable: true }),
   });
 }
 
 export function readCoupleForm(f: CoupleForm): CoupleInput {
-  const { useAccent, pattern, ...profile } = f.getRawValue();
-  return { ...profile, pollLook: { useAccent, pattern } };
+  const { useAccent, pattern, headingFont, ...profile } = f.getRawValue();
+  return { ...profile, pollLook: { useAccent, pattern, headingFont } };
 }
 
 /** Profile fields shared by registration and the family profile page. */
@@ -120,6 +126,16 @@ export function readCoupleForm(f: CoupleForm): CoupleInput {
                 [attr.data-pattern]="p"
               ></span>
               <span class="pt-label">{{ labels[p] }}</span>
+            </label>
+          }
+        </div>
+        <span class="sub" id="font-lbl">Heading style</span>
+        <div class="fonts" role="radiogroup" aria-labelledby="font-lbl">
+          @for (f of fonts; track f) {
+            <label class="font-opt" [class.on]="fontValue() === f">
+              <input type="radio" class="visually-hidden" formControlName="headingFont" [value]="f" />
+              <span class="font-sample" [attr.data-font]="f">{{ sampleName() }}</span>
+              <span class="pt-label">{{ fontLabels[f] }}</span>
             </label>
           }
         </div>
@@ -187,6 +203,52 @@ export function readCoupleForm(f: CoupleForm): CoupleInput {
     .pt-tile[data-pattern='stars'] { --pt-mask: url('/pattern-stars.svg'); --pt-size: 64%; }
     .pt-tile[data-pattern='rangoli'] { --pt-mask: url('/pattern-rangoli.svg'); }
     .pt-tile[data-pattern='plain']::after { display: none; }
+    .fonts {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 210px));
+      gap: 10px;
+    }
+    .font-opt {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid var(--nk-line);
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+    .font-opt.on {
+      border-color: var(--nk-ink);
+    }
+    .font-opt.on .pt-label {
+      font-weight: 700;
+    }
+    .font-opt:focus-within {
+      outline: 3px solid var(--nk-marigold);
+      outline-offset: 2px;
+    }
+    .font-sample {
+      font-size: 1.35rem;
+      line-height: 1.2;
+      font-family: var(--nk-font-display);
+      font-weight: 600;
+      text-align: center;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+    .font-sample[data-font='modern'] {
+      font-family: var(--nk-font-body);
+      font-weight: 700;
+    }
+    .font-sample[data-font='script'] {
+      font-family: 'Dancing Script', var(--nk-font-display);
+      font-weight: 700;
+      font-size: 1.55rem;
+    }
     .pattern.on .pt-tile {
       border-color: var(--nk-ink);
     }
@@ -205,6 +267,21 @@ export class CoupleFormFields {
   /** Poll page look: shown on the family profile, not at registration. */
   readonly showLook = input(false);
   protected readonly patterns = PATTERNS;
+  protected readonly fonts = HEADING_FONTS;
+  protected readonly fontLabels = HEADING_FONT_LABELS;
+  protected readonly fontValue = computed(() => this.look().headingFont);
+  protected readonly sampleName = computed(() => {
+    const v = this.look();
+    return v.p1 && v.p2 ? `${v.p1} & ${v.p2}` : 'Priya & Arjun';
+  });
+  private readonly doc = inject(DOCUMENT);
+
+  constructor() {
+    // The script sample needs its font; only load it where the look options are shown.
+    effect(() => {
+      if (this.showLook()) loadScriptFont(this.doc);
+    });
+  }
   protected readonly labels = PATTERN_LABELS;
   /** Live form values (the colour is picked in a child component). */
   protected readonly look = toSignal(
@@ -213,12 +290,28 @@ export class CoupleFormFields {
           startWith(null),
           map(() => {
             const v = f.getRawValue();
-            return { useAccent: v.useAccent, pattern: v.pattern, coverColor: v.coverColor };
+            return {
+              useAccent: v.useAccent,
+              pattern: v.pattern,
+              headingFont: v.headingFont,
+              coverColor: v.coverColor,
+              p1: v.partner1Name.trim(),
+              p2: v.partner2Name.trim(),
+            };
           }),
         ),
       ),
     ),
-    { initialValue: { useAccent: false, pattern: 'mandala' as PollPattern, coverColor: 'marigold' as AccentToken } },
+    {
+      initialValue: {
+        useAccent: false,
+        pattern: 'mandala' as PollPattern,
+        headingFont: 'classic' as HeadingFont,
+        coverColor: 'marigold' as AccentToken,
+        p1: '',
+        p2: '',
+      },
+    },
   );
   protected readonly tint = computed(() => {
     const v = this.look();

@@ -7,6 +7,7 @@ rules_version = '2';
 // Pollers: Google accounts with a verified email. One vote per uid per poll; the voter may change
 // their picks while the poll is open.
 // Recorded votes: admins / approved couple owners may enter votes for people without Google (proxy_ ids).
+// Roles (Phase 4C): co-parent (default), helper (names, suggestions, recorded votes), viewer (read only).
 service cloud.firestore {
   match /databases/{db}/documents {
 
@@ -33,13 +34,24 @@ service cloud.firestore {
     }
     // Couples created before Phase 2 have no approvalStatus: they count as approved.
     function approvalOf(cid) { return get(couplePath(cid)).data.get('approvalStatus', 'approved'); }
+    // Phase 4 roles. Owners from before roles have none: they are co-parents (can do everything).
+    // Helper: names, suggestions and recorded votes. Viewer: read only.
+    function isRole(r) { return r in ['coparent', 'helper', 'viewer']; }
+    function myRole() { return get(ownerPath(request.auth.uid)).data.get('role', 'coparent'); }
+    // Anything but an explicit helper/viewer counts as co-parent (same as the app's reader).
+    function isCoparentOf(cid) { return ownsCouple(cid) && !(myRole() in ['helper', 'viewer']); }
     function canReadCouple(cid) { return isAdmin() || ownsCouple(cid); }
-    function canManageCouple(cid) { return isAdmin() || (ownsCouple(cid) && approvalOf(cid) == 'approved'); }
+    function canManageCouple(cid) { return isAdmin() || (isCoparentOf(cid) && approvalOf(cid) == 'approved'); }
+    function canModerateCouple(cid) {
+      return isAdmin() || (ownsCouple(cid) && approvalOf(cid) == 'approved' && myRole() != 'viewer');
+    }
 
     // ---------- Polls ----------
     function poll(pollId) { return get(/databases/$(db)/documents/polls/$(pollId)).data; }
     function canReadPoll(pollId) { return isAdmin() || ownsCouple(poll(pollId).coupleId); }
     function canManagePoll(pollId) { return isAdmin() || canManageCouple(poll(pollId).coupleId); }
+    function canModeratePoll(pollId) { return isAdmin() || canModerateCouple(poll(pollId).coupleId); }
+    function showsWhoVoted(pollId) { return poll(pollId).get('display', {}).get('showWhoVoted', false) == true; }
     function pollOpen(pollId) {
       let p = poll(pollId);
       return p.status == 'open'
@@ -63,15 +75,19 @@ service cloud.firestore {
       return a in ['marigold', 'peach', 'coral', 'rose', 'berry', 'plum', 'lavender', 'sky', 'ocean', 'teal', 'mint', 'sage', 'lime', 'sand', 'slate'];
     }
     // Couple: how the family's poll pages look.
+    function isHeadingFont(f) { return f in ['classic', 'modern', 'script']; }
     function validLook(l) {
-      return l is map && l.keys().hasOnly(['useAccent', 'pattern']) && l.useAccent is bool && isPattern(l.pattern);
+      return l is map && l.keys().hasOnly(['useAccent', 'pattern', 'headingFont'])
+        && l.useAccent is bool && isPattern(l.pattern)
+        && (!('headingFont' in l) || isHeadingFont(l.headingFont));
     }
     function optBool(m, key) { return !(key in m) || m[key] is bool; }
     // What pollers see on the poll page and name cards (missing = shown, family's own order).
     function validDisplay(s) {
       return s is map
-        && s.keys().hasOnly(['showDob', 'showRashi', 'showMessage', 'showVoterCount', 'showMeaning', 'showOrigin', 'showGender', 'nameOrder'])
+        && s.keys().hasOnly(['showDob', 'showRashi', 'showMessage', 'showVoterCount', 'showWhoVoted', 'showMeaning', 'showOrigin', 'showGender', 'nameOrder'])
         && optBool(s, 'showDob') && optBool(s, 'showRashi') && optBool(s, 'showMessage') && optBool(s, 'showVoterCount')
+        && optBool(s, 'showWhoVoted')
         && optBool(s, 'showMeaning') && optBool(s, 'showOrigin') && optBool(s, 'showGender')
         && (!('nameOrder' in s) || s.nameOrder in ['ours', 'az', 'shuffle']);
     }
@@ -88,9 +104,11 @@ service cloud.firestore {
     // All optional (older polls have none of them).
     function validPollExtras(d) {
       let a = d.get('appearance', {});
-      return a.keys().hasOnly(['accent', 'pattern'])
+      return a.keys().hasOnly(['accent', 'pattern', 'headingFont', 'hasCover'])
         && (!('accent' in a) || a.accent == null || isAccent(a.accent))
         && (!('pattern' in a) || isPattern(a.pattern))
+        && (!('headingFont' in a) || isHeadingFont(a.headingFont))
+        && optBool(a, 'hasCover')
         && validDisplay(d.get('display', {}))
         && validRevealStyle(d.get('revealStyle', {}))
         && optBool(d, 'allowVoteChange')
@@ -130,18 +148,26 @@ service cloud.firestore {
 
     // ---------- Owners: one couple per Google account (doc id = uid) ----------
     match /owners/{uid} {
-      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow list: if isAdmin();
+      // Co-owners see each other (names and roles on the profile page).
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid) || ownsCouple(resource.data.coupleId);
+      allow list: if isAdmin() || ownsCouple(resource.data.coupleId);
       allow create: if isGoogleVoter()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['coupleId', 'email', 'displayName', 'photoURL', 'inviteId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['coupleId', 'email', 'displayName', 'photoURL', 'inviteId', 'role', 'createdAt'])
+        && (!('role' in request.resource.data) || isRole(request.resource.data.role))
         && request.resource.data.coupleId is string
         && request.resource.data.email == myEmail()
         && optString(request.resource.data, 'displayName', 80)
         && optString(request.resource.data, 'photoURL', 500)
         && request.resource.data.createdAt == request.time
         && (selfRegistration(uid) || acceptingInvite(uid));
-      allow update: if false;
+      // Only the role changes: by an admin, or by a co-parent of the same family for someone else.
+      allow update: if changed().hasOnly(['role'])
+        && isRole(request.resource.data.role)
+        && (isAdmin()
+            || (isCoparentOf(resource.data.coupleId)
+                && request.auth.uid != uid
+                && approvalOf(resource.data.coupleId) != 'suspended'));
       allow delete: if isAdmin();
 
       // A brand-new couple created in the same batch, owned only by this account.
@@ -149,6 +175,7 @@ service cloud.firestore {
         let cid = request.resource.data.coupleId;
         let c = getAfter(couplePath(cid)).data;
         return !('inviteId' in request.resource.data)
+          && request.resource.data.get('role', 'coparent') == 'coparent'
           && !exists(couplePath(cid))
           && c.origin == 'self'
           && c.ownerUids == [uid]
@@ -160,6 +187,7 @@ service cloud.firestore {
         let inv = get(invitePath(id)).data;
         return id is string
           && inv.coupleId == request.resource.data.coupleId
+          && request.resource.data.get('role', 'coparent') == inv.get('role', 'coparent')
           && inv.usedBy == null
           && request.time < inv.expiresAt
           && getAfter(invitePath(id)).data.usedBy == uid;
@@ -170,8 +198,9 @@ service cloud.firestore {
     match /invites/{inviteId} {
       allow get: if isAdmin() || isGoogleVoter();
       allow list: if isAdmin() || ownsCouple(resource.data.coupleId);
-      allow create: if (isAdmin() || (ownsCouple(request.resource.data.coupleId) && approvalOf(request.resource.data.coupleId) != 'suspended'))
-        && request.resource.data.keys().hasOnly(['coupleId', 'coupleDisplayName', 'createdBy', 'createdByEmail', 'createdAt', 'expiresAt', 'usedBy', 'usedAt'])
+      allow create: if (isAdmin() || (isCoparentOf(request.resource.data.coupleId) && approvalOf(request.resource.data.coupleId) != 'suspended'))
+        && request.resource.data.keys().hasOnly(['coupleId', 'coupleDisplayName', 'createdBy', 'createdByEmail', 'createdAt', 'expiresAt', 'usedBy', 'usedAt', 'role'])
+        && (!('role' in request.resource.data) || isRole(request.resource.data.role))
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.coupleDisplayName is string
         && request.resource.data.coupleDisplayName.size() <= 130
@@ -190,7 +219,7 @@ service cloud.firestore {
         && request.resource.data.usedByEmail == myEmail()
         && request.resource.data.usedAt == request.time
         && getAfter(ownerPath(request.auth.uid)).data.coupleId == resource.data.coupleId;
-      allow delete: if isAdmin() || ownsCouple(resource.data.coupleId);
+      allow delete: if isAdmin() || isCoparentOf(resource.data.coupleId);
     }
 
     // ---------- Couples & babies ----------
@@ -230,13 +259,13 @@ service cloud.firestore {
           && getAfter(ownerPath(request.auth.uid)).data.coupleId == coupleId;
       }
       function ownerEdit() {
-        return ownsCouple(coupleId)
+        return isCoparentOf(coupleId)
           && statusNow() != 'suspended'
           && changed().hasOnly(profileKeys().concat(['updatedAt']))
           && validProfile(request.resource.data);
       }
       function ownerResubmit() {
-        return ownsCouple(coupleId)
+        return isCoparentOf(coupleId)
           && statusNow() == 'rejected'
           && request.resource.data.approvalStatus == 'pending'
           && request.resource.data.resubmittedAt == request.time
@@ -245,7 +274,7 @@ service cloud.firestore {
       }
       // babyCount moves by one with a baby create/delete in the same batch.
       function ownerBabyCount() {
-        return ownsCouple(coupleId)
+        return isCoparentOf(coupleId)
           && statusNow() == 'approved'
           && changed().hasOnly(['babyCount', 'updatedAt'])
           && (request.resource.data.babyCount == resource.data.babyCount + 1
@@ -296,7 +325,37 @@ service cloud.firestore {
 
       match /names/{nameId} {
         allow read: if poll(pollId).status in ['open', 'closed'] || canReadPoll(pollId);
-        allow write: if canManagePoll(pollId);
+        allow write: if canModeratePoll(pollId); // co-parents and helpers
+      }
+
+      // Cover photo for the poll page (a small compressed image; the poll doc itself is public too).
+      match /media/{docId} {
+        allow get: if docId == 'cover';
+        allow list: if canReadPoll(pollId);
+        allow create, update: if docId == 'cover'
+          && canManagePoll(pollId)
+          && request.resource.data.keys().hasOnly(['dataUrl', 'updatedAt'])
+          && request.resource.data.dataUrl is string
+          && request.resource.data.dataUrl.size() <= 163840
+          && request.resource.data.dataUrl.matches('^data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+$')
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if canManagePoll(pollId);
+      }
+
+      // Public "who voted" list: name and relation only (never picks), opted in by each voter,
+      // and only while the family shows the list.
+      match /voters/{uid} {
+        allow get, list: if showsWhoVoted(pollId) || canReadPoll(pollId);
+        allow create, update: if isGoogleVoter()
+          && request.auth.uid == uid
+          && showsWhoVoted(pollId)
+          && request.resource.data.keys().hasOnly(['name', 'relation', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+          && (!('relation' in request.resource.data) || isRelation(request.resource.data.relation))
+          && request.resource.data.createdAt == request.time
+          && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid));
+        allow delete: if (signedIn() && request.auth.uid == uid) || canManagePoll(pollId);
       }
 
       // Recorded (proxy) votes: an admin or the poll's approved couple enters the picks of a family
@@ -305,7 +364,7 @@ service cloud.firestore {
       function proxyVote(uid) {
         let d = request.resource.data;
         return isProxyId(uid)
-          && canManagePoll(pollId)
+          && canModeratePoll(pollId)
           && pollOpen(pollId)
           && d.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'source', 'recordedByUid', 'recordedByName', 'note'])
           && d.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'source', 'recordedByUid', 'recordedByName'])
@@ -380,7 +439,7 @@ service cloud.firestore {
           && existsAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid));
         // Ballot of a recorded vote: the matching votes doc is validated by proxyVote().
         allow create: if isProxyId(uid)
-          && canManagePoll(pollId)
+          && canModeratePoll(pollId)
           && pollOpen(pollId)
           && request.resource.data.keys().hasOnly(['nameIds', 'createdAt'])
           && validNameIds(request.resource.data.nameIds, pollId)
@@ -422,7 +481,7 @@ service cloud.firestore {
           && (poll(pollId).get('requireMeaning', false) != true
               || (request.resource.data.get('meaning', '') is string && request.resource.data.get('meaning', '').size() >= 2))
           && request.resource.data.createdAt == request.time;
-        allow update, delete: if canManagePoll(pollId);
+        allow update, delete: if canModeratePoll(pollId);
       }
     }
 
@@ -444,8 +503,9 @@ service cloud.firestore {
           && (!('motion' in p) || p.motion in ['system', 'reduced'])
           && (!('haptics' in p) || p.haptics is bool)
           && (!('contrast' in p) || p.contrast is bool)
-          && i.keys().hasOnly(['displayName', 'relation'])
+          && i.keys().hasOnly(['displayName', 'relation', 'listed'])
           && optString(i, 'displayName', 60)
+          && optBool(i, 'listed')
           && (!('relation' in i) || isRelation(i.relation));
       }
       allow read, delete: if signedIn() && request.auth.uid == uid;

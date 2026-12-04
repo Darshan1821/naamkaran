@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, input } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ACCENT_COLORS } from '../../core/models/couple.model';
+import { loadScriptFont } from '../../core/utils/fonts';
 import { PollerContext } from './poller-context';
 
 /**
@@ -15,6 +16,7 @@ import { PollerContext } from './poller-context';
     class: 'poller-frame',
     '[attr.data-accent]': 'accent() ? "" : null',
     '[attr.data-pattern]': 'pattern()',
+    '[attr.data-font]': 'font()',
     '[style.--acc-bg]': 'colors()?.bg ?? null',
     '[style.--acc-fg]': 'colors()?.fg ?? null',
   },
@@ -35,7 +37,18 @@ export class PollerFrame {
     return p && p !== 'mandala' ? p : null;
   });
 
+  /** Classic serif is the default, so no attribute is needed for it. */
+  protected readonly font = computed(() => {
+    const f = this.ctx.poll()?.appearance.headingFont;
+    return f && f !== 'classic' ? f : null;
+  });
+
   constructor() {
     effect(() => this.ctx.use(this.pollId()));
+    // The script face is the only extra font, fetched only for families who chose it.
+    const doc = inject(DOCUMENT);
+    effect(() => {
+      if (this.font() === 'script') loadScriptFont(doc);
+    });
   }
 }

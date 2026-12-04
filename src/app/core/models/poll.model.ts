@@ -1,5 +1,5 @@
 import { BabySex } from './baby.model';
-import { AccentToken, PollPattern } from './couple.model';
+import { AccentToken, HeadingFont, PollPattern } from './couple.model';
 import { Relation } from './relation.model';
 
 export type PollStatus = 'draft' | 'open' | 'closed';
@@ -54,8 +54,11 @@ export interface Poll {
 export interface PollAppearance {
   accent: AccentToken | null;
   pattern: PollPattern;
+  headingFont: HeadingFont;
+  /** A cover photo is stored at polls/{id}/media/cover. */
+  hasCover: boolean;
 }
-export const DEFAULT_APPEARANCE: PollAppearance = { accent: null, pattern: 'mandala' };
+export const DEFAULT_APPEARANCE: PollAppearance = { accent: null, pattern: 'mandala', headingFont: 'classic', hasCover: false };
 
 /** Order of names on the ballot: the family's order, A–Z, or shuffled per voter (stable across reloads). */
 export const NAME_ORDERS = ['ours', 'az', 'shuffle'] as const;
@@ -71,6 +74,8 @@ export interface PollDisplay {
   showRashi: boolean;
   showMessage: boolean;
   showVoterCount: boolean;
+  /** Public list of voters who chose to be listed (names and relations only, never picks). */
+  showWhoVoted: boolean;
   /** Name cards: meaning, origin and gender tags. */
   showMeaning: boolean;
   showOrigin: boolean;
@@ -82,6 +87,7 @@ export const DEFAULT_DISPLAY: PollDisplay = {
   showRashi: true,
   showMessage: true,
   showVoterCount: true,
+  showWhoVoted: false,
   showMeaning: true,
   showOrigin: true,
   showGender: true,
@@ -185,6 +191,14 @@ export interface ProxyVoteInput {
   voterName: string;
   note?: string;
   nameIds: string[];
+}
+
+/** polls/{id}/voters/{uid}: a voter who chose to appear in the public "who voted" list. */
+export interface ListedVoter {
+  uid: string;
+  name: string;
+  relation?: Relation;
+  createdAt: Date | null;
 }
 
 export interface Ballot {

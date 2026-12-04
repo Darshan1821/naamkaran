@@ -22,7 +22,7 @@ export class FamilyAutomation {
   private readonly store = inject(AdminStore);
   private readonly suggestions = inject(SuggestionsService);
 
-  private readonly prefs = computed(() => (this.ws.canEdit() ? (this.ws.couple()?.prefs?.suggestions ?? null) : null));
+  private readonly prefs = computed(() => (this.ws.canModerate() ? (this.ws.couple()?.prefs?.suggestions ?? null) : null));
   private readonly autoAdd = computed(() => this.prefs()?.autoAdd ?? 'off');
   /** Existing names per poll; only listened to while auto-add is on. */
   private readonly nameKeys = toSignal(

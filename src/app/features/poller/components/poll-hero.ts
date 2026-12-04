@@ -14,6 +14,9 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
   template: `
     <section class="poll-hero hero-bg">
       <div class="poll-hero-inner" animate.enter="enter-up">
+        @if (cover(); as src) {
+          <img class="hero-cover" [class.compact]="compact()" [src]="src" alt="A photo from the family" />
+        }
         <div class="eyebrow">{{ poll().title }}</div>
         <h1>
           {{ poll().coupleDisplayName }}
@@ -64,6 +67,8 @@ export class PollHero {
   readonly poll = input.required<Poll>();
   readonly compact = input(false);
   readonly showCloseCountdown = input(false);
+  /** The family's cover photo (data: URL), if they added one. */
+  readonly cover = input<string | null>(null);
 
   protected readonly sexIcon = computed(() => SEX_ICONS[this.poll().babySex]);
   protected readonly sexLabel = computed(() => {

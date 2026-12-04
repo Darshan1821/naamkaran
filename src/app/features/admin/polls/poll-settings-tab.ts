@@ -10,6 +10,7 @@ import { ConfirmService } from '../../../shared/components/confirm-dialog/confir
 import { Workspace } from '../workspace';
 import { differencesFromDefaults, PollDefaults, settingsFromDefaults } from '../../../core/models/family-prefs.model';
 import { AdminStore } from '../admin-store';
+import { PollCoverCard } from './poll-cover-card';
 import { createPollForm, patchPollRules, PollForm, PollFormFields, readPollForm } from './poll-form';
 
 function settingsOf(p: Poll): PollSettings {
@@ -32,7 +33,7 @@ function settingsOf(p: Poll): PollSettings {
 
 @Component({
   selector: 'app-poll-settings-tab',
-  imports: [PollFormFields, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [PollFormFields, PollCoverCard, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="nk-card">
@@ -58,6 +59,8 @@ function settingsOf(p: Poll): PollSettings {
         }
       </div>
     </section>
+
+    <app-poll-cover-card [poll]="poll()" [readonly]="readonly()" />
 
     @if (form(); as f) {
       <section class="nk-card">

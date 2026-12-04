@@ -104,6 +104,12 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **Auto-add / declined names** run in `FamilyAutomation` (family shell) while a parent has the portal open. Each suggestion is re-read from the server first, so two open devices don't act twice. No Cloud Functions.
 - **Alerts** (`FamilyAlerts`) follow each parent's `users/{uid}.notify`. "New votes" and the daily summary use per-device timestamps in `localStorage`.
 
+### Roles, cover photo, heading font, who voted (Phase 4C)
+- **Roles** (`owners/{uid}.role`): `coparent` (default, so owners from before roles keep everything), `helper` (names, suggestions, recorded votes), `viewer` (read only). Invites carry the role the person joins with, and the rules check it matches. Co-parents change other people's roles on the profile page (`changed()` = `role` only, never their own). In the rules, `canManageCouple` needs a co-parent and `canModerateCouple`/`canModeratePoll` allow helpers too. Any value other than `helper`/`viewer` counts as co-parent.
+- **Heading font**: `couples.pollLook.headingFont` is snapshotted to `poll.appearance.headingFont`. `PollerFrame` sets `data-font`, and Dancing Script is loaded from Google Fonts only when a page uses it.
+- **Cover photo**: compressed in the browser (canvas, WebP or JPEG, ≤ 160 KB as a data URL) and stored in `polls/{id}/media/cover`, with `poll.appearance.hasCover` so pages only fetch it when it exists. Couple saves update `appearance.*` field by field so the per-poll `hasCover` survives.
+- **Who voted**: `poll.display.showWhoVoted` (missing = off). Voters who opt in write `polls/{id}/voters/{uid}` (`name`, `relation`, `createdAt`) in the same batch as their vote. The rules require the vote to exist and the list to be on. Removing a vote removes the listing.
+
 ### Secret reveal
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 

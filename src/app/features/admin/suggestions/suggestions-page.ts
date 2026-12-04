@@ -15,7 +15,7 @@ import { SuggestionsTable } from './suggestions-table';
         [subtitle]="ws.isAdmin ? 'Names suggested by family, across all polls' : 'Names your family suggested on your polls'"
         eyebrow="Moderation"
       />
-      <app-suggestions-table [readonly]="!ws.canEdit()" />
+      <app-suggestions-table [readonly]="!ws.canModerate()" />
     </div>
   `,
 })

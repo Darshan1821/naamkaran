@@ -89,6 +89,10 @@ import { toVoteView } from './vote-view';
             </mat-select>
           </mat-form-field>
         </div>
+        <mat-slide-toggle class="listed-toggle" [checked]="!!sync.identity()?.listed" (change)="setListed($event.checked)" [disabled]="sync.identity() === undefined">
+          Show me in “who voted” lists
+          <span class="t-hint">Only on polls where the family turned the list on. Your name and relation, never your picks. You can also choose when you vote.</span>
+        </mat-slide-toggle>
         <div class="sec-actions">
           <button mat-flat-button type="button" (click)="saveIdentity()" [disabled]="savingId() || !idDirty()">
             @if (savingId()) {
@@ -169,7 +173,7 @@ export class ProfilePage {
   });
 
   protected readonly prefs = inject(PrefsService);
-  private readonly sync = inject(PrefsSync);
+  protected readonly sync = inject(PrefsSync);
   private readonly toast = inject(ToastService);
   protected readonly relations = RELATIONS;
   protected readonly relationLabels = RELATION_LABELS;
@@ -199,12 +203,26 @@ export class ProfilePage {
   protected async saveIdentity(): Promise<void> {
     this.savingId.set(true);
     try {
-      await this.sync.saveIdentity({ displayName: this.idName.value, relation: this.idRelation.value ?? undefined });
+      await this.sync.saveIdentity({
+        displayName: this.idName.value,
+        relation: this.idRelation.value ?? undefined,
+        listed: this.sync.identity()?.listed,
+      });
       this.toast.success('Saved. The parents will see this on your next vote or change.');
     } catch (err) {
       this.toast.error(err, 'Couldn’t save. Please try again.');
     } finally {
       this.savingId.set(false);
+    }
+  }
+
+  protected async setListed(listed: boolean): Promise<void> {
+    const saved = this.sync.identity() ?? {};
+    try {
+      await this.sync.saveIdentity({ ...saved, listed });
+      this.toast.success(listed ? 'You’ll be offered a place in “who voted” lists' : 'You won’t be listed on new votes');
+    } catch (err) {
+      this.toast.error(err, 'Couldn’t save. Please try again.');
     }
   }
 

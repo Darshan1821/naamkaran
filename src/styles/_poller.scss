@@ -671,3 +671,45 @@ html.dark-theme .poller-frame[data-accent] .hero-bg::before {
 .poller-frame[data-pattern='plain'] .hero-bg::before {
   display: none;
 }
+
+// ---------- Phase 4C: cover photo + heading font ----------
+.hero-cover {
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--nk-radius-lg);
+  box-shadow: var(--nk-shadow);
+  background: var(--nk-surface-2);
+
+  &.compact {
+    max-width: 360px;
+    aspect-ratio: 21 / 9;
+  }
+}
+
+// Modern sans: every display heading uses the body family, a little bolder.
+.poller-frame[data-font='modern'] {
+  --nk-font-display: var(--nk-font-body);
+
+  h1,
+  h2,
+  .name-display {
+    letter-spacing: -0.01em;
+  }
+}
+// Elegant script: only the big headings (couple name, nickname, revealed name) so lists stay easy to read.
+.poller-frame[data-font='script'] {
+  .poll-hero h1 > :not(.muted-h),
+  .poll-hero h1,
+  .poll-hero .nickname,
+  .rx-name,
+  .reveal-wait h1 {
+    font-family: 'Dancing Script', var(--nk-font-display);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .poll-hero h1 .muted-h {
+    font-family: var(--nk-font-display);
+  }
+}

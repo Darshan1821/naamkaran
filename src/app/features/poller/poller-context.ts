@@ -1,7 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, Observable, of, switchMap } from 'rxjs';
-import { Ballot, isPollAcceptingVotes, isRevealLive, NameOrder, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
+import { Ballot, isPollAcceptingVotes, isRevealLive, ListedVoter, NameOrder, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
 import { AuthService } from '../../core/services/auth.service';
 import { NetworkService } from '../../core/services/network.service';
 import { PollsService } from '../../core/services/polls.service';
@@ -205,6 +205,30 @@ export class PollerContext {
       switchMap((key) => (key ? safe<Ballot[] | null>(this.votesSvc.ballots$(key.split('|')[0]), null) : of(undefined))),
     ),
     { initialValue: undefined },
+  );
+
+  /** Cover photo (data: URL), loaded only when the poll has one. */
+  readonly cover = toSignal<string | null>(
+    toObservable(computed(() => {
+      const p = this.poll();
+      return p?.appearance.hasCover ? p.id : null;
+    })).pipe(
+      distinctUntilChanged(),
+      switchMap((id) => (id ? safe<string | null>(this.polls.cover$(id), null) : of(null))),
+    ),
+    { initialValue: null },
+  );
+
+  /** Public "who voted" list, when the family turned it on. */
+  readonly listedVoters = toSignal(
+    toObservable(computed(() => {
+      const p = this.poll();
+      return p?.display.showWhoVoted && p.status !== 'draft' ? p.id : null;
+    })).pipe(
+      distinctUntilChanged(),
+      switchMap((id) => (id ? safe<ListedVoter[]>(this.votesSvc.listedVoters$(id), []) : of([] as ListedVoter[]))),
+    ),
+    { initialValue: [] as ListedVoter[] },
   );
 
   readonly myPicks = computed(() => this.myVote()?.nameIds ?? []);

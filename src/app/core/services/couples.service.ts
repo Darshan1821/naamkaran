@@ -84,7 +84,12 @@ export class CouplesService {
     const display = coupleDisplayName(input);
     if (display !== coupleDisplayName(couple)) pollChanges['coupleDisplayName'] = display;
     const look = appearanceFor({ coverColor: input.coverColor, pollLook: input.pollLook ?? couple.pollLook });
-    if (JSON.stringify(look) !== JSON.stringify(appearanceFor(couple))) pollChanges['appearance'] = look;
+    if (JSON.stringify(look) !== JSON.stringify(appearanceFor(couple))) {
+      // Field by field, so each poll keeps its own cover-photo flag.
+      pollChanges['appearance.accent'] = look.accent;
+      pollChanges['appearance.pattern'] = look.pattern;
+      pollChanges['appearance.headingFont'] = look.headingFont;
+    }
     if (Object.keys(pollChanges).length && couple.approvalStatus === 'approved') {
       const polls = await getDocs(query(collection(this.db, 'polls'), where('coupleId', '==', couple.id)));
       polls.docs.forEach((p) => batch.update(p.ref, { ...pollChanges, updatedAt: serverTimestamp() }));

@@ -11,12 +11,13 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
 import { Couple, coupleDisplayName, CoupleInput, MAX_OWNERS } from '../models/couple.model';
-import { Invite, OwnerRecord } from '../models/family.model';
+import { Invite, OwnerRecord, OwnerRole, ROLE_LABELS } from '../models/family.model';
 import { inviteConverter, ownerConverter } from '../utils/firestore-converters';
 import { isPermissionDenied } from '../utils/error-messages';
 import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
@@ -116,8 +117,23 @@ export class FamilyService {
     return snap.exists() ? snap.data() : null;
   }
 
-  /** Creates a one-time invite link token (the random document ID). Owners or admins. */
-  async createInvite(couple: Couple, by: User): Promise<string> {
+  /** Everyone who manages a couple (co-owners can see each other's roles). */
+  ownersFor$(coupleId: string): Observable<OwnerRecord[]> {
+    return collectionData$(query(collection(this.db, 'owners').withConverter(ownerConverter), where('coupleId', '==', coupleId)));
+  }
+
+  /** A co-parent changes what someone else in the family may do. */
+  async setRole(owner: OwnerRecord, role: OwnerRole): Promise<void> {
+    await updateDoc(doc(this.db, 'owners', owner.uid), { role });
+    void this.audit.record({
+      action: 'owner.role',
+      summary: `${owner.displayName || owner.email} is now a ${ROLE_LABELS[role].toLowerCase()}`,
+      coupleId: owner.coupleId,
+    });
+  }
+
+  /** Creates a one-time invite link token (the random document ID). Co-parents or admins. */
+  async createInvite(couple: Couple, by: User, role: OwnerRole = 'coparent'): Promise<string> {
     if (couple.ownerUids.length >= MAX_OWNERS) {
       throw new InviteError(`A family can have at most ${MAX_OWNERS} people managing it.`);
     }
@@ -131,8 +147,9 @@ export class FamilyService {
       expiresAt: Timestamp.fromMillis(Date.now() + INVITE_DAYS * 86_400_000),
       usedBy: null,
       usedAt: null,
+      role,
     });
-    void this.audit.record({ action: 'invite.created', summary: 'Created a co-owner invite link', coupleId: couple.id });
+    void this.audit.record({ action: 'invite.created', summary: `Created an invite link (${ROLE_LABELS[role]})`, coupleId: couple.id });
     return ref.id;
   }
 
@@ -162,6 +179,7 @@ export class FamilyService {
       displayName: (user.displayName ?? '').slice(0, 80),
       photoURL: user.photoURL ?? '',
       inviteId: invite.id,
+      role: invite.role,
       createdAt: serverTimestamp(),
     });
     batch.update(doc(this.db, 'invites', invite.id), {
@@ -184,7 +202,10 @@ export class FamilyService {
       await this.notifications.send(owners, {
         type: 'partner-joined',
         title: `${name} joined your family profile`,
-        body: 'They can now manage your babies, polls and suggestions with you.',
+        body:
+          invite.role === 'coparent'
+            ? 'They can now manage your babies, polls and suggestions with you.'
+            : `They joined as a ${ROLE_LABELS[invite.role].toLowerCase()}.`,
         link: '/family/profile',
         coupleId: invite.coupleId,
       });

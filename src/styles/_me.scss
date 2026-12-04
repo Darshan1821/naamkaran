@@ -496,6 +496,12 @@ html.dark-theme .me-status.st-s-approved {
     justify-content: flex-end;
     margin-top: 8px;
   }
+  .listed-toggle {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin-top: 14px;
+  }
   .seg {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

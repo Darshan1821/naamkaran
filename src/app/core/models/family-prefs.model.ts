@@ -90,6 +90,7 @@ export function readDisplayMap(v: unknown): PollDisplay {
     showRashi: bool(d['showRashi'], D.showRashi),
     showMessage: bool(d['showMessage'], D.showMessage),
     showVoterCount: bool(d['showVoterCount'], D.showVoterCount),
+    showWhoVoted: bool(d['showWhoVoted'], D.showWhoVoted),
     showMeaning: bool(d['showMeaning'], D.showMeaning),
     showOrigin: bool(d['showOrigin'], D.showOrigin),
     showGender: bool(d['showGender'], D.showGender),
@@ -197,7 +198,8 @@ export function differencesFromDefaults(s: PollSettings, d: PollDefaults): strin
     sd.showDob !== dd.showDob ||
     sd.showRashi !== dd.showRashi ||
     sd.showMessage !== dd.showMessage ||
-    sd.showVoterCount !== dd.showVoterCount
+    sd.showVoterCount !== dd.showVoterCount ||
+    sd.showWhoVoted !== dd.showWhoVoted
   ) {
     out.push('What voters see');
   }

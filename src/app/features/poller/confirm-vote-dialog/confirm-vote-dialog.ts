@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,14 +20,16 @@ export interface ConfirmVoteData {
   identity?: VoterIdentity;
   /** The family lets voters change their picks later (default true). */
   canChangeLater?: boolean;
+  /** The family shows a public "who voted" list on this poll: ask whether to appear in it. */
+  askListed?: boolean;
 }
 
-/** false = cancelled; otherwise the identity to store on the vote. */
-export type ConfirmVoteResult = false | { identity: VoterIdentity };
+/** false = cancelled; otherwise the identity to store on the vote (and the "who voted" choice, when asked). */
+export type ConfirmVoteResult = false | { identity: VoterIdentity; listed?: boolean };
 
 @Component({
   selector: 'app-confirm-vote-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule],
+  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.updating ? 'Update your vote?' : 'Ready to vote?' }}</h2>
@@ -68,6 +71,12 @@ export type ConfirmVoteResult = false | { identity: VoterIdentity };
             }
             <button mat-button type="button" class="edit" (click)="editing.set(true)">Edit</button>
           </p>
+        }
+        @if (data.askListed) {
+          <mat-checkbox class="listed" [formControl]="listed">
+            Show my name in the “who voted” list
+            <span class="listed-hint">Others see your name{{ relation.value ? ' and relation' : '' }}, never your picks</span>
+          </mat-checkbox>
         }
       </section>
 
@@ -130,6 +139,15 @@ export type ConfirmVoteResult = false | { identity: VoterIdentity };
     .edit {
       margin-left: auto;
     }
+    .listed {
+      display: block;
+      margin-top: 10px;
+    }
+    .listed-hint {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--nk-ink-soft);
+    }
   `,
 })
 export class ConfirmVoteDialog {
@@ -145,15 +163,21 @@ export class ConfirmVoteDialog {
   });
   protected readonly relation = new FormControl<Relation | null>(this.data.identity?.relation ?? null);
   /** First vote without a saved identity: ask right away. Otherwise a one-line summary with "Edit". */
+  protected readonly listed = new FormControl(!!this.data.identity?.listed, { nonNullable: true });
   protected readonly editing = signal(!this.data.identity?.relation && !this.data.identity?.displayName);
 
   protected confirm(): void {
     const displayName = this.name.value.trim().slice(0, 60);
+    const listed = this.data.askListed ? this.listed.value : undefined;
+    // Remember the "who voted" choice once it has been asked; otherwise keep the saved one.
+    const keepListed = listed ?? this.data.identity?.listed;
     this.ref.close({
       identity: {
         ...(displayName && displayName !== this.data.googleName ? { displayName } : {}),
         ...(this.relation.value ? { relation: this.relation.value } : {}),
+        ...(keepListed ? { listed: true } : {}),
       },
+      listed,
     });
   }
 }

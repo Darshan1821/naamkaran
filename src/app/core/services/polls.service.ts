@@ -27,7 +27,7 @@ import { nameKey, normalizeName } from '../utils/name-utils';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 
-export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal'] as const;
+export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media'] as const;
 
 function ts(d: Date | null | undefined): Timestamp | null {
   return d ? Timestamp.fromDate(d) : null;
@@ -104,7 +104,6 @@ export class PollsService {
       rashiLabel: rashiLabel(baby.rashi),
       nakshatraLabel: nakshatraLabel(baby.nakshatra),
       syllables: baby.finalSyllables,
-      appearance: appearanceFor(couple),
     };
   }
 
@@ -167,6 +166,7 @@ export class PollsService {
       coupleId: couple.id,
       babyId: baby.id,
       ...this.snapshotFromBaby(baby, couple),
+      appearance: { ...appearanceFor(couple), hasCover: false },
       ...this.settingsPayload(settings),
       revealStyle: this.revealStylePayload(couple.prefs?.reveal ?? DEFAULT_REVEAL_STYLE),
       status,
@@ -268,6 +268,28 @@ export class PollsService {
         batch.update(doc(this.db, 'polls', pollId, 'names', n.id), { startsWithSyllable: match });
       }
     }
+  }
+
+  // ---------- Cover photo (inline, Spark-safe) ----------
+
+  cover$(pollId: string): Observable<string | null> {
+    return docData$(doc(this.db, 'polls', pollId, 'media', 'cover')).pipe(
+      map((d) => {
+        const url = (d as { dataUrl?: unknown } | null)?.dataUrl;
+        return typeof url === 'string' ? url : null;
+      }),
+    );
+  }
+
+  /** Saves the cover (a small data: URL) and flags it on the poll, in one batch. */
+  async setCover(pollId: string, dataUrl: string | null): Promise<void> {
+    const batch = writeBatch(this.db);
+    const ref = doc(this.db, 'polls', pollId, 'media', 'cover');
+    if (dataUrl) batch.set(ref, { dataUrl, updatedAt: serverTimestamp() });
+    else batch.delete(ref);
+    batch.update(doc(this.db, 'polls', pollId), { 'appearance.hasCover': !!dataUrl, updatedAt: serverTimestamp() });
+    await batch.commit();
+    void this.audit.recordPoll(pollId, 'poll.cover', dataUrl ? 'Updated the cover photo' : 'Removed the cover photo');
   }
 
   get currentUid(): string {

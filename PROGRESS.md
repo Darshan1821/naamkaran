@@ -105,10 +105,19 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] 4B-5 Reveal look: envelope or simple, confetti / petals / diyas / none, show stats, runners-up (stored with the reveal only when on), thank-you note. Family default + per poll on the Reveal tab
 - [x] 4B-6 Per-person notifications (`users/{uid}.notify`): suggestions to review, new votes since last looked, poll closing within a day, daily summary
 - [ ] 4B deferred: reveal sound (no sounds yet); scratch-card reveal; "Apply to open polls" diff dialog for poll defaults (polls keep their own settings; use the poll's "Use family defaults")
-- [ ] 4C: Hindi/Gujarati poller pages, team roles, cover image, heading font, "who voted" list
+- [x] 4C-1 Heading style for poll pages (classic serif / modern sans / elegant script), picked on the family profile with a live sample of the parents' names; script font loads only when used
+- [x] 4C-2 Cover photo per poll (Settings tab): shrunk on the phone to WebP/JPEG ≤ 160 KB, stored in `polls/{id}/media/cover` (Spark plan, no Storage), shown on the poll, thank-you and results pages
+- [x] 4C-3 "Who has voted" list (off by default, per poll / family default): voters opt in from the vote dialog (remembered on Profile); `polls/{id}/voters/{uid}` holds name + relation only, never picks
+- [x] 4C-4 Team roles: co-parent (everything; owners from before roles), helper (names, suggestions, recorded votes), viewer (read only). Invite with a role, change roles on the profile page; enforced in the rules
+- [ ] C1 next: Hindi/Gujarati poller pages (its own round)
+- [ ] C6 deferred: push reminders (needs Blaze for Cloud Functions + FCM)
 
 ## ⏳ Phase 4A rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (new `users/{uid}` rules, vote `relation`, couple `pollLook`, poll `appearance`/`display` validation). Old polls without these fields read as gold + mandala with everything shown
+- [ ] `npm run build && firebase deploy --only hosting`
+
+## ⏳ Phase 4C rollout (needs you)
+- [ ] `firebase deploy --only firestore` **before** hosting (roles: `owners.role`, `invites.role`, helper/viewer limits; `media/cover`, `voters`, `appearance.headingFont/hasCover`, `display.showWhoVoted`, `identity.listed`). Owners without a role stay co-parents, and polls without the new fields look and work as before
 - [ ] `npm run build && firebase deploy --only hosting`
 
 ## ⏳ Phase 4B rollout (needs you)
