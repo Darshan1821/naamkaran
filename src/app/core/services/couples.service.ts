@@ -23,6 +23,10 @@ export function coupleProfilePayload(input: CoupleInput): Record<string, unknown
     notes: input.notes?.trim() || null,
     coverColor: input.coverColor,
     teamNote: input.teamNote?.trim() || null,
+    // The family's poll-page look (colour on/off, pattern, heading style). Leave it alone when not given.
+    ...(input.pollLook
+      ? { pollLook: { useAccent: input.pollLook.useAccent, pattern: input.pollLook.pattern, headingFont: input.pollLook.headingFont } }
+      : {}),
   };
 }
 
