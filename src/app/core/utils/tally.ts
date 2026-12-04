@@ -5,7 +5,10 @@ export interface TallyRow {
   votes: number;
   /** % of voters who picked this name (0–100). */
   pct: number;
-  /** Competition rank: ties share a rank (1, 1, 3…). */
+  /**
+   * Dense rank by vote count: names with the same count share a rank and the next count is the next
+   * rank (5, 3, 3, 1 votes → 1, 2, 2, 3), so tied names get the same medal and no medal is skipped.
+   */
   rank: number;
 }
 
@@ -38,12 +41,12 @@ export function computeTally(
     .sort((a, b) => b.votes - a.votes || a.name.order - b.name.order || a.name.name.localeCompare(b.name.name));
 
   let prevVotes = -1;
-  let prevRank = 0;
-  rows.forEach((r, i) => {
-    r.rank = r.votes === prevVotes ? prevRank : i + 1;
+  let rank = 0;
+  for (const r of rows) {
+    if (r.votes !== prevVotes) rank++;
+    r.rank = rank;
     prevVotes = r.votes;
-    prevRank = r.rank;
-  });
+  }
 
   return { rows, totalVoters, byId: new Map(rows.map((r) => [r.name.id, r])) };
 }
