@@ -28,7 +28,9 @@
           <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
           <span matListItemTitle>{{ item.label }}</span>
           @if (item.badge > 0) {
-            <span matListItemMeta class="count-badge" [attr.aria-label]="item.badge + ' pending'">{{ item.badge }}</span>
+            <span matListItemMeta class="badge-slot">
+              <span class="count-badge" [attr.aria-label]="item.badge + ' pending'">{{ item.badge }}</span>
+            </span>
           }
         </a>
       }

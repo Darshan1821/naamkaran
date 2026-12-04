@@ -48,17 +48,25 @@ mat-nav-list {
   --mat-list-active-indicator-shape: 14px;
 }
 
+.badge-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
 .count-badge {
   min-width: 24px;
-  height: 22px;
+  height: 24px;
   padding: 0 7px;
-  border-radius: 11px;
+  border-radius: 12px;
   display: inline-grid;
   place-items: center;
-  font-size: 0.75rem;
+  font-family: var(--nk-font-body);
+  font-size: 0.8rem;
   font-weight: 700;
-  background: var(--nk-rose-deep);
+  line-height: 1;
+  background: #b4505f;
   color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
 .side-foot {

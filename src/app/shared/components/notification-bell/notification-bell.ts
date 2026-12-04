@@ -82,17 +82,22 @@ const ICONS: Readonly<Record<NotificationType, string>> = {
     }
     .dot {
       position: absolute;
-      top: 4px;
-      right: 2px;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 4px;
-      border-radius: 9px;
-      background: var(--nk-rose-deep);
+      top: 0;
+      right: -2px;
+      z-index: 2;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      border: 2px solid var(--nk-bg);
+      background: #b4505f;
       color: #fff;
-      font-size: 0.65rem;
+      font-family: var(--nk-font-body);
+      font-size: 0.7rem;
       font-weight: 700;
-      line-height: 18px;
+      line-height: 16px;
+      text-align: center;
       pointer-events: none;
     }
     .head {
