@@ -83,5 +83,14 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Verified at 390px and 1280px, light and dark, against the emulators (throwaway scripts outside the repo)
 
 ## ⏳ Phase 3 rollout (needs you)
-- [ ] `firebase deploy --only firestore` (rules + the two index overrides; wait until the indexes show "Enabled" in the console before "My votes" loads)
+- [ ] `firebase deploy --only firestore` **before** hosting (rules + the two index overrides + new accent colours; wait until the indexes show "Enabled" in the console before "My votes" loads)
 - [ ] `npm run build && firebase deploy --only hosting`
+
+## ✅ Small fixes after Phase 3
+- [x] 15 accent colours for couples (was 6), each ≥ 6:1 contrast, with a live "family card" preview; one shared picker for the admin dialog and family profile. Rules accept the new colours
+- [x] Theme control shown once: signed-in pollers use the account menu; the header's quick toggle shows only when signed out (or for admin sessions)
+
+## 🧭 Phase 4 — preferences & customisation (spec: `docs/PRD-phase-4-preferences.md`, not started)
+- [ ] 4A: poller text size, motion/sounds/vibration/contrast, `users/{uid}` prefs sync, "how the family sees you" (display name + relation), poll page accent + pattern, hide DOB/rashi/message/voter count
+- [ ] 4B: family Settings page + poll defaults, name order, vote changes on/off, suggestion auto-add/blocked names, reveal style, notification prefs
+- [ ] 4C: Hindi/Gujarati poller pages, team roles, cover image, heading font, "who voted" list

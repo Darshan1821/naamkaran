@@ -138,7 +138,7 @@ service cloud.firestore {
       function validProfile(d) {
         return d.partner1Name is string && d.partner1Name.size() > 0 && d.partner1Name.size() <= 60
           && d.partner2Name is string && d.partner2Name.size() > 0 && d.partner2Name.size() <= 60
-          && d.coverColor in ['marigold', 'rose', 'sage', 'sky', 'plum', 'peach']
+          && d.coverColor in ['marigold', 'peach', 'coral', 'rose', 'berry', 'plum', 'lavender', 'sky', 'ocean', 'teal', 'mint', 'sage', 'lime', 'sand', 'slate']
           && optString(d, 'familyName', 60)
           && optString(d, 'email', 120)
           && optString(d, 'phone', 30)

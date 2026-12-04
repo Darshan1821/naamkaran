@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { ACCENT_COLORS, ACCENT_TOKENS, AccentToken, Couple, CoupleInput } from '../../core/models/couple.model';
+import { ACCENT_TOKENS, AccentToken, Couple, CoupleInput } from '../../core/models/couple.model';
+import { AccentPicker } from '../../shared/components/accent-picker/accent-picker';
 
 export type CoupleForm = FormGroup<{
   partner1Name: FormControl<string>;
@@ -43,7 +43,7 @@ export function readCoupleForm(f: CoupleForm): CoupleInput {
 /** Profile fields shared by registration and the family profile page. */
 @Component({
   selector: 'app-couple-form-fields',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatIconModule],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, AccentPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="form-grid" [formGroup]="form()">
@@ -82,54 +82,10 @@ export function readCoupleForm(f: CoupleForm): CoupleInput {
         </mat-form-field>
       }
     </div>
-    <fieldset class="swatches" [formGroup]="form()" [disabled]="form().disabled">
-      <legend>Accent colour</legend>
-      @for (t of tokens; track t) {
-        <label class="swatch" [style.background]="colors[t].bg" [class.on]="form().controls.coverColor.value === t">
-          <input type="radio" class="visually-hidden" formControlName="coverColor" [value]="t" />
-          <span class="visually-hidden">{{ colors[t].label }}</span>
-          @if (form().controls.coverColor.value === t) {
-            <mat-icon [style.color]="colors[t].fg">check</mat-icon>
-          }
-        </label>
-      }
-    </fieldset>
-  `,
-  styles: `
-    .swatches {
-      border: 0;
-      padding: 0;
-      margin: 12px 0 0;
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    legend {
-      font-size: 0.85rem;
-      color: var(--nk-ink-soft);
-      margin-bottom: 8px;
-    }
-    .swatch {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      border: 3px solid transparent;
-    }
-    .swatch.on {
-      border-color: var(--nk-ink);
-    }
-    .swatch:focus-within {
-      outline: 3px solid var(--nk-marigold);
-      outline-offset: 2px;
-    }
+    <app-accent-picker [control]="form().controls.coverColor" />
   `,
 })
 export class CoupleFormFields {
   readonly form = input.required<CoupleForm>();
   readonly showTeamNote = input(true);
-  protected readonly tokens = ACCENT_TOKENS;
-  protected readonly colors = ACCENT_COLORS;
 }

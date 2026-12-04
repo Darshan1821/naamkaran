@@ -3,16 +3,16 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ACCENT_COLORS, ACCENT_TOKENS, AccentToken, Couple } from '../../../core/models/couple.model';
+import { ACCENT_TOKENS, AccentToken, Couple } from '../../../core/models/couple.model';
+import { AccentPicker } from '../../../shared/components/accent-picker/accent-picker';
 import { CouplesService } from '../../../core/services/couples.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-couple-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, AccentPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data ? 'Edit couple' : 'Add a couple' }}</h2>
@@ -51,18 +51,7 @@ import { ToastService } from '../../../core/services/toast.service';
             <textarea matInput rows="2" formControlName="notes"></textarea>
           </mat-form-field>
         </div>
-        <fieldset class="swatches">
-          <legend>Accent colour</legend>
-          @for (t of tokens; track t) {
-            <label class="swatch" [style.background]="colors[t].bg" [class.on]="form.controls.coverColor.value === t">
-              <input type="radio" class="visually-hidden" formControlName="coverColor" [value]="t" />
-              <span class="visually-hidden">{{ colors[t].label }}</span>
-              @if (form.controls.coverColor.value === t) {
-                <mat-icon [style.color]="colors[t].fg">check</mat-icon>
-              }
-            </label>
-          }
-        </fieldset>
+        <app-accent-picker [control]="form.controls.coverColor" />
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>Cancel</button>
@@ -75,41 +64,6 @@ import { ToastService } from '../../../core/services/toast.service';
       </mat-dialog-actions>
     </form>
   `,
-  styles: `
-    .swatches {
-      border: 0;
-      padding: 0;
-      margin: 8px 0 0;
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    legend {
-      font-size: 0.85rem;
-      color: var(--nk-ink-soft);
-      margin-bottom: 8px;
-    }
-    .swatch {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      border: 3px solid transparent;
-      transition: transform 150ms ease;
-    }
-    .swatch:hover {
-      transform: scale(1.08);
-    }
-    .swatch.on {
-      border-color: var(--nk-ink);
-    }
-    .swatch:focus-within {
-      outline: 3px solid var(--nk-marigold);
-      outline-offset: 2px;
-    }
-  `,
 })
 export class CoupleDialog {
   protected readonly data = inject<Couple | null>(MAT_DIALOG_DATA);
@@ -118,8 +72,6 @@ export class CoupleDialog {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly tokens = ACCENT_TOKENS;
-  protected readonly colors = ACCENT_COLORS;
   protected readonly busy = signal(false);
 
   protected readonly form = this.fb.group({

@@ -4,9 +4,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { ThemeService } from '../../core/services/theme.service';
 import { hasStoredSession } from '../../core/utils/recent-polls';
 import { AccountButton } from './account-button';
+import { ThemeToggle } from '../../shared/components/theme-picker/theme-toggle';
 
 const ME_TITLES: Record<string, string> = {
   '/me': 'Profile',
@@ -21,7 +21,7 @@ const RETURN_KEY = 'nk-return-to';
  */
 @Component({
   selector: 'app-public-shell',
-  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, AccountButton],
+  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, AccountButton, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="pub-header">
@@ -42,9 +42,7 @@ const RETURN_KEY = 'nk-return-to';
         </a>
       }
       <span class="spacer"></span>
-      <button mat-icon-button (click)="theme.toggle()" [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-        <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
-      </button>
+      <!-- Signed-in pollers change the theme in the account menu; the quick toggle is for everyone else. -->
       @if (loadAccount()) {
         @defer (on immediate) {
           <app-account-button />
@@ -53,6 +51,7 @@ const RETURN_KEY = 'nk-return-to';
         }
       } @else {
         <!-- First visit, no saved session: don't load Firebase on the landing page. -->
+        <app-theme-toggle />
         <a mat-flat-button class="sign-in" routerLink="/me/votes">Sign in</a>
       }
     </header>
@@ -129,7 +128,6 @@ const RETURN_KEY = 'nk-return-to';
   `,
 })
 export class PublicShell {
-  protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
 
   private readonly url = toSignal(

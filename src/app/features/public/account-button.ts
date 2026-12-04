@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import { ToastService } from '../../core/services/toast.service';
 import { errorCode } from '../../core/utils/error-messages';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
+import { ThemeToggle } from '../../shared/components/theme-picker/theme-toggle';
 import { InitialsPipe } from '../../shared/pipes/initials.pipe';
 import { AccountActions, maskEmail } from './account-items';
 import { AccountSheet } from './account-sheet';
@@ -21,7 +22,7 @@ import { AccountSheet } from './account-sheet';
  */
 @Component({
   selector: 'app-account-button',
-  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, MatProgressSpinnerModule, ThemePicker, InitialsPipe],
+  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, MatProgressSpinnerModule, ThemePicker, ThemeToggle, InitialsPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let u = actions.auth.user();
@@ -76,8 +77,10 @@ import { AccountSheet } from './account-sheet';
         <button mat-menu-item (click)="actions.signOut()"><mat-icon>logout</mat-icon><span>Sign out</span></button>
       </mat-menu>
     } @else if (u && actions.auth.isPasswordUser()) {
+      <app-theme-toggle />
       <a mat-button routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
     } @else {
+      <app-theme-toggle />
       <button mat-flat-button class="sign-in" (click)="signIn()" [disabled]="busy()" [attr.aria-busy]="busy()">
         @if (busy()) {
           <mat-spinner diameter="16" strokeWidth="2.5" />
@@ -90,6 +93,7 @@ import { AccountSheet } from './account-sheet';
     :host {
       display: inline-flex;
       align-items: center;
+      gap: 4px;
     }
     .acct-btn {
       --mat-icon-button-state-layer-size: 44px;
