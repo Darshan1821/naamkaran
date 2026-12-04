@@ -71,12 +71,17 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [ ] Optional: App Check site key (README §1 step 4), then enforce
 - [ ] End-to-end on the live project: register a family with a second Google account → approve → baby → poll → vote → reveal; invite a partner
 
-## 🧭 Phase 3 — poller profile & "My votes" (spec: `docs/PRD-phase-3.md`, not started)
-- [ ] Public header on `/`, `/p/**`, `/me/**`: sign in / avatar, theme toggle, account menu (bottom sheet on phones)
-- [ ] Theme gains "System" mode
-- [ ] `/me/votes`: every vote grouped couple → baby → poll, status, picks, medals, reveal + "Your pick won", filters, search, recently viewed
-- [ ] `/me/suggestions` with statuses and reasons; `/me` profile with stats, appearance, switch account, sign out
-- [ ] `/me/**` 3-item bottom nav on phones; mobile designs per PRD §6a (360/390/430 px + desktop)
-- [ ] Rules: own-only collection-group `list` for votes and suggestions (+ emulator checks, Phase 1/2 checks unchanged)
-- [ ] `firestore.indexes.json` field overrides: `votes.uid`, `suggestions.suggestedByUid` (collection-group)
-- [ ] Thank-you "See all your votes", landing "Your polls"
+## ✅ Phase 3 — poller profile & "My votes" (spec: `docs/PRD-phase-3.md`)
+- [x] Public header on `/`, `/p/**`, `/me/**`: brand, theme toggle, Sign in / avatar. Account menu is a dropdown on larger screens and a bottom sheet on phones
+- [x] Theme: Light / Dark / Auto (follows the device; Auto is the default for new visitors)
+- [x] `/me/votes`: votes grouped by couple, with status chips, timing, picks with medals (when results are visible to the voter), revealed name + "Your pick won", "Your family's poll" tag, filters, search, recently viewed polls (this device)
+- [x] `/me/suggestions` with Pending / Added / Not added (+ parents' reason); `/me` profile with stats, appearance, privacy notes, switch account, sign out
+- [x] Phones: `/me/**` 3-item bottom nav, back arrow to the last poll; desktop: section tabs
+- [x] Landing: "Your recent polls"; thank-you: "See all your votes". First-time visitors still don't download Firebase on `/`
+- [x] Rules: own-only collection-group `list` for votes and suggestions. Emulator checks 110/110, all Phase 1/2 checks unchanged
+- [x] `firestore.indexes.json` field overrides: `votes.uid`, `suggestions.suggestedByUid` (collection-group)
+- [x] Verified at 390px and 1280px, light and dark, against the emulators (throwaway scripts outside the repo)
+
+## ⏳ Phase 3 rollout (needs you)
+- [ ] `firebase deploy --only firestore` (rules + the two index overrides; wait until the indexes show "Enabled" in the console before "My votes" loads)
+- [ ] `npm run build && firebase deploy --only hosting`

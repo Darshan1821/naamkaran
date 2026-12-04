@@ -173,7 +173,8 @@ Sorting newest first is done on the client (family-scale lists), so no composite
 - **Header** on `/`, `/p/:id/**` and `/me/**` (see §2.1). The poll hero moves down by the header's height. On phones the header is 56 px.
 - **Thank-you page:** add "See all your votes →" (`/me/votes`) under the share card.
 - **Reveal page:** if the final name was one of the viewer's picks, show "Your pick won! 🎉" (computed on the client from their vote).
-- **Landing page:** when signed in, show "Your polls" (the 3 most recent from My votes) above "Have a poll link?".
+- **Landing page:** "Your recent polls" (the 3 most recently opened on this device, from `localStorage`) and "See all your votes". It needs no Firebase, so the landing page stays light.
+- **Landing performance:** a first-time visitor's header shows a plain "Sign in" link to `/me/votes`. The account menu (and Firebase) loads only when a saved session exists or after leaving the landing page.
 - Theme toggle: the existing `ThemeService` gains a **System** mode that follows `prefers-color-scheme`.
 
 ---
@@ -201,7 +202,7 @@ Most pollers open the link from WhatsApp on a phone, so every Phase 3 screen is 
 └──────────────────────────────────────┘
 ```
 - Logo collapses to the diya mark alone under 360 px.
-- The header hides on scroll down and returns on scroll up on long pages (ballot, My votes). It never hides while the menu is open.
+- The header stays put (56 px). Sticky elements below it, such as the offline banner and couple headings, are offset by `--nk-pub-header-h`.
 
 ### Account menu → bottom sheet on phones
 

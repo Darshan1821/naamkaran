@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { ThemeService } from '../../core/services/theme.service';
+import { readRecentPolls } from '../../core/utils/recent-polls';
 
 @Component({
   selector: 'app-landing',
@@ -13,13 +13,6 @@ import { ThemeService } from '../../core/services/theme.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="landing hero-bg">
-      <header class="top">
-        <span class="brand"><img src="favicon.svg" alt="" width="28" height="28" /> Naamkaran</span>
-        <button mat-icon-button (click)="theme.toggle()" [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-          <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
-        </button>
-      </header>
-
       <main class="center" animate.enter="enter-up">
         <div class="eyebrow">A family naming ceremony, online</div>
         <h1>Help a little one find their <span class="gold-text">name</span></h1>
@@ -39,6 +32,23 @@ import { ThemeService } from '../../core/services/theme.service';
             <p class="err" role="alert">{{ error() }}</p>
           }
         </form>
+
+        @if (recent.length) {
+          <section class="recent nk-card" aria-labelledby="recent-h">
+            <h2 id="recent-h">Your recent polls</h2>
+            @for (r of recent; track r.pollId) {
+              <a class="recent-row" [routerLink]="['/p', r.pollId]">
+                <mat-icon aria-hidden="true">how_to_vote</mat-icon>
+                <span class="recent-text">
+                  <strong>{{ r.couple || r.title }}</strong>
+                  <span class="muted small">{{ r.title }}{{ r.baby ? ' · ' + r.baby : '' }}</span>
+                </span>
+                <mat-icon aria-hidden="true" class="chev">chevron_right</mat-icon>
+              </a>
+            }
+            <a mat-button routerLink="/me/votes" class="all-votes">See all your votes <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+          </section>
+        }
 
         <ul class="steps">
           <li><mat-icon class="icon-filled">how_to_vote</mat-icon><span>Pick your favourite names</span></li>
@@ -61,11 +71,10 @@ import { ThemeService } from '../../core/services/theme.service';
   `,
   styles: `
     .landing {
-      min-height: 100dvh;
+      min-height: calc(100dvh - var(--nk-pub-header-h, 0px));
       display: flex;
       flex-direction: column;
     }
-    .top,
     .foot {
       display: flex;
       align-items: center;
@@ -105,6 +114,52 @@ import { ThemeService } from '../../core/services/theme.service';
     .err {
       color: var(--mat-sys-error);
       margin: 0;
+    }
+    .recent {
+      margin-top: 20px;
+      text-align: left;
+      display: grid;
+      gap: 2px;
+      padding-bottom: 8px;
+    }
+    .recent h2 {
+      font-size: 1rem;
+      margin: 0 0 6px;
+    }
+    .recent-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 6px 8px;
+      margin: 0 -8px;
+      border-radius: 12px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .recent-row:hover {
+      background: var(--nk-surface-2);
+    }
+    .recent-row mat-icon {
+      flex: none;
+      color: var(--nk-gold-ink);
+    }
+    .recent-row .chev {
+      color: var(--nk-ink-soft);
+    }
+    .recent-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+    .recent-text > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .all-votes {
+      justify-self: start;
     }
     .steps {
       list-style: none;
@@ -149,7 +204,8 @@ import { ThemeService } from '../../core/services/theme.service';
   `,
 })
 export class Landing {
-  protected readonly theme = inject(ThemeService);
+  /** Polls opened on this device (no Firebase needed). */
+  protected readonly recent = readRecentPolls().slice(0, 3);
   private readonly router = inject(Router);
   protected readonly link = signal('');
   protected readonly error = signal('');

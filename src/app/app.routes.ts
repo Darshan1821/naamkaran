@@ -2,14 +2,25 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    // Public pages share a slim header (brand, theme, account menu).
     path: '',
-    pathMatch: 'full',
-    title: 'Naamkaran — family baby-name polls',
-    loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
-  },
-  {
-    path: 'p/:pollId',
-    loadChildren: () => import('./features/poller/poller.routes').then((m) => m.POLLER_ROUTES),
+    loadComponent: () => import('./features/public/public-shell').then((m) => m.PublicShell),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Naamkaran — family baby-name polls',
+        loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+      },
+      {
+        path: 'p/:pollId',
+        loadChildren: () => import('./features/poller/poller.routes').then((m) => m.POLLER_ROUTES),
+      },
+      {
+        path: 'me',
+        loadChildren: () => import('./features/me/me.routes').then((m) => m.ME_ROUTES),
+      },
+    ],
   },
   {
     path: 'admin',

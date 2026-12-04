@@ -85,6 +85,11 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - **Name library**: `public/data/names.json` (~380 Indian names with meaning, origin and gender) is fetched on demand, filtered by the baby's syllables and sex, and names are added to a poll in one tap. A speaker button pronounces names using the browser's speech synthesis.
 - **Phase 1 compatibility**: pollers write exactly the same documents as in Phase 1. Couples without the new fields read as approved. No data migration is needed.
 
+### Poller account (Phase 3)
+- Public pages (`/`, `/p/**`, `/me/**`) share a header (`features/public/public-shell.ts`) with a theme toggle (Light / Dark / Auto) and an account menu: a dropdown on larger screens, a bottom sheet on phones.
+- **My votes** (`/me/votes`) runs one collection-group query, `votes where uid == me`, and then joins each poll's public doc, its names, and (when the voter may see them) its ballots and reveal. **My suggestions** does the same with `suggestions where suggestedByUid == me`. The rules allow these `list`s only when the query filters on the caller's own uid. They need the `fieldOverrides` in `firestore.indexes.json` (collection-group scope). Votes from Phase 1 and 2 appear with no migration. Recorded (proxy) votes belong to no account and never appear.
+- "Recently viewed" polls are kept in `localStorage` (`nk-recent-polls`), so the landing page can list them without loading Firebase. For first-time visitors the header shows a plain "Sign in" link, and the account menu (and Firebase) loads with `@defer` only when a saved session exists.
+
 ### Secret reveal
 `polls/{id}/reveal/main` is readable only when `request.time >= revealAt`, so a scheduled name can't be read early, even through the API. The reveal page counts down, then fetches the document, retrying a few times to absorb clock skew. The static Open Graph tags in `index.html` never contain the name.
 

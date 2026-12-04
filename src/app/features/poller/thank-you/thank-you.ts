@@ -55,6 +55,10 @@ import { PollerContext } from '../poller-context';
     .change-note {
       margin: 0;
     }
+    .all-votes {
+      align-self: center;
+      min-height: 44px;
+    }
   `,
   template: `
     @if (ctx.poll() === null) {
@@ -109,6 +113,10 @@ import { PollerContext } from '../poller-context';
             <p class="muted small">The more voices, the merrier!</p>
             <app-qr-share [url]="ctx.pollUrl()" [message]="ctx.shareMessage()" [shareTitle]="poll.title" [showQr]="false" label="Poll link" />
           </section>
+
+          <a mat-button class="all-votes" routerLink="/me/votes">
+            <mat-icon>how_to_vote</mat-icon> See all your votes <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+          </a>
 
           <app-suggestions-panel />
           <app-results-section />

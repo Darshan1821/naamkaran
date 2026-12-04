@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, Observable, of, switchMap } from 'rxjs';
 import { Ballot, isPollAcceptingVotes, isRevealLive, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
@@ -7,6 +7,7 @@ import { NetworkService } from '../../core/services/network.service';
 import { PollsService } from '../../core/services/polls.service';
 import { SuggestionsService } from '../../core/services/suggestions.service';
 import { VotesService } from '../../core/services/votes.service';
+import { rememberPoll } from '../../core/utils/recent-polls';
 
 /** undefined = loading, null = missing/not allowed. */
 type Loadable<T> = T | null | undefined;
@@ -192,6 +193,15 @@ export class PollerContext {
   constructor() {
     const t = setInterval(() => this.now.set(Date.now()), 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
+
+    // "Recently viewed" in My votes and on the landing page (this device only).
+    let remembered = '';
+    effect(() => {
+      const p = this.poll();
+      if (!p || remembered === p.id) return;
+      remembered = p.id;
+      rememberPoll({ pollId: p.id, title: p.title, couple: p.coupleDisplayName, baby: p.babyNickname ?? '' });
+    });
   }
 
   use(pollId: string): void {

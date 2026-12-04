@@ -392,12 +392,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ---------- Collection-group reads (admin dashboard & moderation) ----------
+    // ---------- Collection-group reads (admin dashboard & moderation; a poller's own "My votes") ----------
+    // Pollers may list only their own documents: the query must filter on the same field
+    // (where('uid', '==', me) / where('suggestedByUid', '==', me)), otherwise it is rejected.
     match /{path=**}/suggestions/{sid} {
       allow read: if isAdmin();
+      allow list: if signedIn() && resource.data.suggestedByUid == request.auth.uid;
     }
     match /{path=**}/votes/{uid} {
       allow read: if isAdmin();
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
     }
     match /{path=**}/names/{nameId} {
       allow read: if isAdmin();

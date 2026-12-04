@@ -1,0 +1,478 @@
+// Poller account pages (/me, /me/votes, /me/suggestions). Phone-first; see docs/PRD-phase-3.md §6a.
+
+.me-head {
+  margin: 4px 0 16px;
+
+  h1 {
+    margin: 0 0 4px;
+    font-size: clamp(1.6rem, 6vw, 2.1rem);
+  }
+  p {
+    margin: 0;
+  }
+}
+
+// ---------- Search + filter chips ----------
+.me-tools {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.me-search {
+  width: 100%;
+}
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  // Chips scroll sideways on narrow phones without clipping their focus ring.
+  padding: 2px 2px 6px;
+  margin: 0 -2px;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+.filter-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--nk-line);
+  background: var(--nk-surface);
+  color: var(--nk-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--nk-ease);
+
+  .n {
+    font-size: 0.75rem;
+    color: var(--nk-ink-soft);
+  }
+  &.on {
+    background: color-mix(in srgb, var(--nk-marigold) 26%, var(--nk-surface));
+    border-color: color-mix(in srgb, var(--nk-marigold) 60%, transparent);
+    .n {
+      color: inherit;
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// ---------- Couple groups ----------
+.couple-group {
+  margin-top: 18px;
+}
+.couple-h {
+  position: sticky;
+  top: var(--nk-pub-header-h, 0px);
+  z-index: 2;
+  margin: 0 -16px 8px;
+  padding: 8px 16px;
+  font-family: var(--nk-font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nk-ink-soft);
+  background: color-mix(in srgb, var(--nk-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.no-match {
+  text-align: center;
+  margin-top: 24px;
+}
+
+// ---------- Vote cards ----------
+.vote-list {
+  display: grid;
+  gap: 12px;
+  // One column on phones; two side by side when a family has several polls (a lone card fills the row).
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.vote-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+
+  &.sk-card {
+    gap: 12px;
+  }
+  &.is-gone {
+    opacity: 0.75;
+  }
+  p {
+    margin: 0;
+  }
+}
+.vc-baby {
+  font-size: 0.85rem;
+  color: var(--nk-ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.vc-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  // Long titles: max two lines.
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  // The whole card is the link; buttons and chips sit above it.
+  a.stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+  a.stretched:focus-visible {
+    outline: none;
+  }
+  a.stretched:focus-visible::after {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+.vote-card:has(a.stretched):hover {
+  box-shadow: 0 2px 4px rgba(59, 42, 63, 0.08), 0 10px 28px rgba(59, 42, 63, 0.12);
+}
+.vc-timing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--nk-ink-soft);
+
+  &.urgent {
+    color: var(--nk-gold-ink);
+    font-weight: 700;
+  }
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+.vc-host {
+  align-self: flex-start;
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}
+.vc-when {
+  margin-top: 2px;
+}
+.vc-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  mat-icon {
+    flex: none;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+.vc-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+
+  > * {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}
+
+// Status: colour + icon + text (never colour alone).
+.me-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 3px 7px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--nk-surface-2);
+  color: var(--nk-ink-soft);
+
+  mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+  }
+  &.st-open,
+  &.st-s-approved {
+    background: color-mix(in srgb, var(--nk-sage) 24%, transparent);
+    color: var(--nk-sage-deep);
+  }
+  &.st-revealed,
+  &.st-s-pending {
+    background: color-mix(in srgb, var(--nk-marigold) 20%, transparent);
+    color: var(--nk-gold-ink);
+  }
+  &.st-s-rejected {
+    background: var(--nk-girl-bg);
+    color: var(--nk-girl-fg);
+  }
+}
+html.dark-theme .me-status.st-open,
+html.dark-theme .me-status.st-s-approved {
+  color: #a9d4c3;
+}
+
+// Picks
+.vc-picks {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--nk-surface-2);
+  font-weight: 600;
+  font-size: 0.9rem;
+
+  .medal {
+    font-size: 0.95rem;
+  }
+  &.removed {
+    text-decoration: line-through;
+    color: var(--nk-ink-soft);
+    font-weight: 500;
+  }
+  &.won {
+    background: color-mix(in srgb, var(--nk-marigold) 30%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nk-marigold) 70%, transparent);
+  }
+}
+
+// Revealed name strip
+.vc-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--nk-marigold) 22%, transparent), color-mix(in srgb, var(--nk-rose) 18%, transparent));
+
+  strong {
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+  }
+  .won-pill {
+    flex-basis: 100%;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--nk-gold-ink);
+  }
+}
+
+// ---------- Suggestions ----------
+.sugg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.sugg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+
+  p {
+    margin: 0;
+  }
+  a {
+    color: inherit;
+  }
+}
+.sugg-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.sugg-reason {
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+// ---------- Profile ----------
+.profile-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  margin: 8px 0 18px;
+
+  h1 {
+    margin: 10px 0 0;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0;
+  }
+  .email {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    color: var(--nk-ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .google {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      color: var(--nk-sage-deep);
+    }
+  }
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  color: inherit;
+  text-decoration: none;
+  text-align: center;
+
+  strong {
+    font-family: var(--nk-font-display);
+    font-size: 1.7rem;
+    line-height: 1.1;
+  }
+  span {
+    font-size: 0.8rem;
+    color: var(--nk-ink-soft);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+.profile-sec {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  p {
+    margin: 0;
+  }
+}
+.privacy {
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    span {
+      flex: 1;
+    }
+    mat-icon {
+      color: var(--nk-ink-soft);
+    }
+    .chev {
+      transition: transform 200ms var(--nk-ease);
+    }
+  }
+  &[open] .chev {
+    transform: rotate(180deg);
+  }
+  ul {
+    margin: 4px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.92rem;
+  }
+}
+.profile-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+
+  > * {
+    min-height: 48px;
+  }
+  @media (min-width: 600px) {
+    display: flex;
+    justify-content: center;
+  }
+}
+.danger-text {
+  color: var(--mat-sys-error) !important;
+}

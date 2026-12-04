@@ -16,7 +16,7 @@
 
 .offline-banner {
   position: sticky;
-  top: 0;
+  top: var(--nk-pub-header-h, 0px);
   z-index: 20;
   border-radius: 0;
   justify-content: center;
@@ -554,7 +554,7 @@
 
 // ---------- Reveal waiting / countdown ----------
 .reveal-wait {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--nk-pub-header-h, 0px));
   display: grid;
   place-items: center;
   padding: 32px 16px;

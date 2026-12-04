@@ -625,3 +625,186 @@ html.dark-theme .banner:not(.banner-info):not(.banner-error) {
     animation: none !important;
   }
 }
+
+// Shared by the admin/family shell and the poller's /me pages.
+// ---------- Phones: bottom navigation (top-level sections, icon + label) ----------
+.bottom-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--nk-surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--nk-line);
+  box-shadow: 0 -4px 16px rgba(59, 42, 63, 0.06);
+}
+
+.bn-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  justify-content: center;
+  color: var(--nk-ink-soft);
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+
+  .bn-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 30px;
+    border-radius: 15px;
+    transition: background-color 200ms var(--nk-ease);
+  }
+
+  &.active {
+    color: var(--nk-ink);
+
+    .bn-icon {
+      background: color-mix(in srgb, var(--nk-marigold) 26%, transparent);
+    }
+
+    mat-icon {
+      font-variation-settings: 'FILL' 1;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+    border-radius: 12px;
+  }
+}
+
+.bn-badge {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  background: #b4505f;
+  color: #fff;
+}
+
+// ---------- Poller account (Phase 3) ----------
+.avatar.avatar-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 0.8rem;
+}
+.avatar.avatar-lg {
+  width: 48px;
+  height: 48px;
+  font-size: 1.05rem;
+}
+.avatar.avatar-xl {
+  width: 72px;
+  height: 72px;
+  font-size: 1.5rem;
+}
+
+// Rows of the phone account sheet (56px tall, full-width tap targets).
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--nk-surface-2);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+  mat-icon {
+    flex: none;
+    color: var(--nk-ink-soft);
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.nk-account-sheet {
+  .mat-bottom-sheet-container {
+    border-radius: 20px 20px 0 0;
+    padding: 8px 12px 0;
+    max-height: 90dvh;
+  }
+  // Drag handle.
+  .mat-bottom-sheet-container::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    margin: 4px auto 8px;
+    background: var(--nk-line);
+  }
+}
+
+// Desktop account menu: identity header + theme picker inside a mat-menu.
+.nk-account-menu.mat-mdc-menu-panel {
+  min-width: 300px;
+  max-width: 340px;
+}
+.nk-account-menu {
+  .acct-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .acct-head-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .acct-theme {
+    padding: 8px 16px 12px;
+    display: grid;
+    gap: 6px;
+  }
+  .acct-count {
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--nk-ink-soft);
+  }
+}
