@@ -11,8 +11,8 @@ import { isPollAcceptingVotes, Poll, PollName, Vote } from '../../../core/models
 import { ToastService } from '../../../core/services/toast.service';
 import { RevealService } from '../../../core/services/reveal.service';
 import { VotesService } from '../../../core/services/votes.service';
-import { downloadCsv, slugify } from '../../../core/utils/csv-export';
 import { relationShort } from '../../../core/models/relation.model';
+import { downloadPollSpreadsheet } from './poll-export';
 import { formatDateTime } from '../../../core/utils/date-utils';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -45,7 +45,7 @@ interface VoterRow {
           </button>
         </span>
       }
-      <button mat-stroked-button (click)="exportCsv()" [disabled]="!rows().length"><mat-icon>download</mat-icon> Export CSV</button>
+      <button mat-stroked-button (click)="download()" [disabled]="!votes()?.length" matTooltip="Results and voters in one Excel file"><mat-icon>download</mat-icon> Download spreadsheet</button>
     </div>
 
     @if (votes() === undefined) {
@@ -214,22 +214,9 @@ export class PollVotersTab {
     });
   }
 
-  protected exportCsv(): void {
-    const rows = this.rows().map((r) => [
-      r.vote.displayName,
-      r.vote.relation ? relationShort(r.vote.relation) : '',
-      r.vote.email,
-      r.picks.join('; '),
-      r.vote.createdAt?.toISOString() ?? '',
-      r.vote.updatedAt?.toISOString() ?? '',
-      r.vote.source === 'proxy' ? (r.vote.recordedByName ?? '') : '',
-      r.vote.note ?? '',
-    ]);
-    downloadCsv(
-      `${slugify(this.poll().title)}-voters.csv`,
-      ['Name', 'Relation', 'Email', 'Picks', 'Voted at', 'Changed at', 'Recorded by', 'Note'],
-      rows,
-    );
+  /** Results and voters as one .xlsx (all voters, whatever the search box says). */
+  protected download(): void {
+    downloadPollSpreadsheet(this.poll(), this.names(), this.votes() ?? []);
   }
 
   protected async remove(v: Vote): Promise<void> {

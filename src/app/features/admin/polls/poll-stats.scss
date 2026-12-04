@@ -1,3 +1,9 @@
+.stats-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
 .stats-grid {
   display: grid;
   gap: 16px;

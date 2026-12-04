@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { ChartData, ChartOptions } from 'chart.js';
@@ -11,6 +12,7 @@ import { prefersReducedMotion } from '../../../core/utils/motion';
 import { computeTally, medal } from '../../../core/utils/tally';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { RelativeTimePipe } from '../../../shared/pipes/relative-time.pipe';
+import { downloadPollSpreadsheet } from './poll-export';
 
 const TOP_COLORS = ['#E8A33D', '#E9A6A6', '#8FB9A8'];
 const OTHER_COLOR = 'rgba(143, 120, 150, 0.45)';
@@ -19,7 +21,7 @@ const DOUGHNUT_COLORS = ['#E8A33D', '#E9A6A6', '#8FB9A8', '#A9C8E8', '#C9A9D6', 
 /** Charts + leaderboard + activity feed for one poll (live; computed client-side from votes). */
 @Component({
   selector: 'app-poll-stats',
-  imports: [BaseChartDirective, MatTableModule, MatIconModule, EmptyState, RelativeTimePipe],
+  imports: [BaseChartDirective, MatButtonModule, MatTableModule, MatIconModule, EmptyState, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './poll-stats.html',
   styleUrl: './poll-stats.scss',
@@ -155,4 +157,9 @@ export class PollStats {
         at: v.createdAt,
       }));
   });
+
+  /** Summary, results and voters as one .xlsx file. */
+  protected download(): void {
+    downloadPollSpreadsheet(this.poll(), this.names(), this.votes());
+  }
 }

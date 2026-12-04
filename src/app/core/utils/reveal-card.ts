@@ -1,4 +1,4 @@
-import { downloadBlob, slugify } from './csv-export';
+import { downloadBlob, slugify } from './download';
 
 export interface RevealCardData {
   name: string;

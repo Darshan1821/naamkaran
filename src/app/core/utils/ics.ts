@@ -1,4 +1,4 @@
-import { downloadBlob, slugify } from './csv-export';
+import { downloadBlob, slugify } from './download';
 
 function icsDate(d: Date): string {
   return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');

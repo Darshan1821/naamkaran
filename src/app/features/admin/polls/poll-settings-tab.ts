@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { effectiveStatus, Poll, PollSettings, PollStatus } from '../../../core/models/poll.model';
 import { PollsService } from '../../../core/services/polls.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -33,7 +33,7 @@ function settingsOf(p: Poll): PollSettings {
 
 @Component({
   selector: 'app-poll-settings-tab',
-  imports: [PollFormFields, PollCoverCard, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [PollFormFields, PollCoverCard, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="nk-card">
@@ -53,11 +53,22 @@ function settingsOf(p: Poll): PollSettings {
             <button mat-button (click)="setStatus('draft')">Back to draft</button>
           }
           @case ('closed') {
-            <button mat-flat-button (click)="setStatus('open')"><mat-icon>lock_open</mat-icon> Reopen</button>
+            @if (poll().revealStatus === 'none') {
+              <button mat-flat-button (click)="setStatus('open')"><mat-icon>lock_open</mat-icon> Reopen</button>
+            }
           }
         }
         }
       </div>
+      @if (status() === 'closed' && poll().revealStatus !== 'none') {
+        <p class="reveal-lock muted small">
+          <mat-icon aria-hidden="true">celebration</mat-icon>
+          <span>
+            The name is {{ poll().revealStatus === 'revealed' ? 'revealed' : 'scheduled to be revealed' }}, so voting stays closed.
+            @if (!readonly()) { To reopen the poll, undo the reveal in the <a [routerLink]="[]" [queryParams]="{ tab: 'reveal' }" queryParamsHandling="merge">Reveal tab</a> first. }
+          </span>
+        </p>
+      }
     </section>
 
     <app-poll-cover-card [poll]="poll()" [readonly]="readonly()" />
@@ -108,6 +119,18 @@ function settingsOf(p: Poll): PollSettings {
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+    .reveal-lock {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 8px 0 0;
+    }
+    .reveal-lock mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      flex: none;
     }
     .rules-h {
       margin-top: 12px;
@@ -222,6 +245,8 @@ export class PollSettingsTab {
 
   protected async setStatus(status: PollStatus): Promise<void> {
     const p = this.poll();
+    // A revealed (or scheduled) name is final: undo the reveal before voting can start again.
+    if (status !== 'closed' && p.revealStatus !== 'none') return;
     // Reopening a poll whose closing time has passed clears the closing time.
     const pastClose = !!p.closesAt && p.closesAt.getTime() <= Date.now();
     if (status === 'closed') {

@@ -4,7 +4,7 @@ A single Angular app with three areas:
 
 - **Poller** (`/p/:pollId`): family members sign in with Google, see the baby's details and traditional starting syllables, vote for their favourite names (once), suggest names, watch live results, and join the final **name reveal**.
 - **Family portal** (`/family`, Phase 2): parents sign up with Google and request approval. Once approved, they run everything for **their own** babies: syllable calculator, polls, name moderation, reveal, co-owner invites, a name library and an activity log.
-- **Admin** (`/admin`): approve families; manage all couples → babies (Rashi / Nakshatra / Pada → syllables) → polls, with live charts, voter list + CSV, suggestion moderation, share links/QR codes, and a scheduled name reveal.
+- **Admin** (`/admin`): approve families; manage all couples → babies (Rashi / Nakshatra / Pada → syllables) → polls, with live charts, voter list, a results + voters spreadsheet (.xlsx) download, suggestion moderation, share links/QR codes, and a scheduled name reveal.
 
 Stack: Angular 22 (standalone, signals, zoneless, OnPush), Angular Material 3, Firebase JS SDK 13 (Auth + Firestore + Hosting), ng2-charts/Chart.js, canvas-confetti, qrcode. It runs on Firebase's free **Spark** plan and needs no Cloud Functions.
 

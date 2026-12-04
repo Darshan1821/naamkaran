@@ -1,6 +1,9 @@
 @if (votes().length === 0) {
   <app-empty-state icon="how_to_vote" title="No votes yet — share your poll link" message="Charts and the leaderboard will appear here, live, as family members vote." />
 } @else {
+  <div class="stats-actions">
+    <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> Download spreadsheet</button>
+  </div>
   <div class="stats-grid">
     <section class="nk-card chart-card bar-card">
       <h3>Votes per name</h3>

@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastService } from '../../../core/services/toast.service';
-import { slugify } from '../../../core/utils/csv-export';
+import { slugify } from '../../../core/utils/download';
 
 /** Link + Copy, QR code (downloadable PNG), WhatsApp and Web Share. */
 @Component({

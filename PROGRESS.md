@@ -16,7 +16,7 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Admin: couples list (cards/table, search, sort, pagination), couple dialog, cascade delete
 - [x] Admin: couple detail + babies, baby dialog (Rashi → Nakshatra → Pada, editable syllable chips, linked-poll sync)
 - [x] Admin: baby detail + create-poll stepper (basics, rules, names with bulk paste + drag reorder, review)
-- [x] Admin: polls list; poll detail tabs (Results, Names, Voters + CSV, Suggestions, Share, Reveal, Settings)
+- [x] Admin: polls list; poll detail tabs (Results, Names, Voters, Suggestions, Share, Reveal, Settings)
 - [x] Admin: suggestions moderation (status/poll filters, approve with edit, reject with reason, bulk)
 - [x] Admin: reveal (pick from ballot or free text, now/schedule, live preview, apply to sibling polls, edit, undo, share)
 - [x] README (setup, admin creation, dev/build/deploy, emulators, decisions)
@@ -120,6 +120,12 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] "Send feedback / Suggest an idea / Report a bug" in the poller account menu (and phone sheet) and the family portal menu → `feedback/{id}`; admin inbox at `/admin/feedback` (status New/Seen/Done, reply by e-mail, delete) with nav + bell badges
 - [x] Site-wide footer with © and the developer; About page (`/about`) with the developer card. Edit `src/app/core/config/app-info.ts` to change the name, bio or links
 - [ ] Rollout: `firebase deploy --only firestore` (new `feedback` rules) before hosting
+
+## ✅ Reveal numbers, Reopen lock & spreadsheet
+- [x] The reveal's vote numbers come from the latest votes: on save/edit, after a vote is removed, and re-synced when the Reveal tab sees them out of date
+- [x] "Reopen" is hidden on polls whose name is revealed or scheduled, with a note pointing to "Undo reveal" in the Reveal tab
+- [x] "Download spreadsheet" on the Results and Voters tabs: one .xlsx with Summary, Results (ranked names) and Voters (who picked what) tabs, built in the browser with no library (`core/utils/xlsx-export.ts`); replaces the voters CSV
+- [ ] Rollout: `npm run build && firebase deploy --only hosting` (no rules change)
 
 ## ⏳ Phase 4C rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (roles: `owners.role`, `invites.role`, helper/viewer limits; `media/cover`, `voters`, `appearance.headingFont/hasCover`, `display.showWhoVoted`, `identity.listed`). Owners without a role stay co-parents, and polls without the new fields look and work as before
