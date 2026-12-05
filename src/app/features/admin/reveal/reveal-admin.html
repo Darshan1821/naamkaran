@@ -146,7 +146,14 @@
     </p>
     @if (poll().revealStyle.guessing) {
       @if (reveal()?.guesses; as g) {
-        <p class="small"><mat-icon class="inline">track_changes</mat-icon> <strong>{{ g.correct }} of {{ g.total }}</strong> guessed {{ reveal()?.finalName }}.</p>
+        <p class="small">
+          <mat-icon class="inline">track_changes</mat-icon>
+          @if (g.total) {
+            <strong>{{ g.correct }} of {{ g.total }}</strong> guessed {{ reveal()?.finalName }}.
+          } @else {
+            Nobody guessed before the reveal.
+          }
+        </p>
       } @else if (guesses(); as list) {
         <p class="small">
           <mat-icon class="inline">track_changes</mat-icon>
