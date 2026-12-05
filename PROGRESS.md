@@ -148,7 +148,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 
 ## 🧭 Next
 **Trust & housekeeping**
-- [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only)
+- [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
 
 **Features (Spark-friendly)**
 - [ ] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari
