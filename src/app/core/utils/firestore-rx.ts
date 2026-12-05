@@ -23,6 +23,22 @@ export function docData$<T>(ref: DocumentReference<T>): Observable<T | null> {
   );
 }
 
+/**
+ * True once the document exists on the server (not just as a pending local write). Listeners whose
+ * rules depend on this document (e.g. "has voted") must wait for it, or the server refuses them.
+ * Shares the listen target with docData$ on the same doc, so it costs no extra reads.
+ */
+export function docOnServer$(ref: DocumentReference): Observable<boolean> {
+  return new Observable<boolean>((sub) =>
+    onSnapshot(
+      ref,
+      { includeMetadataChanges: true },
+      (snap) => sub.next(snap.exists() && !snap.metadata.hasPendingWrites),
+      (err) => sub.error(err),
+    ),
+  );
+}
+
 /** Live query results as an Observable. */
 export function collectionData$<T>(q: Query<T>): Observable<T[]> {
   return new Observable<T[]>((sub) =>

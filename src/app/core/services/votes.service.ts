@@ -17,7 +17,7 @@ import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
 import { Ballot, ListedVoter, ProxyVoteInput, Vote } from '../models/poll.model';
 import { ballotConverter, listedVoterConverter, voteConverter } from '../utils/firestore-converters';
-import { collectionData$, docData$, mergePerPoll } from '../utils/firestore-rx';
+import { collectionData$, docData$, docOnServer$, mergePerPoll } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
 import { VoterIdentity } from './prefs-sync.service';
 
@@ -42,6 +42,11 @@ export class VotesService {
   }
 
   /** The signed-in voter's own vote (null when they haven't voted). */
+  /** True once the voter's vote is saved on the server (gates listeners the rules allow only after voting). */
+  voteOnServer$(pollId: string, uid: string): Observable<boolean> {
+    return docOnServer$(doc(this.db, 'polls', pollId, 'votes', uid));
+  }
+
   myVote$(pollId: string, uid: string): Observable<Vote | null> {
     return docData$(doc(this.db, 'polls', pollId, 'votes', uid).withConverter(voteConverter));
   }

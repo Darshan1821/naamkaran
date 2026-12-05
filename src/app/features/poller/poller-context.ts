@@ -129,6 +129,24 @@ export class PollerContext {
   );
 
   readonly hasVoted = computed(() => !!this.myVote());
+  /**
+   * The vote is on the server, not just a pending local write. Listeners that the rules allow only
+   * after voting (live results, reactions, comments) wait for this: started on the local copy, the
+   * server would refuse them while the vote is still in flight (slow phones saw "Results aren't
+   * available" right after voting).
+   */
+  readonly voteOnServer = toSignal(
+    toObservable(this.voterKey).pipe(
+      distinctUntilChanged(),
+      switchMap((key) => {
+        if (!key) return of(false);
+        const [pollId, uid] = key.split('|');
+        return safe(this.votesSvc.voteOnServer$(pollId, uid), false);
+      }),
+      distinctUntilChanged(),
+    ),
+    { initialValue: false },
+  );
 
   private readonly guests = inject(GuestsService);
   /** Invite-only poll: voting, suggesting and guessing need the family's OK. */
@@ -226,7 +244,10 @@ export class PollerContext {
       computed(() => {
         const id = this.pollId();
         // Re-subscribe when visibility or identity changes (rules are evaluated per listener).
-        return id && this.resultsVisible() ? `${id}|${this.user()?.uid ?? ''}` : null;
+        // Before close, "after vote" results wait until the vote is on the server (see voteOnServer).
+        const p = this.poll();
+        const readable = this.resultsVisible() && (p?.status === 'closed' || this.voteOnServer());
+        return id && readable ? `${id}|${this.user()?.uid ?? ''}` : null;
       }),
     ).pipe(
       distinctUntilChanged(),

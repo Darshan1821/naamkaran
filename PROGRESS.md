@@ -197,6 +197,9 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Checked in the emulators at 390 px: ask to join → request → family approves → ballot appears live; guest list page; poll form; Settings link; bell count
 - [ ] **Deploy rules** before turning a poll invite-only (old rules reject the `access` field and the guest list)
 
+## 🐞 Fix: "Results aren't available" right after voting (user report, 5 Dec 2026)
+- [x] On slow connections the live results listener started on the phone's local copy of the new vote, before the server had it; the rules refused it and the thank-you page showed "Results aren't available right now" until a reload. Listeners that need "has voted" now wait until the vote is on the server (Firestore pending-write flag; no extra reads). Reproduced and checked in the emulators with 1 s of network latency
+
 ## 🧭 Next
 **Trust & housekeeping**
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
