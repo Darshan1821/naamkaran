@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -9,33 +10,33 @@ import { PollerContext } from '../poller-context';
 /** Live results for pollers, following the poll's resultsVisibility. */
 @Component({
   selector: 'app-results-section',
-  imports: [Leaderboard, Skeleton, MatIconModule, MatButtonModule, RouterLink],
+  imports: [TPipe, Leaderboard, Skeleton, MatIconModule, MatButtonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="results nk-card" aria-labelledby="results-h">
       <div class="row">
-        <h2 id="results-h">{{ ctx.isClosed() ? 'Final results' : 'Live results' }}</h2>
+        <h2 id="results-h">{{ (ctx.isClosed() ? 'Final results' : 'Live results') | t }}</h2>
         @if (!ctx.isClosed() && ctx.resultsVisible()) {
-          <span class="live-dot" aria-hidden="true"></span><span class="muted small">updating live</span>
+          <span class="live-dot" aria-hidden="true"></span><span class="muted small">{{ 'updating live' | t }}</span>
         }
       </div>
 
       @switch (state()) {
         @case ('private') {
-          <p class="muted msg"><mat-icon>visibility_off</mat-icon> The parents are keeping results private 🤫</p>
+          <p class="muted msg"><mat-icon>visibility_off</mat-icon> {{ 'The parents are keeping results private 🤫' | t }}</p>
         }
         @case ('after-close') {
-          <p class="muted msg"><mat-icon>schedule</mat-icon> Results will be shared when the poll closes.</p>
+          <p class="muted msg"><mat-icon>schedule</mat-icon> {{ 'Results will be shared when the poll closes.' | t }}</p>
         }
         @case ('vote-first') {
-          <p class="muted msg"><mat-icon>how_to_vote</mat-icon> Cast your vote to see how the family is voting.</p>
-          <a mat-flat-button [routerLink]="['/p', ctx.pollId()]">Go to the ballot</a>
+          <p class="muted msg"><mat-icon>how_to_vote</mat-icon> {{ 'Cast your vote to see how the family is voting.' | t }}</p>
+          <a mat-flat-button [routerLink]="['/p', ctx.pollId()]">{{ 'Go to the ballot' | t }}</a>
         }
         @case ('loading') {
           <app-skeleton variant="rows" [count]="4" />
         }
         @case ('error') {
-          <p class="muted msg"><mat-icon>cloud_off</mat-icon> Results aren't available right now. Please try again later.</p>
+          <p class="muted msg"><mat-icon>cloud_off</mat-icon> {{ "Results aren't available right now. Please try again later." | t }}</p>
         }
         @case ('ready') {
           <app-leaderboard

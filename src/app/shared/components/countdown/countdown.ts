@@ -9,10 +9,13 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { countdownParts } from '../../../core/utils/date-utils';
 
 /** Live countdown (d : h : m : s). Emits `reached` once when it hits zero. */
 @Component({
+  imports: [TPipe],
   selector: 'app-countdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -20,7 +23,7 @@ import { countdownParts } from '../../../core/utils/date-utils';
       @for (u of units(); track u.label) {
         <div class="unit">
           <span class="num">{{ u.value }}</span>
-          <span class="lbl">{{ u.label }}</span>
+          <span class="lbl">{{ u.label | t }}</span>
         </div>
       }
     </div>
@@ -68,6 +71,7 @@ import { countdownParts } from '../../../core/utils/date-utils';
   `,
 })
 export class Countdown {
+  protected readonly i18n = inject(I18n);
   readonly target = input.required<Date>();
   readonly size = input<'small' | 'big'>('small');
   readonly reached = output<void>();
@@ -88,7 +92,7 @@ export class Countdown {
   });
   protected readonly ariaLabel = computed(() => {
     const p = this.parts();
-    return `${p.days} days, ${p.hours} hours, ${p.minutes} minutes remaining`;
+    return this.i18n.t('{d} days, {h} hours, {m} minutes remaining', { d: p.days, h: p.hours, m: p.minutes });
   });
 
   constructor() {

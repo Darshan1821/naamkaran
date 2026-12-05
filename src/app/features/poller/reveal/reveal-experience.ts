@@ -1,4 +1,6 @@
 import { Clipboard } from '@angular/cdk/clipboard';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,11 +41,12 @@ const PETALS = Array.from({ length: 16 }, (_, i) => ({
  */
 @Component({
   selector: 'app-reveal-experience',
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
+  imports: [TPipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reveal-experience.html',
 })
 export class RevealExperience {
+  protected readonly i18n = inject(I18n);
   private readonly toast = inject(ToastService);
   private readonly clipboard = inject(Clipboard);
 
@@ -87,7 +90,7 @@ export class RevealExperience {
   );
   protected readonly whatsappHref = computed(
     () =>
-      `https://wa.me/?text=${encodeURIComponent(`🎉 Our little one has a name! Find out here… ${this.shareUrl()}`)}`,
+      `https://wa.me/?text=${encodeURIComponent(`${this.i18n.t('🎉 Our little one has a name! Find out here…')} ${this.shareUrl()}`)}`,
   );
 
   private timers: ReturnType<typeof setTimeout>[] = [];
@@ -151,7 +154,7 @@ export class RevealExperience {
 
   protected async share(): Promise<void> {
     try {
-      await navigator.share({ title: '🎉 Meet our little one!', text: 'Our little one has a name!', url: this.shareUrl() });
+      await navigator.share({ title: this.i18n.t('🎉 Meet our little one!'), text: this.i18n.t('Our little one has a name!'), url: this.shareUrl() });
     } catch {
       /* cancelled */
     }

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, DOCUMENT, effect, inject, input } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { I18n } from '../../core/i18n/i18n.service';
 import { ACCENT_COLORS } from '../../core/models/couple.model';
 import { loadScriptFont } from '../../core/utils/fonts';
 import { PollerContext } from './poller-context';
@@ -45,6 +46,13 @@ export class PollerFrame {
 
   constructor() {
     effect(() => this.ctx.use(this.pollId()));
+    // The guest's language applies on poll pages only.
+    const i18n = inject(I18n);
+    i18n.onPoll.set(true);
+    inject(DestroyRef).onDestroy(() => {
+      i18n.onPoll.set(false);
+      i18n.pollDefault.set(null);
+    });
     // The script face is the only extra font, fetched only for families who chose it.
     const doc = inject(DOCUMENT);
     effect(() => {

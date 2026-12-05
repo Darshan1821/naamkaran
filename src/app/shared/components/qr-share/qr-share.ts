@@ -1,4 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,7 +12,7 @@ import { slugify } from '../../../core/utils/download';
 /** Link + Copy, QR code (downloadable PNG), WhatsApp and Web Share. */
 @Component({
   selector: 'app-qr-share',
-  imports: [MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatTooltipModule],
+  imports: [TPipe, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="share">
@@ -19,17 +20,17 @@ import { slugify } from '../../../core/utils/download';
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>{{ label() }}</mat-label>
           <input matInput readonly [value]="url()" (focus)="$any($event.target).select()" />
-          <button mat-icon-button matSuffix (click)="copy()" matTooltip="Copy link" aria-label="Copy link">
+          <button mat-icon-button matSuffix (click)="copy()" [matTooltip]="'Copy link' | t" [attr.aria-label]="'Copy link' | t">
             <mat-icon>content_copy</mat-icon>
           </button>
         </mat-form-field>
         <div class="row share-btns">
-          <button mat-flat-button (click)="copy()"><mat-icon>link</mat-icon> Copy link</button>
+          <button mat-flat-button (click)="copy()"><mat-icon>link</mat-icon> {{ 'Copy link' | t }}</button>
           <a mat-stroked-button class="wa" [href]="whatsappHref()" target="_blank" rel="noopener">
             <mat-icon>chat</mat-icon> WhatsApp
           </a>
           @if (canShare) {
-            <button mat-stroked-button (click)="nativeShare()"><mat-icon>ios_share</mat-icon> Share…</button>
+            <button mat-stroked-button (click)="nativeShare()"><mat-icon>ios_share</mat-icon> {{ 'Share…' | t }}</button>
           }
         </div>
         <ng-content />
@@ -38,7 +39,7 @@ import { slugify } from '../../../core/utils/download';
       <div class="qr">
         @if (qr()) {
           <img [src]="qr()" [alt]="'QR code for ' + url()" width="200" height="200" />
-          <button mat-button (click)="downloadQr()"><mat-icon>download</mat-icon> Download QR</button>
+          <button mat-button (click)="downloadQr()"><mat-icon>download</mat-icon> {{ 'Download QR' | t }}</button>
         } @else {
           <span class="skeleton" style="width: 200px; height: 200px"></span>
         }

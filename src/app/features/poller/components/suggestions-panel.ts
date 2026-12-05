@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,39 +12,39 @@ const STATUS_TEXT = { pending: 'Waiting for review', approved: 'Added to the bal
 /** "Suggest a name" button + the poller's own suggestions and their status. */
 @Component({
   selector: 'app-suggestions-panel',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [TPipe, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ctx.canSuggest() || ctx.mySuggestions().length) {
       <section class="sp nk-card">
         <div class="row">
           <div class="spacer">
-            <h3>Know a lovely name?</h3>
-            <p class="muted small sub">Suggest it to the parents — you can do this before or after voting.</p>
+            <h3>{{ 'Know a lovely name?' | t }}</h3>
+            <p class="muted small sub">{{ 'Suggest it to the parents — you can do this before or after voting.' | t }}</p>
           </div>
           @if (ctx.canSuggest() && ctx.voter()) {
             <button mat-stroked-button (click)="open()" [disabled]="remaining() <= 0">
-              <mat-icon>lightbulb</mat-icon> Suggest a name
+              <mat-icon>lightbulb</mat-icon> {{ 'Suggest a name' | t }}
             </button>
           }
         </div>
         @if (ctx.canSuggest() && !ctx.voter()) {
-          <p class="muted small">Sign in with Google above to suggest a name.</p>
+          <p class="muted small">{{ 'Sign in with Google above to suggest a name.' | t }}</p>
         }
         @if (ctx.mySuggestions().length) {
-          <h4 class="mine-h">Your suggestions</h4>
+          <h4 class="mine-h">{{ 'Your suggestions' | t }}</h4>
           <ul class="mine">
             @for (s of ctx.mySuggestions(); track s.id) {
               <li animate.enter="enter-fade">
                 <span class="name-display">{{ s.name }}</span>
                 <span class="tag" [class.tag-match]="s.status === 'approved'" [class.tag-nomatch]="s.status === 'rejected'">
-                  {{ statusText[s.status] }}
+                  {{ statusText[s.status] | t }}
                 </span>
               </li>
             }
           </ul>
           @if (remaining() <= 0) {
-            <p class="muted small">You've used all {{ ctx.poll()?.maxSuggestionsPerUser }} suggestions. Thank you!</p>
+            <p class="muted small">{{ "You've used all {n} suggestions. Thank you!" | t: { n: ctx.poll()?.maxSuggestionsPerUser ?? 0 } }}</p>
           }
         }
       </section>

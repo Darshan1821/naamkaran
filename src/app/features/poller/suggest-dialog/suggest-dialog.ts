@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -24,7 +25,7 @@ export interface SuggestDialogData {
 
 @Component({
   selector: 'app-suggest-dialog',
-  imports: [
+  imports: [TPipe, 
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
@@ -35,56 +36,56 @@ export interface SuggestDialogData {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>Suggest a name</h2>
+    <h2 mat-dialog-title>{{ 'Suggest a name' | t }}</h2>
     <form [formGroup]="form" (ngSubmit)="submit()">
       <mat-dialog-content>
         <p class="muted intro">
-          Have a favourite that's not on the list? The parents will review it.
+          {{ "Have a favourite that's not on the list? The parents will review it." | t }}
           @if (data.syllables.length) {
-            Names starting with <strong>{{ data.syllables.join(' · ') }}</strong> are traditional for this little one.
+            {{ 'Names starting with' | t }} <strong>{{ data.syllables.join(' · ') }}</strong> {{ 'are traditional for this little one.' | t }}
           }
         </p>
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-          <mat-label>Name</mat-label>
+          <mat-label>{{ 'Name' | t }}</mat-label>
           <input matInput formControlName="name" maxlength="40" autocomplete="off" cdkFocusInitial />
           <mat-hint align="end">{{ form.controls.name.value.length }}/40</mat-hint>
           @if (form.controls.name.hasError('required')) {
-            <mat-error>Please enter a name.</mat-error>
+            <mat-error>{{ 'Please enter a name.' | t }}</mat-error>
           } @else if (form.controls.name.hasError('pattern')) {
-            <mat-error>Use 2–40 letters, spaces, hyphens or apostrophes.</mat-error>
+            <mat-error>{{ 'Use 2–40 letters, spaces, hyphens or apostrophes.' | t }}</mat-error>
           } @else if (form.controls.name.hasError('duplicate')) {
-            <mat-error>That name is already on the list.</mat-error>
+            <mat-error>{{ 'That name is already on the list.' | t }}</mat-error>
           }
         </mat-form-field>
         @if (form.controls.name.valid && matches() === false && data.syllables.length) {
-          <p class="hint small"><mat-icon>info</mat-icon> This doesn't start with the suggested syllables — that's okay!</p>
+          <p class="hint small"><mat-icon>info</mat-icon> {{ "This doesn't start with the suggested syllables — that's okay!" | t }}</p>
         }
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-          <mat-label>{{ data.requireMeaning ? 'Meaning' : 'Meaning (optional)' }}</mat-label>
+          <mat-label>{{ (data.requireMeaning ? 'Meaning' : 'Meaning (optional)') | t }}</mat-label>
           <input matInput formControlName="meaning" maxlength="200" [required]="!!data.requireMeaning" />
           @if (data.requireMeaning) {
-            <mat-hint>The parents would love to know what it means</mat-hint>
+            <mat-hint>{{ 'The parents would love to know what it means' | t }}</mat-hint>
           }
           @if (data.requireMeaning) {
-            <mat-error>Please add the meaning (at least 2 letters)</mat-error>
+            <mat-error>{{ 'Please add the meaning (at least 2 letters)' | t }}</mat-error>
           }
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-          <mat-label>A note to the parents (optional)</mat-label>
+          <mat-label>{{ 'A note to the parents (optional)' | t }}</mat-label>
           <textarea matInput formControlName="note" rows="2" maxlength="300"></textarea>
         </mat-form-field>
-        <p class="muted small">You can suggest {{ data.remaining }} more {{ data.remaining === 1 ? 'name' : 'names' }}.</p>
+        <p class="muted small">{{ (data.remaining === 1 ? 'You can suggest {n} more name.' : 'You can suggest {n} more names.') | t: { n: data.remaining } }}</p>
         @if (error()) {
-          <p class="err" role="alert">{{ error() }}</p>
+          <p class="err" role="alert">{{ error() | t }}</p>
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>Cancel</button>
+        <button mat-button type="button" mat-dialog-close>{{ 'Cancel' | t }}</button>
         <button mat-flat-button type="submit" [disabled]="busy()">
           @if (busy()) {
             <mat-spinner diameter="18" />
           } @else {
-            Send suggestion
+            {{ 'Send suggestion' | t }}
           }
         </button>
       </mat-dialog-actions>

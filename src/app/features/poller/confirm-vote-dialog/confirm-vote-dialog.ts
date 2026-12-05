@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -29,12 +30,12 @@ export type ConfirmVoteResult = false | { identity: VoterIdentity; listed?: bool
 
 @Component({
   selector: 'app-confirm-vote-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule],
+  imports: [TPipe, MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.updating ? 'Update your vote?' : 'Ready to vote?' }}</h2>
+    <h2 mat-dialog-title>{{ (data.updating ? 'Update your vote?' : 'Ready to vote?') | t }}</h2>
     <mat-dialog-content>
-      <p class="muted">{{ data.updating ? 'Your new picks' : 'You picked' }}: {{ data.names.length }} {{ data.names.length === 1 ? 'name' : 'names' }}</p>
+      <p class="muted">{{ (data.updating ? (data.names.length === 1 ? 'Your new picks: {n} name' : 'Your new picks: {n} names') : (data.names.length === 1 ? 'You picked: {n} name' : 'You picked: {n} names')) | t: { n: data.names.length } }}</p>
       <ul class="picked">
         @for (n of data.names; track n; let i = $index) {
           <li class="name-display" animate.enter="enter-pop" [style.animation-delay.ms]="i * 70">
@@ -44,20 +45,20 @@ export type ConfirmVoteResult = false | { identity: VoterIdentity; listed?: bool
       </ul>
 
       <section class="who" aria-labelledby="who-h">
-        <h3 id="who-h">The parents will see this as</h3>
+        <h3 id="who-h">{{ 'The parents will see this as' | t }}</h3>
         @if (editing()) {
           <div class="who-fields">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Your name</mat-label>
+              <mat-label>{{ 'Your name' | t }}</mat-label>
               <input matInput [formControl]="name" maxlength="60" autocomplete="name" />
-              <mat-hint>e.g. “Nani (Asha)”</mat-hint>
+              <mat-hint>{{ 'e.g. “Nani (Asha)”' | t }}</mat-hint>
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>You are the baby's… (optional)</mat-label>
+              <mat-label>{{ "You are the baby's… (optional)" | t }}</mat-label>
               <mat-select [formControl]="relation">
-                <mat-option [value]="null">Prefer not to say</mat-option>
+                <mat-option [value]="null">{{ 'Prefer not to say' | t }}</mat-option>
                 @for (r of relations; track r) {
-                  <mat-option [value]="r">{{ labels[r] }}</mat-option>
+                  <mat-option [value]="r">{{ labels[r] | t }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -67,29 +68,29 @@ export type ConfirmVoteResult = false | { identity: VoterIdentity; listed?: bool
             <mat-icon aria-hidden="true">person</mat-icon>
             <strong>{{ name.value || data.googleName }}</strong>
             @if (relation.value) {
-              <span class="tag">{{ short(relation.value) }}</span>
+              <span class="tag">{{ short(relation.value) | t }}</span>
             }
-            <button mat-button type="button" class="edit" (click)="editing.set(true)">Edit</button>
+            <button mat-button type="button" class="edit" (click)="editing.set(true)">{{ 'Edit' | t }}</button>
           </p>
         }
         @if (data.askListed) {
           <mat-checkbox class="listed" [formControl]="listed">
-            Show my name in the “who voted” list
-            <span class="listed-hint">Others see your name{{ relation.value ? ' and relation' : '' }}, never your picks</span>
+            {{ 'Show my name in the “who voted” list' | t }}
+            <span class="listed-hint">{{ (relation.value ? 'Others see your name and relation, never your picks' : 'Others see your name, never your picks') | t }}</span>
           </mat-checkbox>
         }
       </section>
 
       @if (data.canChangeLater === false) {
-        <p class="banner"><mat-icon>lock</mat-icon> The parents have asked that votes stay as they are once submitted, so please check your picks.</p>
+        <p class="banner"><mat-icon>lock</mat-icon> {{ 'The parents have asked that votes stay as they are once submitted, so please check your picks.' | t }}</p>
       } @else {
-        <p class="banner"><mat-icon>edit_note</mat-icon> You can change your vote until the poll closes.</p>
+        <p class="banner"><mat-icon>edit_note</mat-icon> {{ 'You can change your vote until the poll closes.' | t }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button (click)="ref.close(false)">Go back</button>
+      <button mat-button (click)="ref.close(false)">{{ 'Go back' | t }}</button>
       <button mat-flat-button (click)="confirm()" cdkFocusInitial>
-        <mat-icon>how_to_vote</mat-icon> {{ data.updating ? 'Update my vote' : 'Submit my vote' }}
+        <mat-icon>how_to_vote</mat-icon> {{ (data.updating ? 'Update my vote' : 'Submit my vote') | t }}
       </button>
     </mat-dialog-actions>
   `,

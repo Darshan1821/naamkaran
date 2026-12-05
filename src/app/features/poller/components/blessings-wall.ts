@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,7 +24,7 @@ const SHOWN = 30;
 /** Blessings wall on the reveal page: one short wish per guest; the family shows or hides each. */
 @Component({
   selector: 'app-blessings-wall',
-  imports: [
+  imports: [TPipe, 
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -37,66 +38,66 @@ const SHOWN = 30;
   template: `
     <section class="bw" aria-labelledby="bw-h">
       <div class="bw-head">
-        <h2 id="bw-h"><mat-icon aria-hidden="true">volunteer_activism</mat-icon> Blessings for {{ babyName() }}</h2>
-        <p class="muted">Leave a little wish for the baby. {{ ctx.coupleName() }} will keep them as a keepsake.</p>
+        <h2 id="bw-h"><mat-icon aria-hidden="true">volunteer_activism</mat-icon> {{ 'Blessings for {name}' | t: { name: babyName() } }}</h2>
+        <p class="muted">{{ 'Leave a little wish for the baby. {family} will keep them as a keepsake.' | t: { family: ctx.coupleName() } }}</p>
       </div>
 
       @if (!ctx.voter()) {
         <app-sign-in-card heading="Sign in to leave a blessing" />
       } @else if (mine() === undefined) {
-        <div class="nk-card bw-form muted small">Loading…</div>
+        <div class="nk-card bw-form muted small">{{ 'Loading…' | t }}</div>
       } @else if (mine() && !editing()) {
         @if (mine(); as b) {
           <div class="nk-card bw-mine">
             <p class="bw-text">“{{ b.text }}”</p>
-            <p class="bw-by">— {{ b.name }}@if (b.relation) { <span class="tag tag-relation">{{ short(b.relation) }}</span> }</p>
+            <p class="bw-by">— {{ b.name }}@if (b.relation) { <span class="tag tag-relation">{{ short(b.relation) | t }}</span> }</p>
             <p class="small bw-status" [class]="'small bw-status s-' + b.status">
               @switch (b.status) {
-                @case ('pending') { <mat-icon aria-hidden="true">hourglass_top</mat-icon> Waiting for the family to see it }
-                @case ('approved') { <mat-icon aria-hidden="true">check_circle</mat-icon> On the wall. Thank you! }
-                @case ('hidden') { <mat-icon aria-hidden="true">visibility_off</mat-icon> The family is keeping this one private }
+                @case ('pending') { <mat-icon aria-hidden="true">hourglass_top</mat-icon> {{ 'Waiting for the family to see it' | t }} }
+                @case ('approved') { <mat-icon aria-hidden="true">check_circle</mat-icon> {{ 'On the wall. Thank you!' | t }} }
+                @case ('hidden') { <mat-icon aria-hidden="true">visibility_off</mat-icon> {{ 'The family is keeping this one private' | t }} }
               }
             </p>
             <div class="row">
               @if (b.status !== 'hidden') {
-                <button mat-button type="button" (click)="edit(b)"><mat-icon>edit</mat-icon> Edit</button>
+                <button mat-button type="button" (click)="edit(b)"><mat-icon>edit</mat-icon> {{ 'Edit' | t }}</button>
               }
-              <button mat-button type="button" (click)="remove()"><mat-icon>delete</mat-icon> Delete</button>
+              <button mat-button type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ 'Delete' | t }}</button>
             </div>
           </div>
         }
       } @else {
         <form class="nk-card bw-form" [formGroup]="form" (ngSubmit)="save()">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bw-wish">
-            <mat-label>Your blessing</mat-label>
-            <textarea matInput formControlName="text" rows="3" [maxlength]="max" placeholder="May you grow up surrounded by love and laughter…"></textarea>
+            <mat-label>{{ 'Your blessing' | t }}</mat-label>
+            <textarea matInput formControlName="text" rows="3" [maxlength]="max" [placeholder]="'May you grow up surrounded by love and laughter…' | t"></textarea>
             <mat-hint align="end">{{ form.controls.text.value.length }}/{{ max }}</mat-hint>
           </mat-form-field>
           <div class="bw-who">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>From</mat-label>
+              <mat-label>{{ 'From' | t }}</mat-label>
               <input matInput formControlName="name" [maxlength]="nameMax" autocomplete="name" />
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>You are the baby's… (optional)</mat-label>
+              <mat-label>{{ "You are the baby's… (optional)" | t }}</mat-label>
               <mat-select formControlName="relation">
-                <mat-option [value]="null">Prefer not to say</mat-option>
+                <mat-option [value]="null">{{ 'Prefer not to say' | t }}</mat-option>
                 @for (r of relations; track r) {
-                  <mat-option [value]="r">{{ labels[r] }}</mat-option>
+                  <mat-option [value]="r">{{ labels[r] | t }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           </div>
           <div class="row bw-actions">
             <span class="muted small grow">
-              {{ mode() === 'review' ? 'The family sees it first, then it appears on the wall.' : 'It appears on the wall straight away.' }}
+              {{ (mode() === 'review' ? 'The family sees it first, then it appears on the wall.' : 'It appears on the wall straight away.') | t }}
             </span>
             @if (editing()) {
-              <button mat-button type="button" (click)="editing.set(false)">Cancel</button>
+              <button mat-button type="button" (click)="editing.set(false)">{{ 'Cancel' | t }}</button>
             }
             <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">
               @if (busy()) { <mat-spinner diameter="18" /> } @else { <mat-icon>favorite</mat-icon> }
-              {{ editing() ? 'Save' : 'Send blessing' }}
+              {{ (editing() ? 'Save' : 'Send blessing') | t }}
             </button>
           </div>
         </form>
@@ -107,15 +108,15 @@ const SHOWN = 30;
           @for (b of shown(); track b.uid) {
             <li class="bw-card" animate.enter="enter-up">
               <p class="bw-text">“{{ b.text }}”</p>
-              <p class="bw-by">— {{ b.name }}@if (b.relation) { <span class="tag tag-relation">{{ short(b.relation) }}</span> }</p>
+              <p class="bw-by">— {{ b.name }}@if (b.relation) { <span class="tag tag-relation">{{ short(b.relation) | t }}</span> }</p>
             </li>
           }
         </ul>
         @if (others().length > shown().length) {
-          <div class="row center"><button mat-button type="button" (click)="limit.set(limit() + SHOWN)">Show more blessings</button></div>
+          <div class="row center"><button mat-button type="button" (click)="limit.set(limit() + SHOWN)">{{ 'Show more blessings' | t }}</button></div>
         }
       } @else if (wall() !== null && !mine()) {
-        <p class="muted small center-text">Be the first to bless {{ babyName() }} 💛</p>
+        <p class="muted small center-text">{{ 'Be the first to bless {name} 💛' | t: { name: babyName() } }}</p>
       }
     </section>
   `,

@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -35,7 +37,7 @@ type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | '
 
 @Component({
   selector: 'app-poll-page',
-  imports: [
+  imports: [TPipe, 
     PollHero,
     SignInCard,
     NameCard,
@@ -57,6 +59,7 @@ type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | '
   templateUrl: './poll-page.html',
 })
 export class PollPage {
+  protected readonly i18n = inject(I18n);
   readonly pollId = input.required<string>();
   /** `?change=1`: a voter who already voted is changing their picks. */
   readonly change = input<string>();
@@ -150,8 +153,8 @@ export class PollPage {
   protected readonly selectionText = computed(() => {
     const n = this.validSelected().length;
     const min = this.min();
-    if (n < min) return `${n} selected · pick at least ${min}`;
-    return `${n} of max ${this.max()} selected`;
+    if (n < min) return this.i18n.t('{n} selected · pick at least {min}', { n, min });
+    return this.i18n.t('{n} of max {max} selected', { n, max: this.max() });
   });
 
   constructor() {
@@ -199,7 +202,7 @@ export class PollPage {
     if (current.length >= this.max()) {
       this.shaking.set(true);
       setTimeout(() => this.shaking.set(false), 500);
-      this.toast.info(`You can choose up to ${this.max()} names. Remove one to pick another.`);
+      this.toast.info(this.i18n.t('You can choose up to {max} names. Remove one to pick another.', { max: this.max() }));
       return;
     }
     this.selected.set([...current, id]);

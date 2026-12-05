@@ -2,6 +2,7 @@ import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angul
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, Observable, of, switchMap } from 'rxjs';
 import { Ballot, isPollAcceptingVotes, isRevealLive, ListedVoter, NameOrder, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
+import { I18n } from '../../core/i18n/i18n.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NetworkService } from '../../core/services/network.service';
 import { PollsService } from '../../core/services/polls.service';
@@ -55,6 +56,7 @@ export class PollerContext {
   private readonly suggestionsSvc = inject(SuggestionsService);
   readonly auth = inject(AuthService);
   readonly network = inject(NetworkService);
+  private readonly i18n = inject(I18n);
 
   readonly pollId = signal<string | null>(null);
   /** Ticks every 15s so time-based states (opens/closes/reveal) update on their own. */
@@ -266,7 +268,7 @@ export class PollerContext {
   readonly shareMessage = computed(() => {
     const p = this.poll();
     return p
-      ? `🍼 ${p.coupleDisplayName} need your help choosing a name for their little one! Vote for your favourites here:`
-      : 'Help choose a baby name:';
+      ? this.i18n.t('🍼 {family} need your help choosing a name for their little one! Vote for your favourites here:', { family: p.coupleDisplayName })
+      : this.i18n.t('Help choose a baby name:');
   });
 }

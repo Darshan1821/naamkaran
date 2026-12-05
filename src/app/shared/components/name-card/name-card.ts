@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatIconModule } from '@angular/material/icon';
 import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
 
 /** Ballot card: a toggle button (aria-pressed) with the name in large display type. */
 @Component({
   selector: 'app-name-card',
-  imports: [MatIconModule],
+  imports: [TPipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
@@ -13,7 +14,7 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
       class="name-card"
       [class.selected]="selected()"
       [attr.aria-pressed]="selected()"
-      [attr.aria-label]="name().name + (name().meaning && showMeaning() ? ', meaning ' + name().meaning : '')"
+      [attr.aria-label]="name().meaning && showMeaning() ? ('{name}, meaning {meaning}' | t: { name: name().name, meaning: name().meaning! }) : name().name"
       (click)="toggle.emit()"
     >
       <span class="check" aria-hidden="true">
@@ -25,16 +26,16 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
       }
       <span class="tags">
         @if (showGender()) {
-          <span class="tag" [class]="'tag tag-' + name().gender">{{ genderLabels[name().gender] }}</span>
+          <span class="tag" [class]="'tag tag-' + name().gender">{{ genderLabels[name().gender] | t }}</span>
         }
         @if (name().origin && showOrigin()) {
           <span class="tag">{{ name().origin }}</span>
         }
         @if (isNew()) {
-          <span class="tag tag-new"><mat-icon>fiber_new</mat-icon>New since you voted</span>
+          <span class="tag tag-new"><mat-icon>fiber_new</mat-icon>{{ 'New since you voted' | t }}</span>
         }
         @if (name().source === 'suggestion') {
-          <span class="tag tag-suggested"><mat-icon>favorite</mat-icon>Suggested by family</span>
+          <span class="tag tag-suggested"><mat-icon>favorite</mat-icon>{{ 'Suggested by family' | t }}</span>
         }
       </span>
     </button>

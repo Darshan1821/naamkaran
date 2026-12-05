@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ import { PollerContext } from '../poller-context';
 
 @Component({
   selector: 'app-thank-you',
-  imports: [
+  imports: [TPipe, 
     PollHero,
     GuessCard,
     SignInCard,
@@ -66,7 +67,7 @@ import { PollerContext } from '../poller-context';
   `,
   template: `
     @if (ctx.poll() === null) {
-      <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you." />
+      <app-not-found [title]="'This poll link doesn\\'t look right' | t" [message]="'Please check the link the parents shared with you.' | t" />
     } @else if (ctx.poll(); as poll) {
       <app-poll-hero [poll]="poll" [cover]="ctx.cover()" [compact]="true" />
       <div class="poller-page">
@@ -88,10 +89,10 @@ import { PollerContext } from '../poller-context';
               <circle cx="24" cy="70" r="3" fill="#8FB9A8" />
               <circle cx="98" cy="78" r="4" fill="#E8A33D" />
             </svg>
-            <h1>Thank you{{ name() ? ', ' + name() : '' }}!</h1>
-            <p class="muted">Your vote means the world to {{ poll.coupleDisplayName }}.</p>
+            <h1>{{ name() ? ('Thank you, {name}!' | t: { name: name() }) : ('Thank you!' | t) }}</h1>
+            <p class="muted">{{ 'Your vote means the world to {family}.' | t: { family: poll.coupleDisplayName } }}</p>
             <p class="picks">
-              You voted for:
+              {{ 'You voted for:' | t }}
               @for (n of ctx.myPickNames(); track n; let last = $last) {
                 <strong class="name-display">{{ n }}</strong>{{ last ? '' : ', ' }}
               }
@@ -101,13 +102,13 @@ import { PollerContext } from '../poller-context';
               @if (newCount()) {
                 <p class="new-names" role="status">
                   <mat-icon>fiber_new</mat-icon>
-                  {{ newCount() }} new {{ newCount() === 1 ? 'name has' : 'names have' }} been added since you voted.
+                  {{ (newCount() === 1 ? '{n} new name has been added since you voted.' : '{n} new names have been added since you voted.') | t: { n: newCount() } }}
                 </p>
               }
               <a mat-stroked-button class="change-btn" [routerLink]="['/p', poll.id]" [queryParams]="{ change: 1 }">
-                <mat-icon>edit</mat-icon> Change my vote
+                <mat-icon>edit</mat-icon> {{ 'Change my vote' | t }}
               </a>
-              <p class="muted small change-note">You can change your picks until the poll closes.</p>
+              <p class="muted small change-note">{{ 'You can change your picks until the poll closes.' | t }}</p>
               </div>
             }
           </section>
@@ -115,13 +116,13 @@ import { PollerContext } from '../poller-context';
           <app-guess-card />
 
           <section class="nk-card">
-            <h3>Share this poll with family</h3>
-            <p class="muted small">The more voices, the merrier!</p>
-            <app-qr-share [url]="ctx.pollUrl()" [message]="ctx.shareMessage()" [shareTitle]="poll.title" [showQr]="false" label="Poll link" />
+            <h3>{{ 'Share this poll with family' | t }}</h3>
+            <p class="muted small">{{ 'The more voices, the merrier!' | t }}</p>
+            <app-qr-share [url]="ctx.pollUrl()" [message]="ctx.shareMessage()" [shareTitle]="poll.title" [showQr]="false" [label]="'Poll link' | t" />
           </section>
 
           <a mat-button class="all-votes" routerLink="/me/votes">
-            <mat-icon>how_to_vote</mat-icon> See all your votes <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            <mat-icon>how_to_vote</mat-icon> {{ 'See all your votes' | t }} <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </a>
 
           <app-suggestions-panel />
@@ -130,8 +131,8 @@ import { PollerContext } from '../poller-context';
         }
 
         <footer class="poller-foot muted small">
-          <a [routerLink]="['/p', poll.id, 'results']">Results</a> ·
-          <a [routerLink]="['/p', poll.id, 'reveal']">Name reveal</a> ·
+          <a [routerLink]="['/p', poll.id, 'results']">{{ 'Results' | t }}</a> ·
+          <a [routerLink]="['/p', poll.id, 'reveal']">{{ 'Name reveal' | t }}</a> ·
           <a routerLink="/">Naamkaran</a>
         </footer>
       </div>

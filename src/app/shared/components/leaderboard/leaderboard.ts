@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatIconModule } from '@angular/material/icon';
 import { Ballot, PollName, ResultsMode } from '../../../core/models/poll.model';
 import { computeTally, medal } from '../../../core/utils/tally';
@@ -12,7 +13,7 @@ const ROW_H = 76;
  */
 @Component({
   selector: 'app-leaderboard',
-  imports: [MatIconModule],
+  imports: [TPipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (showVoterCount()) {
@@ -20,7 +21,7 @@ const ROW_H = 76;
         <mat-icon class="icon-filled">groups</mat-icon>
         <span aria-live="polite">
           <strong>{{ tally().totalVoters }}</strong>
-          {{ tally().totalVoters === 1 ? 'family member has' : 'family members have' }} voted
+          {{ (tally().totalVoters === 1 ? 'family member has voted' : 'family members have voted') | t }}
         </span>
       </div>
     }
@@ -28,11 +29,11 @@ const ROW_H = 76;
     @if (picksInTop5() > 0) {
       <p class="lb-picks" animate.enter="enter-pop">
         <mat-icon class="icon-filled">favorite</mat-icon>
-        {{ picksInTop5() }} of your picks {{ picksInTop5() === 1 ? 'is' : 'are' }} in the top 5!
+        {{ (picksInTop5() === 1 ? '{n} of your picks is in the top 5!' : '{n} of your picks are in the top 5!') | t: { n: picksInTop5() } }}
       </p>
     }
 
-    <ol class="lb" [style.height.px]="visible().length * rowH" aria-label="Leaderboard">
+    <ol class="lb" [style.height.px]="visible().length * rowH" [attr.aria-label]="'Leaderboard' | t">
       @for (row of stableRows(); track row.name.id) {
         @if (row.position < visible().length) {
           <li
@@ -41,14 +42,14 @@ const ROW_H = 76;
             [class.top]="row.rank <= 3 && row.votes > 0"
             [style.transform]="'translateY(' + row.position * rowH + 'px)'"
             animate.enter="enter-fade"
-            [attr.aria-label]="row.name.name + ': ' + row.votes + ' votes, rank ' + row.rank"
+            [attr.aria-label]="'{name}: {votes} votes, rank {rank}' | t: { name: row.name.name, votes: row.votes, rank: row.rank }"
           >
             <span class="lb-rank">{{ medal(row.rank, row.votes) || row.rank }}</span>
             <span class="lb-main">
               <span class="lb-name">
                 <span class="name-display">{{ row.name.name }}</span>
                 @if (myPicks().includes(row.name.id)) {
-                  <span class="tag tag-suggested"><mat-icon>favorite</mat-icon>Your pick</span>
+                  <span class="tag tag-suggested"><mat-icon>favorite</mat-icon>{{ 'Your pick' | t }}</span>
                 }
               </span>
               @if (row.name.meaning) {
@@ -66,7 +67,7 @@ const ROW_H = 76;
     </ol>
 
     @if (hiddenCount() > 0) {
-      <p class="muted lb-more">and {{ hiddenCount() }} more {{ hiddenCount() === 1 ? 'name' : 'names' }}</p>
+      <p class="muted lb-more">{{ (hiddenCount() === 1 ? 'and {n} more name' : 'and {n} more names') | t: { n: hiddenCount() } }}</p>
     }
   `,
 })

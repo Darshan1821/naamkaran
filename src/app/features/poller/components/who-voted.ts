@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatIconModule } from '@angular/material/icon';
 import { relationShort } from '../../../core/models/relation.model';
 import { PollerContext } from '../poller-context';
@@ -8,26 +9,26 @@ const SHOWN = 24;
 /** Public "who voted" list: only voters who chose to appear, names and relations only (never picks). */
 @Component({
   selector: 'app-who-voted',
-  imports: [MatIconModule],
+  imports: [TPipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ctx.poll()?.display?.showWhoVoted && list().length) {
       <section class="nk-card who-voted" aria-labelledby="wv-h">
-        <h2 id="wv-h"><mat-icon aria-hidden="true">groups</mat-icon> Who has voted</h2>
+        <h2 id="wv-h"><mat-icon aria-hidden="true">groups</mat-icon> {{ 'Who has voted' | t }}</h2>
         <ul>
           @for (v of shown(); track v.uid) {
             <li>
               <span class="wv-name">{{ v.name }}</span>
               @if (v.relation) {
-                <span class="tag tag-relation">{{ short(v.relation) }}</span>
+                <span class="tag tag-relation">{{ short(v.relation) | t }}</span>
               }
             </li>
           }
         </ul>
         @if (more()) {
-          <p class="muted small">and {{ more() }} more</p>
+          <p class="muted small">{{ 'and {n} more' | t: { n: more() } }}</p>
         }
-        <p class="muted small wv-note">Only people who chose to be listed. Nobody can see who picked which name.</p>
+        <p class="muted small wv-note">{{ 'Only people who chose to be listed. Nobody can see who picked which name.' | t }}</p>
       </section>
     }
   `,

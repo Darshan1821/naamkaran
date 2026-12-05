@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { I18n } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { LangMenu } from '../../shared/components/lang-menu/lang-menu';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,7 +24,7 @@ const RETURN_KEY = 'nk-return-to';
  */
 @Component({
   selector: 'app-public-shell',
-  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, AccountButton, ThemeToggle],
+  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, AccountButton, ThemeToggle, LangMenu, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="pub-header">
@@ -42,6 +45,12 @@ const RETURN_KEY = 'nk-return-to';
         </a>
       }
       <span class="spacer"></span>
+      @if (i18n.onPoll()) {
+        <!-- Deferred so the landing page doesn't download the menu. -->
+        @defer (on immediate) {
+          <app-lang-menu />
+        }
+      }
       <!-- Signed-in pollers change the theme in the account menu; the quick toggle is for everyone else. -->
       @if (loadAccount()) {
         @defer (on immediate) {
@@ -52,7 +61,7 @@ const RETURN_KEY = 'nk-return-to';
       } @else {
         <!-- First visit, no saved session: don't load Firebase on the landing page. -->
         <app-theme-toggle />
-        <a mat-flat-button class="sign-in" routerLink="/me/votes">Sign in</a>
+        <a mat-flat-button class="sign-in" routerLink="/me/votes">{{ 'Sign in' | t }}</a>
       }
     </header>
     <router-outlet />
@@ -128,6 +137,7 @@ const RETURN_KEY = 'nk-return-to';
   `,
 })
 export class PublicShell {
+  protected readonly i18n = inject(I18n);
   private readonly router = inject(Router);
 
   private readonly url = toSignal(

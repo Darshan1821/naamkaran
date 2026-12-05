@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -23,7 +25,7 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
 /** Public reveal page: no sign-in needed. */
 @Component({
   selector: 'app-reveal-page',
-  imports: [RevealExperience, BlessingsWall, Countdown, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
+  imports: [TPipe, RevealExperience, BlessingsWall, Countdown, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .keepsake-links {
@@ -37,15 +39,15 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
         <div class="poller-page"><app-skeleton variant="block" [count]="1" [height]="420" /></div>
       }
       @case ('missing') {
-        <app-not-found title="This link doesn't look right" message="Please check the link the parents shared with you." />
+        <app-not-found [title]="'This link doesn\\'t look right' | t" [message]="'Please check the link the parents shared with you.' | t" />
       }
       @case ('none') {
         <main class="reveal-wait hero-bg hero-bg-center">
           <div class="rw-inner" animate.enter="enter-up">
             <div class="eyebrow">{{ ctx.coupleName() }}</div>
-            <h1>The name hasn't been revealed yet</h1>
-            <p class="muted">Stay tuned! The parents will share it soon.</p>
-            <a mat-flat-button [routerLink]="['/p', pollId()]"><mat-icon>how_to_vote</mat-icon> Go to the poll</a>
+            <h1>{{ "The name hasn't been revealed yet" | t }}</h1>
+            <p class="muted">{{ 'Stay tuned! The parents will share it soon.' | t }}</p>
+            <a mat-flat-button [routerLink]="['/p', pollId()]"><mat-icon>how_to_vote</mat-icon> {{ 'Go to the poll' | t }}</a>
           </div>
         </main>
       }
@@ -53,8 +55,8 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
         @if (ctx.poll(); as poll) {
           <main class="reveal-wait hero-bg hero-bg-center">
             <div class="rw-inner" animate.enter="enter-up">
-              <div class="eyebrow">The big reveal</div>
-              <h1>{{ poll.coupleDisplayName }} will reveal our little one's name in</h1>
+              <div class="eyebrow">{{ 'The big reveal' | t }}</div>
+              <h1>{{ "{family} will reveal our little one's name in" | t: { family: poll.coupleDisplayName } }}</h1>
               @if (poll.revealAt) {
                 <app-countdown [target]="poll.revealAt" size="big" (reached)="fetch()" />
                 <p class="muted">{{ revealWhen() }}</p>
@@ -62,15 +64,15 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
               <div class="baby-card rw-baby">
                 <span [class]="'baby-icon sex-' + poll.babySex"><mat-icon class="icon-filled">{{ sexIcon() }}</mat-icon></span>
                 <div class="baby-meta">
-                  @if (poll.babyDob && poll.display.showDob) { <strong>Born {{ dob() }}</strong> }
+                  @if (poll.babyDob && poll.display.showDob) { <strong>{{ 'Born {date}' | t: { date: dob() } }}</strong> }
                   @if (poll.rashiLabel && poll.display.showRashi) {
                     <span class="muted">{{ poll.rashiLabel }} · {{ poll.nakshatraLabel }}</span>
                   }
                 </div>
               </div>
               <div class="row rw-actions">
-                <button mat-flat-button (click)="addToCalendar()"><mat-icon>event</mat-icon> Add to calendar</button>
-                <a mat-button [routerLink]="['/p', poll.id]">Back to the poll</a>
+                <button mat-flat-button (click)="addToCalendar()"><mat-icon>event</mat-icon> {{ 'Add to calendar' | t }}</button>
+                <a mat-button [routerLink]="['/p', poll.id]">{{ 'Back to the poll' | t }}</a>
               </div>
             </div>
           </main>
@@ -80,8 +82,8 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
         <main class="reveal-wait hero-bg hero-bg-center">
           <div class="rw-inner">
             <div class="rx-spark" aria-hidden="true">✦</div>
-            <h1>Getting the envelope ready…</h1>
-            <p class="muted" aria-live="polite">{{ fetchMessage() }}</p>
+            <h1>{{ 'Getting the envelope ready…' | t }}</h1>
+            <p class="muted" aria-live="polite">{{ fetchMessage() | t }}</p>
           </div>
         </main>
       }
@@ -104,16 +106,17 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
               }
             }
             <div class="row keepsake-links">
-              <a mat-stroked-button [routerLink]="['/p', pollId(), 'certificate']"><mat-icon>workspace_premium</mat-icon> Naming certificate</a>
+              <a mat-stroked-button [routerLink]="['/p', pollId(), 'certificate']"><mat-icon>workspace_premium</mat-icon> {{ 'Naming certificate' | t }}</a>
             </div>
           }
-          <p class="poller-foot muted small"><a [routerLink]="['/p', pollId()]">Back to the poll</a></p>
+          <p class="poller-foot muted small"><a [routerLink]="['/p', pollId()]">{{ 'Back to the poll' | t }}</a></p>
         }
       }
     }
   `,
 })
 export class RevealPage {
+  protected readonly i18n = inject(I18n);
   readonly pollId = input.required<string>();
   protected readonly ctx = inject(PollerContext);
   private readonly revealSvc = inject(RevealService);
@@ -144,11 +147,11 @@ export class RevealPage {
 
   protected readonly sexIcon = computed(() => SEX_ICONS[this.ctx.poll()?.babySex ?? 'unspecified']);
   protected readonly dob = computed(() =>
-    formatDate(this.ctx.poll()?.babyDob, { day: 'numeric', month: 'long', year: 'numeric' }),
+    formatDate(this.ctx.poll()?.babyDob, { day: 'numeric', month: 'long', year: 'numeric' }, this.i18n.locale()),
   );
   protected readonly revealWhen = computed(() => {
     const at = this.ctx.poll()?.revealAt;
-    return at ? at.toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' }) : '';
+    return at ? at.toLocaleString(this.i18n.locale(), { dateStyle: 'full', timeStyle: 'short' }) : '';
   });
 
   protected readonly pickedByMe = computed(() => {

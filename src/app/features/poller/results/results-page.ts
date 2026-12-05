@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -12,11 +13,11 @@ import { PollerContext } from '../poller-context';
 
 @Component({
   selector: 'app-results-page',
-  imports: [PollHero, ResultsSection, RevealCountdownCard, SignInCard, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
+  imports: [TPipe, PollHero, ResultsSection, RevealCountdownCard, SignInCard, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ctx.poll() === null) {
-      <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you." />
+      <app-not-found [title]="'This poll link doesn\\'t look right' | t" [message]="'Please check the link the parents shared with you.' | t" />
     } @else if (ctx.poll(); as poll) {
       <app-poll-hero [poll]="poll" [cover]="ctx.cover()" [compact]="true" />
       <div class="poller-page">
@@ -25,14 +26,14 @@ import { PollerContext } from '../poller-context';
         }
         @if (ctx.revealLive()) {
           <a mat-flat-button class="reveal-cta" [routerLink]="['/p', poll.id, 'reveal']">
-            <mat-icon>celebration</mat-icon> The name has been revealed — see it now!
+            <mat-icon>celebration</mat-icon> {{ 'The name has been revealed — see it now!' | t }}
           </a>
         }
         @if (!ctx.isClosed() && poll.resultsVisibility === 'after-vote' && !ctx.voter() && ctx.user() !== undefined) {
           <app-sign-in-card heading="Already voted? Sign in to see live results" />
         }
         <app-results-section />
-        <a mat-button [routerLink]="['/p', poll.id]"><mat-icon>arrow_back</mat-icon> Back to the poll</a>
+        <a mat-button [routerLink]="['/p', poll.id]"><mat-icon>arrow_back</mat-icon> {{ 'Back to the poll' | t }}</a>
       </div>
     } @else {
       <div class="poller-page"><app-skeleton variant="rows" [count]="6" /></div>

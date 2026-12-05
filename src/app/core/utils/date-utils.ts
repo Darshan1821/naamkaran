@@ -1,8 +1,8 @@
 export const LOCALE = 'en-IN';
 
-export function formatDate(d: Date | null | undefined, opts?: Intl.DateTimeFormatOptions): string {
+export function formatDate(d: Date | null | undefined, opts?: Intl.DateTimeFormatOptions, locale = LOCALE): string {
   if (!d) return '';
-  return d.toLocaleDateString(LOCALE, opts ?? { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locale, opts ?? { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatDateTime(d: Date | null | undefined): string {

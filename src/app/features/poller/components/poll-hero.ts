@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, inject } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatIconModule } from '@angular/material/icon';
 import { SEX_ICONS, SEX_LABELS } from '../../../core/models/baby.model';
 import { Poll } from '../../../core/models/poll.model';
@@ -9,18 +11,18 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
 /** Public hero: couple, welcome note, baby info card and starting syllables. */
 @Component({
   selector: 'app-poll-hero',
-  imports: [MatIconModule, SyllableChips, Countdown],
+  imports: [TPipe, MatIconModule, SyllableChips, Countdown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="poll-hero hero-bg">
       <div class="poll-hero-inner" animate.enter="enter-up">
         @if (cover(); as src) {
-          <img class="hero-cover" [class.compact]="compact()" [src]="src" alt="A photo from the family" />
+          <img class="hero-cover" [class.compact]="compact()" [src]="src" [alt]="'A photo from the family' | t" />
         }
         <div class="eyebrow">{{ poll().title }}</div>
         <h1>
           {{ poll().coupleDisplayName }}
-          <span class="muted-h">{{ compact() ? '' : 'are expecting your help!' }}</span>
+          <span class="muted-h">{{ compact() ? '' : ('are expecting your help!' | t) }}</span>
         </h1>
         @if (poll().message && poll().display.showMessage && !compact()) {
           <blockquote class="welcome">“{{ poll().message }}”</blockquote>
@@ -33,11 +35,11 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
           <div class="baby-meta">
             @if (poll().babyNickname; as nick) {
               <strong class="nickname name-display">“{{ nick }}”</strong>
-              <span>{{ sexLabel() }}@if (poll().babyDob && poll().display.showDob) { · born {{ dob() }} }</span>
+              <span>{{ sexLabel() | t }}@if (poll().babyDob && poll().display.showDob) { · {{ 'born {date}' | t: { date: dob() } }} }</span>
             } @else {
-              <strong>{{ sexLabel() }}</strong>
+              <strong>{{ sexLabel() | t }}</strong>
               @if (poll().babyDob && poll().display.showDob) {
-                <span>Born {{ dob() }}</span>
+                <span>{{ 'Born {date}' | t: { date: dob() } }}</span>
               }
             }
             @if (poll().rashiLabel && poll().display.showRashi) {
@@ -48,14 +50,14 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
 
         @if (poll().syllables.length && !compact()) {
           <div class="syllables">
-            <p class="syl-lead">Names starting with</p>
+            <p class="syl-lead">{{ 'Names starting with' | t }}</p>
             <app-syllable-chips [syllables]="poll().syllables" />
           </div>
         }
 
         @if (showCloseCountdown() && poll().closesAt; as closes) {
           <div class="closes">
-            <span class="muted small">Voting closes in</span>
+            <span class="muted small">{{ 'Voting closes in' | t }}</span>
             <app-countdown [target]="closes" />
           </div>
         }
@@ -64,6 +66,7 @@ import { SyllableChips } from '../../../shared/components/syllable-chips/syllabl
   `,
 })
 export class PollHero {
+  protected readonly i18n = inject(I18n);
   readonly poll = input.required<Poll>();
   readonly compact = input(false);
   readonly showCloseCountdown = input(false);
@@ -75,5 +78,5 @@ export class PollHero {
     const s = this.poll().babySex;
     return s === 'unspecified' ? 'Our little one' : `Baby ${SEX_LABELS[s].toLowerCase()}`;
   });
-  protected readonly dob = computed(() => formatDate(this.poll().babyDob, { day: 'numeric', month: 'long', year: 'numeric' }));
+  protected readonly dob = computed(() => formatDate(this.poll().babyDob, { day: 'numeric', month: 'long', year: 'numeric' }, this.i18n.locale()));
 }

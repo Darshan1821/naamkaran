@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, Injectable, signal } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -22,17 +23,17 @@ export interface ConfirmData {
 
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule],
+  imports: [TPipe, MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title class="title">
       @if (data.icon || data.danger) {
         <mat-icon [class.danger]="data.danger">{{ data.icon ?? 'warning' }}</mat-icon>
       }
-      {{ data.title }}
+      {{ data.title | t }}
     </h2>
     <mat-dialog-content>
-      <p class="msg">{{ data.message }}</p>
+      <p class="msg">{{ data.message | t }}</p>
       @if (data.requireText) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label>Type “{{ data.requireText }}” to confirm</mat-label>
@@ -47,14 +48,14 @@ export interface ConfirmData {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button [mat-dialog-close]="undefined">{{ data.cancelText ?? 'Cancel' }}</button>
+      <button mat-button [mat-dialog-close]="undefined">{{ (data.cancelText ?? 'Cancel') | t }}</button>
       <button
         mat-flat-button
         [class.danger-btn]="data.danger"
         [disabled]="!canConfirm()"
         [mat-dialog-close]="data.inputLabel ? { text: typed() } : true"
       >
-        {{ data.confirmText ?? 'Confirm' }}
+        {{ (data.confirmText ?? 'Confirm') | t }}
       </button>
     </mat-dialog-actions>
   `,

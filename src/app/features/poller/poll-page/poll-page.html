@@ -1,6 +1,6 @@
 @if (!ctx.network.online()) {
   <div class="offline-banner banner" role="status">
-    <mat-icon>cloud_off</mat-icon> You're offline. Voting will be available when you reconnect.
+    <mat-icon>cloud_off</mat-icon> {{ "You're offline. Voting will be available when you reconnect." | t }}
   </div>
 }
 
@@ -13,7 +13,7 @@
   }
 
   @case ('missing') {
-    <app-not-found title="This poll link doesn't look right" message="Please check the link the parents shared with you, or ask them to send it again." />
+    <app-not-found [title]="'This poll link doesn\'t look right' | t" [message]="'Please check the link the parents shared with you, or ask them to send it again.' | t" />
   }
 
   @default {
@@ -23,7 +23,7 @@
       <div class="poller-page">
         @if (ctx.isHost()) {
           <a class="host-chip" [routerLink]="['/family/polls', poll.id]">
-            <mat-icon>admin_panel_settings</mat-icon> You're a host of this poll · Manage
+            <mat-icon>admin_panel_settings</mat-icon> {{ "You're a host of this poll · Manage" | t }}
           </a>
         }
         @if (ctx.revealScheduled() && poll.revealAt) {
@@ -34,17 +34,17 @@
           @case ('draft') {
             <div class="state-card nk-card" animate.enter="enter-up">
               <mat-icon class="state-icon icon-filled">hourglass_top</mat-icon>
-              <h2>This poll isn't open yet</h2>
-              <p class="muted">The parents are still getting things ready. Please check back soon!</p>
+              <h2>{{ "This poll isn't open yet" | t }}</h2>
+              <p class="muted">{{ 'The parents are still getting things ready. Please check back soon!' | t }}</p>
             </div>
           }
 
           @case ('not-open-yet') {
             <div class="state-card nk-card" animate.enter="enter-up">
               <mat-icon class="state-icon icon-filled">event</mat-icon>
-              <h2>Voting opens soon</h2>
+              <h2>{{ 'Voting opens soon' | t }}</h2>
               @if (poll.opensAt) {
-                <p class="muted">Come back on {{ poll.opensAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) }} to cast your vote.</p>
+                <p class="muted">{{ 'Come back on {date} to cast your vote.' | t: { date: poll.opensAt.toLocaleString(i18n.locale(), { dateStyle: 'medium', timeStyle: 'short' }) } }}</p>
               }
             </div>
           }
@@ -52,10 +52,10 @@
           @case ('closed') {
             <div class="state-card nk-card" animate.enter="enter-up">
               <mat-icon class="state-icon icon-filled">volunteer_activism</mat-icon>
-              <h2>Voting has closed. Thank you!</h2>
-              <p class="muted">Thank you to everyone who helped {{ poll.coupleDisplayName }} choose.</p>
+              <h2>{{ 'Voting has closed. Thank you!' | t }}</h2>
+              <p class="muted">{{ 'Thank you to everyone who helped {family} choose.' | t: { family: poll.coupleDisplayName } }}</p>
               @if (ctx.hasVoted()) {
-                <p>You voted for: <strong>{{ ctx.myPickNames().join(', ') }}</strong></p>
+                <p>{{ 'You voted for:' | t }} <strong>{{ ctx.myPickNames().join(', ') }}</strong></p>
               }
             </div>
             @if (poll.resultsVisibility !== 'admin-only') {
@@ -84,17 +84,19 @@
 
             <section class="ballot" aria-labelledby="ballot-h">
               <div class="ballot-head">
-                <h2 id="ballot-h">{{ changing() ? 'Change your vote' : 'Pick your favourites' }}</h2>
+                <h2 id="ballot-h">{{ (changing() ? 'Change your vote' : 'Pick your favourites') | t }}</h2>
                 @if (changing()) {
                   <p class="muted">
-                    Your current picks are selected. Tap names to add or remove them, then update your vote.
-                    <a [routerLink]="['/p', poll.id, 'thank-you']">Keep my current vote</a>
+                    {{ 'Your current picks are selected. Tap names to add or remove them, then update your vote.' | t }}
+                    <a [routerLink]="['/p', poll.id, 'thank-you']">{{ 'Keep my current vote' | t }}</a>
                   </p>
                 } @else {
                 <p class="muted">
-                  Tap the names you love — you can choose
-                  @if (min() > 1) { at least {{ min() }} and }
-                  up to {{ max() }}.
+                  @if (min() > 1) {
+                    {{ 'Tap the names you love — you can choose at least {min} and up to {max}.' | t: { min: min(), max: max() } }}
+                  } @else {
+                    {{ 'Tap the names you love — you can choose up to {max}.' | t: { max: max() } }}
+                  }
                 </p>
                 }
               </div>
@@ -102,11 +104,11 @@
               <div class="filters">
                 <div class="search-row">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
-                  <mat-label>Search names or meanings</mat-label>
+                  <mat-label>{{ 'Search names or meanings' | t }}</mat-label>
                   <mat-icon matPrefix>search</mat-icon>
                   <input matInput [value]="search()" (input)="search.set($any($event.target).value)" autocomplete="off" />
                   @if (search()) {
-                    <button mat-icon-button matSuffix (click)="search.set('')" aria-label="Clear search"><mat-icon>close</mat-icon></button>
+                    <button mat-icon-button matSuffix (click)="search.set('')" [attr.aria-label]="'Clear search' | t"><mat-icon>close</mat-icon></button>
                   }
                 </mat-form-field>
                 <button
@@ -118,18 +120,18 @@
                   aria-controls="name-filters"
                 >
                   <mat-icon>tune</mat-icon>
-                  Filters@if (activeFilterCount()) { ({{ activeFilterCount() }}) }
+                  {{ 'Filters' | t }}@if (activeFilterCount()) { ({{ activeFilterCount() }}) }
                 </button>
                 </div>
                 <div id="name-filters" class="filter-chips" [class.open]="filtersOpen()">
-                <mat-chip-listbox aria-label="Filter by starting syllable" class="chip-row">
+                <mat-chip-listbox [attr.aria-label]="'Filter by starting syllable' | t" class="chip-row">
                   @for (s of poll.syllables; track s) {
                     <mat-chip-option [selected]="syllableFilter() === s" (selectionChange)="syllableFilter.set($event.selected ? s : null)">{{ s }}</mat-chip-option>
                   }
                 </mat-chip-listbox>
-                <mat-chip-listbox aria-label="Filter by gender" class="chip-row">
+                <mat-chip-listbox [attr.aria-label]="'Filter by gender' | t" class="chip-row">
                   @for (g of genders; track g.key) {
-                    <mat-chip-option [selected]="genderFilter() === g.key" (selectionChange)="genderFilter.set($event.selected ? g.key : null)">{{ g.label }}</mat-chip-option>
+                    <mat-chip-option [selected]="genderFilter() === g.key" (selectionChange)="genderFilter.set($event.selected ? g.key : null)">{{ g.label | t }}</mat-chip-option>
                   }
                 </mat-chip-listbox>
                 </div>
@@ -139,13 +141,13 @@
                 <app-skeleton variant="cards" [count]="6" />
               } @else if (ctx.names().length === 0) {
                 <div class="state-card nk-card">
-                  <h3>No names yet</h3>
-                  <p class="muted">The parents haven't added names to this poll yet. Why not suggest one below?</p>
+                  <h3>{{ 'No names yet' | t }}</h3>
+                  <p class="muted">{{ "The parents haven't added names to this poll yet. Why not suggest one below?" | t }}</p>
                 </div>
               } @else if (filtered().length === 0) {
                 <div class="state-card nk-card">
-                  <h3>No names match your filters</h3>
-                  <button mat-button (click)="clearFilters()">Clear filters</button>
+                  <h3>{{ 'No names match your filters' | t }}</h3>
+                  <button mat-button (click)="clearFilters()">{{ 'Clear filters' | t }}</button>
                 </div>
               } @else {
                 <div class="name-grid">
@@ -169,7 +171,7 @@
             <app-suggestions-panel />
             <app-who-voted />
 
-            <div class="ballot-bar" [class.shake]="shaking()" role="region" aria-label="Your selection">
+            <div class="ballot-bar" [class.shake]="shaking()" role="region" [attr.aria-label]="'Your selection' | t">
               <div class="ballot-bar-inner">
                 <div class="bar-info">
                   <span class="bar-count" aria-live="polite">{{ selectionText() }}</span>
@@ -177,7 +179,7 @@
                     @for (n of selectedNames(); track n.id) {
                       <span class="bar-chip" animate.enter="enter-pop">
                         {{ n.name }}
-                        <button type="button" (click)="toggle(n.id)" [attr.aria-label]="'Remove ' + n.name"><mat-icon>close</mat-icon></button>
+                        <button type="button" (click)="toggle(n.id)" [attr.aria-label]="'Remove {name}' | t: { name: n.name }"><mat-icon>close</mat-icon></button>
                       </span>
                     }
                   </div>
@@ -188,7 +190,7 @@
                   } @else {
                     <mat-icon>how_to_vote</mat-icon>
                   }
-                  {{ changing() ? (unchanged() ? 'No changes yet' : 'Update vote') : 'Submit vote' }}
+                  {{ (changing() ? (unchanged() ? 'No changes yet' : 'Update vote') : 'Submit vote') | t }}
                 </button>
               </div>
             </div>
@@ -196,8 +198,8 @@
         }
 
         <footer class="poller-foot muted small">
-          <a [routerLink]="['/p', poll.id, 'results']">Results</a> ·
-          <a [routerLink]="['/p', poll.id, 'reveal']">Name reveal</a> ·
+          <a [routerLink]="['/p', poll.id, 'results']">{{ 'Results' | t }}</a> ·
+          <a [routerLink]="['/p', poll.id, 'reveal']">{{ 'Name reveal' | t }}</a> ·
           <a routerLink="/">Naamkaran</a>
         </footer>
       </div>

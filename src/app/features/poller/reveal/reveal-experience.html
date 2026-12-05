@@ -25,7 +25,7 @@
   }
 
   <div class="rx-stage">
-    <p class="eyebrow rx-kicker">{{ coupleDisplayName() }} are delighted to share</p>
+    <p class="eyebrow rx-kicker">{{ '{family} are delighted to share' | t: { family: coupleDisplayName() } }}</p>
 
     @if (phase() === 'sealed' || phase() === 'opening') {
       <button
@@ -33,7 +33,7 @@
         class="rx-envelope"
         [class.opening]="phase() === 'opening'"
         (click)="open()"
-        aria-label="Tap to reveal the name"
+        [attr.aria-label]="'Tap to reveal the name' | t"
       >
         <span class="rx-env-back"></span>
         <span class="rx-env-card"><span class="rx-diya" aria-hidden="true">🪔</span></span>
@@ -41,9 +41,9 @@
         <span class="rx-env-flap"></span>
         <span class="rx-seal" aria-hidden="true">✦</span>
       </button>
-      <p class="rx-tap">{{ phase() === 'sealed' ? 'Tap to reveal' : 'Here it comes…' }}</p>
+      <p class="rx-tap">{{ (phase() === 'sealed' ? 'Tap to reveal' : 'Here it comes…') | t }}</p>
     } @else {
-      <p class="rx-sub">Our little one's name is</p>
+      <p class="rx-sub">{{ "Our little one's name is" | t }}</p>
       <h1 class="rx-name" [attr.aria-label]="reveal().finalName">
         @for (ch of letters(); track $index) {
           <span class="rx-letter" [style.animation-delay.ms]="$index * 110" aria-hidden="true">{{ ch === ' ' ? ' ' : ch }}</span>
@@ -60,14 +60,14 @@
   <section class="rx-details" animate.enter="enter-up">
     <div class="rx-facts">
       @if (reveal().origin) {
-        <div class="rx-fact"><mat-icon>public</mat-icon><span>Origin: <strong>{{ reveal().origin }}</strong></span></div>
+        <div class="rx-fact"><mat-icon>public</mat-icon><span>{{ 'Origin:' | t }} <strong>{{ reveal().origin }}</strong></span></div>
       }
       @if (reveal().matchedSyllable) {
         <div class="rx-fact">
           <mat-icon>auto_awesome</mat-icon>
           <span>
-            Begins with <em class="name-display">{{ reveal().matchedSyllable }}</em>
-            @if (reveal().nakshatraLabel && showRashi()) { — from {{ reveal().nakshatraLabel }} nakshatra }
+            {{ 'Begins with' | t }} <em class="name-display">{{ reveal().matchedSyllable }}</em>
+            @if (reveal().nakshatraLabel && showRashi()) { — {{ 'from {nakshatra} nakshatra' | t: { nakshatra: reveal().nakshatraLabel! } }} }
           </span>
         </div>
       }
@@ -75,18 +75,18 @@
         <div class="rx-fact">
           <mat-icon>how_to_vote</mat-icon>
           <span>
-            This name received <strong>{{ reveal().voteCount }} {{ reveal().voteCount === 1 ? 'vote' : 'votes' }}</strong>
-            @if (reveal().rank) { (#{{ reveal().rank }} on the family poll) }
+            {{ 'This name received' | t }} <strong>{{ (reveal().voteCount === 1 ? '{n} vote' : '{n} votes') | t: { n: reveal().voteCount } }}</strong>
+            @if (reveal().rank) { {{ '(#{rank} on the family poll)' | t: { rank: reveal().rank! } }} }
           </span>
         </div>
       } @else if (!reveal().onBallot) {
-        <div class="rx-fact"><mat-icon class="icon-filled">favorite</mat-icon><span>A special choice by the parents 💛</span></div>
+        <div class="rx-fact"><mat-icon class="icon-filled">favorite</mat-icon><span>{{ 'A special choice by the parents 💛' | t }}</span></div>
       }
       @if (revealStyle().runnersUp && reveal().runnersUp?.length) {
         <div class="rx-fact rx-runners">
           <mat-icon>favorite_border</mat-icon>
           <span>
-            Other family favourites
+            {{ 'Other family favourites' | t }}
             <ul>
               @for (r of reveal().runnersUp; track r.name) {
                 <li><span class="name-display">{{ r.name }}</span>@if (revealStyle().showStats) { · {{ r.votes }} }</li>
@@ -100,31 +100,31 @@
           <mat-icon>track_changes</mat-icon>
           <span>
             @if (g.correct > 0) {
-              <strong>{{ g.correct }} of {{ g.total }}</strong> guessed {{ reveal().finalName }}!
+              <strong>{{ '{n} of {total}' | t: { n: g.correct, total: g.total } }}</strong> {{ 'guessed {name}!' | t: { name: reveal().finalName } }}
               <span class="rx-guessers">
                 @for (n of g.names; track $index) { <span class="tag">{{ n }}</span> }
-                @if (moreGuessers()) { <span class="muted small">and {{ moreGuessers() }} more</span> }
+                @if (moreGuessers()) { <span class="muted small">{{ 'and {n} more' | t: { n: moreGuessers() } }}</span> }
               </span>
             } @else {
-              Nobody guessed it! {{ g.total }} {{ g.total === 1 ? 'guess' : 'guesses' }}, and the parents surprised everyone.
+              {{ (g.total === 1 ? 'Nobody guessed it! {n} guess, and the parents surprised everyone.' : 'Nobody guessed it! {n} guesses, and the parents surprised everyone.') | t: { n: g.total } }}
             }
           </span>
         </div>
       }
       @if (myGuess(); as mg) {
         @if (guessedRight()) {
-          <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">emoji_events</mat-icon><span>You guessed right! 🎯</span></div>
+          <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">emoji_events</mat-icon><span>{{ 'You guessed right! 🎯' | t }}</span></div>
         } @else if (revealStyle().guessing) {
-          <div class="rx-fact"><mat-icon>track_changes</mat-icon><span>You guessed <span class="name-display">{{ mg.name }}</span>. So close!</span></div>
+          <div class="rx-fact"><mat-icon>track_changes</mat-icon><span>{{ 'You guessed' | t }} <span class="name-display">{{ mg.name }}</span>{{ 'guessed-end' | t }} {{ 'So close!' | t }}</span></div>
         }
       }
       @if (pickedByMe()) {
-        <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">celebration</mat-icon><span>You picked this name! 🎉</span></div>
+        <div class="rx-fact rx-mine" animate.enter="enter-pop"><mat-icon class="icon-filled">celebration</mat-icon><span>{{ 'You picked this name! 🎉' | t }}</span></div>
       }
     </div>
 
     @if (reveal().babyPhotoUrl) {
-      <img class="rx-photo" [src]="reveal().babyPhotoUrl" [alt]="'Photo of ' + reveal().finalName" referrerpolicy="no-referrer" />
+      <img class="rx-photo" [src]="reveal().babyPhotoUrl" [alt]="'Photo of {name}' | t: { name: reveal().finalName }" referrerpolicy="no-referrer" />
     }
 
     @if (reveal().revealMessage) {
@@ -136,31 +136,31 @@
 
     @if (revealStyle().thanksNote) {
       <aside class="rx-thanks">
-        <p class="rx-thanks-h">To everyone who voted</p>
+        <p class="rx-thanks-h">{{ 'To everyone who voted' | t }}</p>
         <p>{{ revealStyle().thanksNote }}</p>
       </aside>
     }
 
     <div class="rx-actions">
       @if (!preview()) {
-        <a mat-flat-button class="wa-btn" [href]="whatsappHref()" target="_blank" rel="noopener"><mat-icon>chat</mat-icon> Share on WhatsApp</a>
+        <a mat-flat-button class="wa-btn" [href]="whatsappHref()" target="_blank" rel="noopener"><mat-icon>chat</mat-icon> {{ 'Share on WhatsApp' | t }}</a>
         @if (canShare) {
-          <button mat-stroked-button (click)="share()"><mat-icon>ios_share</mat-icon> Share</button>
+          <button mat-stroked-button (click)="share()"><mat-icon>ios_share</mat-icon> {{ 'Share' | t }}</button>
         }
-        <button mat-stroked-button (click)="copy()"><mat-icon>link</mat-icon> Copy link</button>
+        <button mat-stroked-button (click)="copy()"><mat-icon>link</mat-icon> {{ 'Copy link' | t }}</button>
       }
-      <button mat-stroked-button [matMenuTriggerFor]="cardMenu"><mat-icon>image</mat-icon> Download card</button>
+      <button mat-stroked-button [matMenuTriggerFor]="cardMenu"><mat-icon>image</mat-icon> {{ 'Download card' | t }}</button>
       <mat-menu #cardMenu="matMenu">
         <button mat-menu-item (click)="downloadCard('story')">
           <mat-icon>smartphone</mat-icon>
-          <span>Tall, for WhatsApp status &amp; stories</span>
+          <span>{{ 'Tall, for WhatsApp status & stories' | t }}</span>
         </button>
         <button mat-menu-item (click)="downloadCard('post')">
           <mat-icon>crop_portrait</mat-icon>
-          <span>Post, for Instagram &amp; chats</span>
+          <span>{{ 'Post, for Instagram & chats' | t }}</span>
         </button>
       </mat-menu>
-      <button mat-button (click)="replay()"><mat-icon>replay</mat-icon> Replay reveal</button>
+      <button mat-button (click)="replay()"><mat-icon>replay</mat-icon> {{ 'Replay reveal' | t }}</button>
     </div>
   </section>
 }

@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, ViewEncapsulation } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -26,45 +28,45 @@ const DEFAULT_EXCERPTS = 3;
  */
 @Component({
   selector: 'app-certificate-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, Skeleton, NotFound],
+  imports: [TPipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, Skeleton, NotFound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
     @if (ctx.poll() === null) {
-      <app-not-found title="This link doesn't look right" message="Please check the link the parents shared with you." />
+      <app-not-found [title]="'This link doesn\\'t look right' | t" [message]="'Please check the link the parents shared with you.' | t" />
     } @else if (reveal() === undefined) {
       <div class="poller-page"><app-skeleton variant="block" [count]="1" [height]="520" /></div>
     } @else if (reveal() === null) {
       <main class="reveal-wait hero-bg hero-bg-center">
         <div class="rw-inner">
-          <h1>The certificate is ready after the name reveal</h1>
-          <p class="muted">Come back once {{ ctx.coupleName() }} have shared the name.</p>
-          <a mat-flat-button [routerLink]="['/p', pollId(), 'reveal']"><mat-icon>celebration</mat-icon> Go to the reveal</a>
+          <h1>{{ 'The certificate is ready after the name reveal' | t }}</h1>
+          <p class="muted">{{ 'Come back once {family} have shared the name.' | t: { family: ctx.coupleName() } }}</p>
+          <a mat-flat-button [routerLink]="['/p', pollId(), 'reveal']"><mat-icon>celebration</mat-icon> {{ 'Go to the reveal' | t }}</a>
         </div>
       </main>
     } @else if (reveal(); as r) {
       <div class="cert-tools no-print">
-        <a mat-button [routerLink]="['/p', pollId(), 'reveal']"><mat-icon>arrow_back</mat-icon> Back to the reveal</a>
+        <a mat-button [routerLink]="['/p', pollId(), 'reveal']"><mat-icon>arrow_back</mat-icon> {{ 'Back to the reveal' | t }}</a>
         <span class="cert-spacer"></span>
         @if (extraBlessings().length) {
           <mat-slide-toggle [checked]="includeAll()" (change)="includeAll.set($event.checked)">
-            Add all {{ blessings().length }} blessings
+            {{ 'Add all {n} blessings' | t: { n: blessings().length } }}
           </mat-slide-toggle>
         }
-        <button mat-flat-button type="button" (click)="print()"><mat-icon>picture_as_pdf</mat-icon> Save as PDF / Print</button>
+        <button mat-flat-button type="button" (click)="print()"><mat-icon>picture_as_pdf</mat-icon> {{ 'Save as PDF / Print' | t }}</button>
       </div>
-      <p class="cert-hint muted small no-print">In the print window, choose <strong>Save as PDF</strong> as the printer. A4, portrait.</p>
+      <p class="cert-hint muted small no-print">{{ 'In the print window, choose' | t }} <strong>{{ 'Save as PDF' | t }}</strong> {{ 'as the printer. A4, portrait.' | t }}</p>
 
       <div class="cert-pages">
-        <article class="cert-sheet" aria-label="Naming certificate">
+        <article class="cert-sheet" [attr.aria-label]="'Naming certificate' | t">
           <svg class="cert-corner tl" viewBox="0 0 100 100" aria-hidden="true"><use href="#cert-orn" /></svg>
           <svg class="cert-corner tr" viewBox="0 0 100 100" aria-hidden="true"><use href="#cert-orn" /></svg>
           <svg class="cert-corner bl" viewBox="0 0 100 100" aria-hidden="true"><use href="#cert-orn" /></svg>
           <svg class="cert-corner br" viewBox="0 0 100 100" aria-hidden="true"><use href="#cert-orn" /></svg>
           <div class="cert-inner">
             <p class="cert-om">✦ Naamkaran ✦</p>
-            <h1 class="cert-title">Certificate of Naming</h1>
-            <p class="cert-lead">With joy and blessings, our little one is named</p>
+            <h1 class="cert-title">{{ 'Certificate of Naming' | t }}</h1>
+            <p class="cert-lead">{{ 'With joy and blessings, our little one is named' | t }}</p>
             <p class="cert-name">{{ r.finalName }}</p>
             @if (r.meaning) {
               <p class="cert-meaning">“{{ r.meaning }}”</p>
@@ -72,19 +74,19 @@ const DEFAULT_EXCERPTS = 3;
 
             <dl class="cert-facts">
               @if (born()) {
-                <div><dt>Born</dt><dd>{{ born() }}</dd></div>
+                <div><dt>{{ 'Born' | t }}</dt><dd>{{ born() }}</dd></div>
               }
               @if (showRashi() && ctx.poll()?.rashiLabel) {
-                <div><dt>Rashi · Nakshatra</dt><dd>{{ ctx.poll()?.rashiLabel }} · {{ ctx.poll()?.nakshatraLabel }}</dd></div>
+                <div><dt>{{ 'Rashi · Nakshatra' | t }}</dt><dd>{{ ctx.poll()?.rashiLabel }} · {{ ctx.poll()?.nakshatraLabel }}</dd></div>
               }
               @if (r.matchedSyllable) {
-                <div><dt>Begins with</dt><dd>{{ r.matchedSyllable }}</dd></div>
+                <div><dt>{{ 'Begins with' | t }}</dt><dd>{{ r.matchedSyllable }}</dd></div>
               }
-              <div><dt>Named on</dt><dd>{{ namedOn() }}</dd></div>
+              <div><dt>{{ 'Named on' | t }}</dt><dd>{{ namedOn() }}</dd></div>
             </dl>
 
             @if (r.totalVoters > 0 && (ctx.poll()?.display?.showVoterCount ?? true)) {
-              <p class="cert-love">Chosen with love, with the help of {{ r.totalVoters }} family {{ r.totalVoters === 1 ? 'member' : 'members' }} &amp; friends</p>
+              <p class="cert-love">{{ (r.totalVoters === 1 ? 'Chosen with love, with the help of {n} family member & friends' : 'Chosen with love, with the help of {n} family members & friends') | t: { n: r.totalVoters } }}</p>
             }
 
             @if (excerpts().length) {
@@ -107,9 +109,9 @@ const DEFAULT_EXCERPTS = 3;
         </article>
 
         @if (includeAll() && extraBlessings().length) {
-          <article class="cert-sheet cert-sheet-list" aria-label="All blessings">
+          <article class="cert-sheet cert-sheet-list" [attr.aria-label]="'All blessings' | t">
             <div class="cert-inner cert-list-inner">
-              <p class="cert-om">✦ Blessings for {{ r.finalName }} ✦</p>
+              <p class="cert-om">✦ {{ 'Blessings for {name}' | t: { name: r.finalName } }} ✦</p>
               <ul class="cert-all">
                 @for (b of blessings(); track b.uid) {
                   <li>
@@ -405,6 +407,7 @@ const DEFAULT_EXCERPTS = 3;
   `,
 })
 export class CertificatePage {
+  protected readonly i18n = inject(I18n);
   readonly pollId = input.required<string>();
   protected readonly ctx = inject(PollerContext);
   private readonly revealSvc = inject(RevealService);
@@ -438,10 +441,10 @@ export class CertificatePage {
   protected readonly showRashi = computed(() => this.ctx.poll()?.display.showRashi ?? true);
   protected readonly born = computed(() => {
     const p = this.ctx.poll();
-    return p?.babyDob && p.display.showDob ? formatDate(p.babyDob, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    return p?.babyDob && p.display.showDob ? formatDate(p.babyDob, { day: 'numeric', month: 'long', year: 'numeric' }, this.i18n.locale()) : '';
   });
   protected readonly namedOn = computed(() =>
-    formatDate(this.reveal()?.revealAt ?? new Date(), { day: 'numeric', month: 'long', year: 'numeric' }),
+    formatDate(this.reveal()?.revealAt ?? new Date(), { day: 'numeric', month: 'long', year: 'numeric' }, this.i18n.locale()),
   );
   /** "Ananya & Vikram" → two signature lines. */
   protected readonly parents = computed(() => {
@@ -474,7 +477,7 @@ export class CertificatePage {
 
   /** "Mama Raj (Mama)" reads oddly when the name already says it: only add the relation when it adds something. */
   protected by(b: Blessing): string {
-    const rel = b.relation ? relationShort(b.relation) : '';
+    const rel = b.relation ? this.i18n.t(relationShort(b.relation)) : '';
     return rel && !b.name.toLowerCase().includes(rel.toLowerCase()) ? `${b.name} (${rel})` : b.name;
   }
 

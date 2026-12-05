@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { I18n } from '../../../core/i18n/i18n.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,15 +19,15 @@ import { PollerContext } from '../poller-context';
  */
 @Component({
   selector: 'app-guess-card',
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, RouterLink],
+  imports: [TPipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
       <section class="nk-card guess" aria-labelledby="guess-h" animate.enter="enter-up">
-        <h2 id="guess-h"><mat-icon aria-hidden="true">track_changes</mat-icon> Guess the name</h2>
+        <h2 id="guess-h"><mat-icon aria-hidden="true">track_changes</mat-icon> {{ 'Guess the name' | t }}</h2>
         @if (ctx.acceptingVotes()) {
           <p class="muted">
-            Which name do you think {{ ctx.coupleName() }} will choose? It doesn't have to be one you voted for.
+            {{ "Which name do you think {family} will choose? It doesn't have to be one you voted for." | t: { family: ctx.coupleName() } }}
           </p>
           <div class="guess-grid" role="radiogroup" aria-labelledby="guess-h">
             @for (n of ctx.names(); track n.id) {
@@ -46,27 +48,27 @@ import { PollerContext } from '../poller-context';
             @if (mine(); as g) {
               <span class="small saved">
                 <mat-icon aria-hidden="true">lock</mat-icon>
-                Your guess: <strong class="name-display">{{ g.name }}</strong>
+                {{ 'Your guess:' | t }} <strong class="name-display">{{ g.name }}</strong>
               </span>
             }
             <span class="spacer"></span>
             @if (mine() && !dirty()) {
-              <button mat-button type="button" (click)="remove()" [disabled]="busy()">Take back my guess</button>
+              <button mat-button type="button" (click)="remove()" [disabled]="busy()">{{ 'Take back my guess' | t }}</button>
             } @else {
               <button mat-flat-button type="button" (click)="save()" [disabled]="!selected() || busy() || !dirty()">
                 @if (busy()) { <mat-spinner diameter="18" /> }
-                {{ mine() ? 'Change my guess' : 'Lock in my guess' }}
+                {{ (mine() ? 'Change my guess' : 'Lock in my guess') | t }}
               </button>
             }
           </div>
           <p class="muted small note">
-            Only the family sees guesses. If you guess right, you'll be named on the reveal page as
-            <strong>{{ shownAs() }}</strong>. You can change your guess until voting closes.
+            {{ "Only the family sees guesses. If you guess right, you'll be named on the reveal page as" | t }}
+            <strong>{{ shownAs() }}</strong>{{ 'guess-note-end' | t }} {{ 'You can change your guess until voting closes.' | t }}
           </p>
         } @else if (mine(); as g) {
           <p>
-            You guessed <strong class="name-display">{{ g.name }}</strong>.
-            Find out if you're right at the <a [routerLink]="['/p', ctx.pollId(), 'reveal']">name reveal</a>!
+            {{ 'You guessed' | t }} <strong class="name-display">{{ g.name }}</strong>{{ 'guessed-end' | t }}
+            {{ "Find out if you're right at the" | t }} <a [routerLink]="['/p', ctx.pollId(), 'reveal']">{{ 'name reveal' | t }}</a>{{ 'reveal-link-end' | t }}
           </p>
         }
       </section>
@@ -146,6 +148,7 @@ import { PollerContext } from '../poller-context';
   `,
 })
 export class GuessCard {
+  protected readonly i18n = inject(I18n);
   protected readonly ctx = inject(PollerContext);
   private readonly keepsake = inject(KeepsakeService);
   private readonly prefs = inject(PrefsSync);
@@ -199,7 +202,7 @@ export class GuessCard {
     this.busy.set(true);
     try {
       await this.keepsake.saveGuess(p.id, u.uid, name, this.shownAs(), !!this.mine());
-      this.toast.success(`Guess locked in: ${name.name} 🎯`);
+      this.toast.success(this.i18n.t('Guess locked in: {name} 🎯', { name: name.name }));
     } catch (err) {
       this.toast.error(err, 'Your guess couldn’t be saved. Voting may have closed.');
     } finally {

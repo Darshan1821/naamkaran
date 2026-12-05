@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -13,7 +14,7 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
  */
 @Component({
   selector: 'app-sign-in-card',
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, RouterLink, InitialsPipe],
+  imports: [TPipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule, RouterLink, InitialsPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (auth.isGoogleUser() && auth.user(); as u) {
@@ -26,11 +27,11 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
           }
         </span>
         <span class="who-text">
-          <strong>{{ u.displayName || 'Signed in' }}</strong>
+          <strong>{{ u.displayName || ('Signed in' | t) }}</strong>
           <span class="muted small">{{ u.email }}</span>
         </span>
-        <button mat-button class="switch" (click)="switchAccount()" [disabled]="busy()" aria-label="Not you? Switch account">
-          <span class="switch-long">Not you? Switch account</span><span class="switch-short">Switch</span>
+        <button mat-button class="switch" (click)="switchAccount()" [disabled]="busy()" [attr.aria-label]="'Not you? Switch account' | t">
+          <span class="switch-long">{{ 'Not you? Switch account' | t }}</span><span class="switch-short">{{ 'Switch' | t }}</span>
         </button>
       </div>
     } @else {
@@ -38,10 +39,10 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
         @if (auth.isPasswordUser()) {
           <div class="banner banner-info">
             <mat-icon>admin_panel_settings</mat-icon>
-            <span>You're signed in as admin. Sign in with Google to vote as a guest.</span>
+            <span>{{ "You're signed in as admin. Sign in with Google to vote as a guest." | t }}</span>
           </div>
         }
-        <h2>{{ heading() }}</h2>
+        <h2>{{ heading() | t }}</h2>
         <button type="button" class="gsi-btn" (click)="signIn()" [disabled]="busy()">
           @if (busy()) {
             <mat-spinner diameter="18" />
@@ -53,21 +54,21 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
               <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
             </svg>
           }
-          <span>Continue with Google</span>
+          <span>{{ 'Continue with Google' | t }}</span>
         </button>
         <p class="muted small why">
           <mat-icon>lock</mat-icon>
-          {{ note() }}
+          {{ note() | t }}
         </p>
         <p class="muted small legal-note">
-          By continuing, you agree to the <a routerLink="/terms" target="_blank">Terms</a> and
-          <a routerLink="/privacy" target="_blank">Privacy policy</a>.
+          {{ 'By continuing, you agree to the' | t }} <a routerLink="/terms" target="_blank">{{ 'Terms' | t }}</a> {{ 'and' | t }}
+          <a routerLink="/privacy" target="_blank">{{ 'Privacy policy' | t }}</a>{{ 'legal-note-end' | t }}
         </p>
         @if (proxyHint()) {
-          <p class="muted small no-google">No Google account? Ask the parents to record your vote for you.</p>
+          <p class="muted small no-google">{{ 'No Google account? Ask the parents to record your vote for you.' | t }}</p>
         }
         @if (error()) {
-          <p class="err" role="alert">{{ error() }}</p>
+          <p class="err" role="alert">{{ error() | t }}</p>
         }
       </div>
     }
