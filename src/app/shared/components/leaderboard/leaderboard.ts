@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { NativePipe } from '../../../core/i18n/native.pipe';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatIconModule } from '@angular/material/icon';
 import { Ballot, PollName, ResultsMode } from '../../../core/models/poll.model';
@@ -13,7 +14,7 @@ const ROW_H = 76;
  */
 @Component({
   selector: 'app-leaderboard',
-  imports: [TPipe, MatIconModule],
+  imports: [TPipe, NativePipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (showVoterCount()) {
@@ -48,6 +49,9 @@ const ROW_H = 76;
             <span class="lb-main">
               <span class="lb-name">
                 <span class="name-display">{{ row.name.name }}</span>
+                @if (row.name.name | native: row.name.gender : row.name; as nat) {
+                  <span class="lb-native">{{ nat }}</span>
+                }
                 @if (myPicks().includes(row.name.id)) {
                   <span class="tag tag-suggested"><mat-icon>favorite</mat-icon>{{ 'Your pick' | t }}</span>
                 }

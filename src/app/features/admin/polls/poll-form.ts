@@ -10,6 +10,9 @@ import {
   NAME_ORDER_LABELS,
   NAME_ORDERS,
   NameOrder,
+  POLL_LANGUAGE_LABELS,
+  POLL_LANGUAGES,
+  PollLanguage,
   PollSettings,
   ResultsMode,
   ResultsVisibility,
@@ -41,6 +44,7 @@ export type PollForm = FormGroup<{
   nameOrder: FormControl<NameOrder>;
   allowVoteChange: FormControl<boolean>;
   requireMeaning: FormControl<boolean>;
+  language: FormControl<PollLanguage | null>;
 }>;
 
 function crossValidator(group: AbstractControl): ValidationErrors | null {
@@ -84,6 +88,7 @@ export function createPollForm(s: PollSettings): PollForm {
       nameOrder: new FormControl<NameOrder>(s.display.nameOrder, nn),
       allowVoteChange: new FormControl(s.allowVoteChange, nn),
       requireMeaning: new FormControl(s.requireMeaning, nn),
+      language: new FormControl<PollLanguage | null>(s.language),
     },
     { validators: crossValidator },
   );
@@ -115,6 +120,7 @@ export function readPollForm(form: PollForm): PollSettings {
     },
     allowVoteChange: v.allowVoteChange,
     requireMeaning: v.requireMeaning,
+    language: v.language,
   };
 }
 
@@ -188,6 +194,16 @@ export function patchPollRules(form: PollForm, s: PollSettings): void {
         @if (form().hasError('closeBeforeOpen')) {
           <p class="form-err" role="alert">The closing time must be after the opening time.</p>
         }
+        <div class="radio-block">
+          <span class="lbl" id="lang-lbl">Language of the poll page</span>
+          <mat-radio-group formControlName="language" aria-labelledby="lang-lbl">
+            <mat-radio-button [value]="null">Each guest's phone language</mat-radio-button>
+            @for (l of languages; track l) {
+              <mat-radio-button [value]="l">{{ languageLabels[l] }}</mat-radio-button>
+            }
+          </mat-radio-group>
+          <p class="hint">Guests can switch any time with the language button at the top. Names show in their script too.</p>
+        </div>
       } @else {
         <div class="form-grid">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -319,6 +335,8 @@ export class PollFormFields {
   readonly form = input.required<PollForm>();
   readonly section = input<'basics' | 'rules'>('basics');
   protected readonly orders = NAME_ORDERS.map((key) => ({ key, label: NAME_ORDER_LABELS[key] }));
+  protected readonly languages = POLL_LANGUAGES;
+  protected readonly languageLabels = POLL_LANGUAGE_LABELS;
   protected readonly visibilities = (Object.keys(VISIBILITY_LABELS) as ResultsVisibility[]).map((key) => ({
     key,
     label: VISIBILITY_LABELS[key],

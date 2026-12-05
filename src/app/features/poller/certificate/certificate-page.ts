@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, ViewEncapsulation } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { NativePipe } from '../../../core/i18n/native.pipe';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,7 +29,7 @@ const DEFAULT_EXCERPTS = 3;
  */
 @Component({
   selector: 'app-certificate-page',
-  imports: [TPipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, Skeleton, NotFound],
+  imports: [TPipe, NativePipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, Skeleton, NotFound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -68,6 +69,9 @@ const DEFAULT_EXCERPTS = 3;
             <h1 class="cert-title">{{ 'Certificate of Naming' | t }}</h1>
             <p class="cert-lead">{{ 'With joy and blessings, our little one is named' | t }}</p>
             <p class="cert-name">{{ r.finalName }}</p>
+            @if (r.finalName | native: ctx.babyNameGender() : ctx.spellingOf(r.finalName); as nat) {
+              <p class="cert-native">{{ nat }}</p>
+            }
             @if (r.meaning) {
               <p class="cert-meaning">“{{ r.meaning }}”</p>
             }

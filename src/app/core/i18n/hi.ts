@@ -1,6 +1,6 @@
 import { Dict } from './i18n.service';
 
-/** Hindi for the poll pages, keyed by the English text (see i18n.service.ts). Generated table: keep keys in sync with the templates. */
+/** Hindi for the poll pages, keyed by the English text used with the `t` pipe (see i18n.service.ts). Keep hi.ts and gu.ts in step. */
 export const HI: Dict = {
   "(#{rank} on the family poll)": "(परिवार के पोल में #{rank})",
   "A note to the parents (optional)": "माता-पिता के लिए एक संदेश (वैकल्पिक)",

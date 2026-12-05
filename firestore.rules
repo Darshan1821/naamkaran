@@ -117,7 +117,8 @@ service cloud.firestore {
         && validDisplay(d.get('display', {}))
         && validRevealStyle(d.get('revealStyle', {}))
         && optBool(d, 'allowVoteChange')
-        && optBool(d, 'requireMeaning');
+        && optBool(d, 'requireMeaning')
+        && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu']);
     }
     // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
     function validCouplePrefs(p) {

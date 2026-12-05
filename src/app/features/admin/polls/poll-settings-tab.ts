@@ -29,6 +29,7 @@ function settingsOf(p: Poll): PollSettings {
     display: p.display,
     allowVoteChange: p.allowVoteChange,
     requireMeaning: p.requireMeaning,
+    language: p.language,
   };
 }
 

@@ -49,6 +49,9 @@
           <span class="rx-letter" [style.animation-delay.ms]="$index * 110" aria-hidden="true">{{ ch === ' ' ? ' ' : ch }}</span>
         }
       </h1>
+      @if (reveal().finalName | native: nameGender() : ownSpelling(); as nat) {
+        <p class="rx-native" [class.visible]="phase() === 'done'">{{ nat }}</p>
+      }
       @if (reveal().meaning) {
         <p class="rx-meaning" [class.visible]="phase() === 'done'">“{{ reveal().meaning }}”</p>
       }

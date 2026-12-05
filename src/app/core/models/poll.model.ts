@@ -47,6 +47,8 @@ export interface Poll {
   allowVoteChange: boolean;
   /** Suggestions must include a meaning (missing = false). */
   requireMeaning: boolean;
+  /** Default language of the poll pages (missing/null = each guest's phone language). */
+  language: PollLanguage | null;
   /** How the name reveal looks (missing = today's envelope + confetti). */
   revealStyle: RevealStyle;
 }
@@ -59,6 +61,11 @@ export interface PollAppearance {
   hasCover: boolean;
 }
 export const DEFAULT_APPEARANCE: PollAppearance = { accent: null, pattern: 'mandala', headingFont: 'classic', hasCover: false };
+
+/** Language of the poll pages for guests who haven't picked one (null = their phone's language). */
+export const POLL_LANGUAGES = ['en', 'hi', 'gu'] as const;
+export type PollLanguage = (typeof POLL_LANGUAGES)[number];
+export const POLL_LANGUAGE_LABELS: Readonly<Record<PollLanguage, string>> = { en: 'English', hi: 'हिंदी (Hindi)', gu: 'ગુજરાતી (Gujarati)' };
 
 /** Order of names on the ballot: the family's order, A–Z, or shuffled per voter (stable across reloads). */
 export const NAME_ORDERS = ['ours', 'az', 'shuffle'] as const;
@@ -158,6 +165,8 @@ export interface PollSettings {
   display: PollDisplay;
   allowVoteChange: boolean;
   requireMeaning: boolean;
+  /** Missing/null = each guest's phone language. */
+  language: PollLanguage | null;
 }
 
 export interface PollName {
@@ -173,6 +182,9 @@ export interface PollName {
   order: number;
   isActive: boolean;
   createdAt: Date | null;
+  /** The parents' own spelling in Devanagari / Gujarati (missing = automatic). */
+  deva?: string;
+  gujr?: string;
 }
 
 export interface PollNameInput {
@@ -180,6 +192,8 @@ export interface PollNameInput {
   meaning?: string;
   origin?: string;
   gender: NameGender;
+  deva?: string;
+  gujr?: string;
 }
 
 export interface Vote {
@@ -310,6 +324,7 @@ export const DEFAULT_POLL_SETTINGS: PollSettings = {
   display: DEFAULT_DISPLAY,
   allowVoteChange: true,
   requireMeaning: false,
+  language: null,
 };
 
 /** True when the reveal can be shown to the public right now (client clock). */

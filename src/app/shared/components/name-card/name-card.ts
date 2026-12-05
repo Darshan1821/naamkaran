@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { NativePipe } from '../../../core/i18n/native.pipe';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { MatIconModule } from '@angular/material/icon';
 import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
@@ -6,7 +7,7 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
 /** Ballot card: a toggle button (aria-pressed) with the name in large display type. */
 @Component({
   selector: 'app-name-card',
-  imports: [TPipe, MatIconModule],
+  imports: [TPipe, NativePipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
@@ -21,6 +22,9 @@ import { GENDER_LABELS, PollName } from '../../../core/models/poll.model';
         <mat-icon class="icon-filled">{{ selected() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
       </span>
       <span class="name-display nm">{{ name().name }}</span>
+      @if (name().name | native: name().gender : name(); as nat) {
+        <span class="nm-native">{{ nat }}</span>
+      }
       @if (name().meaning && showMeaning()) {
         <span class="meaning">{{ name().meaning }}</span>
       }

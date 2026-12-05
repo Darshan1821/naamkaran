@@ -49,6 +49,7 @@ export class PollerFrame {
     // The guest's language applies on poll pages only.
     const i18n = inject(I18n);
     i18n.onPoll.set(true);
+    effect(() => i18n.pollDefault.set(this.ctx.poll()?.language ?? null));
     inject(DestroyRef).onDestroy(() => {
       i18n.onPoll.set(false);
       i18n.pollDefault.set(null);

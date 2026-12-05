@@ -38,6 +38,8 @@ import {
   Suggestion,
   SuggestionStatus,
   Vote,
+  POLL_LANGUAGES,
+  PollLanguage,
 } from '../models/poll.model';
 import { num, str, strList, toDate } from './firestore-rx';
 
@@ -214,6 +216,7 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   display: readDisplay(d['display']),
   allowVoteChange: d['allowVoteChange'] !== false,
   requireMeaning: d['requireMeaning'] === true,
+  language: (POLL_LANGUAGES as readonly unknown[]).includes(d['language']) ? (d['language'] as PollLanguage) : null,
   revealStyle: readRevealStyle(d['revealStyle']),
 }));
 
@@ -259,6 +262,8 @@ export const pollNameConverter = readConverter<PollName>((id, d) => ({
   order: num(d['order'], 0),
   isActive: d['isActive'] !== false,
   createdAt: toDate(d['createdAt']),
+  deva: str(d['deva']),
+  gujr: str(d['gujr']),
 }));
 
 export const voteConverter = readConverter<Vote>((id, d, snap) => ({

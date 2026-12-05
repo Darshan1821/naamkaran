@@ -97,6 +97,8 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
             [showRashi]="ctx.poll()?.display?.showRashi ?? true"
             [revealStyle]="ctx.poll()?.revealStyle ?? defaultStyle"
             [myGuess]="myGuess()"
+            [nameGender]="ctx.babyNameGender()"
+            [ownSpelling]="ctx.spellingOf(r.finalName)"
             (finished)="shown.set(true)"
           />
           @if (shown()) {

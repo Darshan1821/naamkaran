@@ -136,6 +136,17 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] Update both pages (and `legalUpdated`) before adding payments
 - [ ] Optional: have a lawyer review them before charging money
 
+## ✅ Hindi & Gujarati poll pages (C1 / B25)
+- [x] `core/i18n`: `I18n` service + impure `t` pipe. Language = the guest's choice (menu, saved on the device as `nk-lang`), else the poll's language, else the browser's, else English. Applies on `/p/…` only; landing, portals and admin stay English
+- [x] Dictionaries `hi.ts` / `gu.ts` keyed by the English text (316 strings), lazy-loaded per language. A missing entry shows English. Toasts and confirm dialogs translate fixed messages; dates use `hi-IN` / `gu-IN`
+- [x] Language menu (English · हिंदी · ગુજરાતી) in the header on poll pages, deferred so the landing page doesn't load it
+- [x] Poll setting "Language of the poll page" (Basics): each guest's phone language (default) · English · हिंदी · ગુજરાતી. Stored as `polls/{id}.language` (missing/null = phone language); rules validate it
+- [x] Names in the guest's script under the English spelling (ballot cards, leaderboard, reveal, certificate): `native-script.ts` transliterates (gender decides final a / i: रुद्र vs अनन्या; कृ, ष्ण, क्ष, nasal ं; a list of popular names with long vowels like काव्या, आदित्य), Gujarati derived from Devanagari. Parents can correct each name (Edit name → "In Hindi" / "In Gujarati"; `deva` / `gujr` on the name)
+- [x] Checked in the emulators at 390 px: Hindi ballot + vote dialog, Gujarati results / reveal / certificate, poll default (gu) without a choice, menu switch, English hides the script line, saved spelling used; 310 rules tests pass
+- [ ] **Deploy rules** (`firebase deploy --only firestore`) for the `language` check. The app works before it: the field isn't blocked, just not validated
+- [ ] Have a native Hindi and a native Gujarati speaker read through `hi.ts` / `gu.ts` (machine-quality wording is likely in places)
+- [ ] Later: "My votes" / profile pages, the account menu and the reveal card image are still English; a "show names in script" option for English readers
+
 ## ✅ Usage stats (Google Analytics)
 - [x] `core/services/analytics.service.ts`: gtag.js loaded at idle (not the Firebase SDK). Production only; off under the emulators and when the browser sends Do Not Track / Global Privacy Control
 - [x] Page views report the route pattern and its fixed title (`/p/:pollId/results`, "Live results · Naamkaran"), never the real address, `document.title` or the referrer. No user ID; Google signals and ad personalisation off
@@ -151,7 +162,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
 
 **Features (Spark-friendly)**
-- [ ] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari
+- [x] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari / Gujarati script (see below)
 - [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists)
 - [ ] Parents' UPI QR for shagun on the reveal page (money goes straight to them)
 - [ ] B2 multi-round polls · B4 invite-only polls · B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { devaToGujarati, toDevanagari } from '../../../core/i18n/native-script';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -50,6 +52,19 @@ export interface EditNameData {
               }
             </mat-select>
           </mat-form-field>
+          <p class="span-all script-note">
+            Guests who read Hindi or Gujarati see the name in their script too. Correct it here if our spelling is off.
+          </p>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>In Hindi (Devanagari)</mat-label>
+            <input matInput formControlName="deva" lang="hi" [placeholder]="autoDeva()" maxlength="60" />
+            <mat-hint>Empty = {{ autoDeva() }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>In Gujarati</mat-label>
+            <input matInput formControlName="gujr" lang="gu" [placeholder]="autoGujr()" maxlength="60" />
+            <mat-hint>Empty = {{ autoGujr() }}</mat-hint>
+          </mat-form-field>
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
@@ -67,6 +82,11 @@ export interface EditNameData {
     .warn {
       color: #9a5b00;
     }
+    .script-note {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--nk-ink-soft);
+    }
   `,
 })
 export class EditNameDialog {
@@ -83,7 +103,14 @@ export class EditNameDialog {
     meaning: [this.data.name.meaning ?? ''],
     origin: [this.data.name.origin ?? ''],
     gender: [this.data.name.gender],
+    deva: [this.data.name.deva ?? ''],
+    gujr: [this.data.name.gujr ?? ''],
   });
+
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  /** What guests see when the field is left empty. */
+  protected readonly autoDeva = computed(() => toDevanagari(this.value().name ?? '', this.value().gender));
+  protected readonly autoGujr = computed(() => devaToGujarati(this.value().deva?.trim() || this.autoDeva()));
 
   protected duplicate(): boolean {
     const k = nameKey(this.form.controls.name.value);

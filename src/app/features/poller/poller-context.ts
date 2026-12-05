@@ -8,6 +8,7 @@ import { NetworkService } from '../../core/services/network.service';
 import { PollsService } from '../../core/services/polls.service';
 import { SuggestionsService } from '../../core/services/suggestions.service';
 import { VotesService } from '../../core/services/votes.service';
+import { nameKey } from '../../core/utils/name-utils';
 import { rememberPoll } from '../../core/utils/recent-polls';
 
 /** Signed-out viewers get one shuffle per browser tab. */
@@ -264,6 +265,18 @@ export class PollerContext {
 
   /** "Ananya & Rohan" possessive-friendly display name. */
   readonly coupleName = computed(() => this.poll()?.coupleDisplayName ?? '');
+
+  /** The baby's sex as a name gender, for spelling the revealed name in Devanagari / Gujarati. */
+  readonly babyNameGender = computed<'boy' | 'girl' | 'unisex'>(() => {
+    const s = this.poll()?.babySex;
+    return s === 'male' ? 'boy' : s === 'female' ? 'girl' : 'unisex';
+  });
+
+  /** The ballot entry spelled like `name`, which may carry the parents' own native-script spelling. */
+  spellingOf(name: string | null | undefined): PollName | null {
+    const key = name ? nameKey(name) : '';
+    return key ? ((this.allNames() ?? []).find((n) => n.nameLower === key) ?? null) : null;
+  }
 
   readonly shareMessage = computed(() => {
     const p = this.poll();

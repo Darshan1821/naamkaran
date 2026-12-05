@@ -1,5 +1,7 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { I18n } from '../../../core/i18n/i18n.service';
+import { NativePipe } from '../../../core/i18n/native.pipe';
+import { NameGender, OwnSpelling } from '../../../core/i18n/native-script';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import {
   ChangeDetectionStrategy,
@@ -41,7 +43,7 @@ const PETALS = Array.from({ length: 16 }, (_, i) => ({
  */
 @Component({
   selector: 'app-reveal-experience',
-  imports: [TPipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
+  imports: [TPipe, NativePipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reveal-experience.html',
 })
@@ -62,6 +64,9 @@ export class RevealExperience {
   readonly revealStyle = input<RevealStyle>(DEFAULT_REVEAL_STYLE);
   /** The viewer's own "Guess the name" pick, if they made one. */
   readonly myGuess = input<Guess | null>(null);
+  /** For the name in the guest's script (Hindi / Gujarati): the baby's sex and the parents' own spelling. */
+  readonly nameGender = input<NameGender>('unisex');
+  readonly ownSpelling = input<OwnSpelling | null>(null);
   /** The name and details are on screen (after the animation). */
   readonly finished = output<void>();
 

@@ -264,6 +264,14 @@
     padding-right: 26px;
     overflow-wrap: anywhere;
   }
+  // The name in the guest's script (Hindi / Gujarati pages only).
+  .nm-native {
+    margin-top: -2px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--nk-gold-ink);
+  }
 
   .meaning {
     font-size: 0.88rem;
@@ -490,6 +498,18 @@
   gap: 2px;
 }
 
+// Certificate: the name in the guest's script, under the name (sized to the sheet).
+.cert-native {
+  margin: 0;
+  font-size: 5.5cqw;
+  font-weight: 600;
+  color: #8a5a12;
+}
+.lb-native {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--nk-ink-soft);
+}
 .lb-name {
   display: flex;
   align-items: center;

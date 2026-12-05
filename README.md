@@ -63,6 +63,9 @@ Set `useEmulators: true` in `src/environments/environment.development.ts`, then 
 ### Privacy policy & Terms
 `/privacy` and `/terms` (`features/legal`, styles in `styles/_legal.scss`). They describe exactly what the app stores and who can read it, so update them when that changes: new data, new services (e.g. analytics) or payments. The contact email and the "last updated" date are in `core/config/app-info.ts`.
 
+### Languages (poll pages)
+Poll pages (`/p/…`) come in English, Hindi and Gujarati (`core/i18n`). Templates use `{{ 'English text' | t }}`; `hi.ts` and `gu.ts` map the same English text to the translation, so a missing entry simply shows English. Add a string: write it in English with the `t` pipe (placeholders like `{name}`), then add it to both dictionaries. The language is the guest's choice (header menu), else the poll's "Language of the poll page" setting, else the browser's. Names also show in Devanagari / Gujarati (`native-script.ts`); parents can correct a spelling in Edit name.
+
 ### Usage stats (Google Analytics)
 `core/services/analytics.service.ts` loads Google's gtag.js in production only (not under the emulators, nor with Do Not Track / Global Privacy Control) and sends route *patterns* such as `/p/:pollId/results`, never real addresses, so poll IDs and invite tokens stay private. Events: `family_registered`, `poll_published`, `vote_cast`, `name_revealed`. People can switch it off per device on their profile, in family Settings, or on `/privacy`. The measurement ID is `firebase.measurementId` in the environments. If you add events or change what's sent, update the Privacy policy.
 

@@ -55,7 +55,7 @@ import { LegalContact } from './legal-contact';
       <p>If you send feedback: your message, the page you were on, your browser type, and your name and email.</p>
       <h3>Preferences and your device</h3>
       <p>
-        Text size, theme, motion and notification choices are saved in your account and on your device. Your browser also
+        Text size, theme, motion and notification choices are saved in your account and on your device, and the language you pick for poll pages on your device. Your browser also
         keeps a short list of polls you recently opened. We don't use advertising cookies.
       </p>
       <h3>Usage stats</h3>

@@ -123,6 +123,7 @@ export class PollsService {
       display: { ...s.display },
       allowVoteChange: s.allowVoteChange,
       requireMeaning: s.requireMeaning,
+      language: s.language,
     };
   }
 
@@ -243,6 +244,9 @@ export class PollsService {
       origin: n.origin?.trim() || null,
       gender: n.gender,
       startsWithSyllable: startsWithSyllable(name, syllables),
+      // Only the edit dialog sends these; an empty field goes back to the automatic spelling.
+      ...('deva' in n ? { deva: n.deva?.trim() || null } : {}),
+      ...('gujr' in n ? { gujr: n.gujr?.trim() || null } : {}),
     });
   }
 
