@@ -18,6 +18,7 @@ import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { NotFound } from '../../not-found/not-found';
 import { PollerContext } from '../poller-context';
 import { BlessingsWall } from '../components/blessings-wall';
+import { ShagunCard } from '../components/shagun-card';
 import { RevealExperience } from './reveal-experience';
 
 const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
@@ -25,7 +26,7 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
 /** Public reveal page: no sign-in needed. */
 @Component({
   selector: 'app-reveal-page',
-  imports: [TPipe, RevealExperience, BlessingsWall, Countdown, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
+  imports: [TPipe, RevealExperience, BlessingsWall, ShagunCard, Countdown, Skeleton, NotFound, RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .keepsake-links {
@@ -105,6 +106,9 @@ const RETRY_DELAYS = [0, 1500, 3000, 6000, 10000];
             @if (ctx.poll(); as poll) {
               @if (poll.revealStyle.blessings !== 'off') {
                 <app-blessings-wall [babyName]="r.finalName" [mode]="poll.revealStyle.blessings" />
+              }
+              @if (poll.revealStyle.shagun && poll.revealStyle.upiId) {
+                <app-shagun-card [upiId]="poll.revealStyle.upiId" [upiName]="poll.revealStyle.upiName" [babyName]="r.finalName" />
               }
             }
             <div class="row keepsake-links">

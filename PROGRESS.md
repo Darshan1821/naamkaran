@@ -157,6 +157,15 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] In Google Analytics → Admin → Data retention, confirm event data retention is **2 months** (the Privacy policy says so)
 - [ ] Optional: mark `poll_published`, `vote_cast` as key events in GA; in Admin → Data collection, keep Google signals off
 
+## ✅ Shagun UPI QR on the reveal page
+- [x] Reveal settings toggle "Shagun: show your UPI QR on the reveal page" with UPI ID (required, `name@bank`) and an optional payee name. Shown in the poll's Reveal tab (both forms) and as a family default in Settings → Name reveal. Off by default, also for older polls
+- [x] Stored in `revealStyle.shagun` / `upiId` / `upiName`, written **only while shagun is on**, so the UPI ID leaves the public poll doc when it's turned off. Rules check the keys, the UPI ID pattern and a 60-character name
+- [x] Guest card after the reveal animation (`ShagunCard`): QR (`upi://pay?pa=…&pn=…&cu=INR&tn=Shagun for <name>`, no amount), "Pay with a UPI app" on phones, copy UPI ID, and a note that the money goes straight to the parents. Hindi and Gujarati included (323 strings)
+- [x] Rules fix found while testing: a couple update re-checked all of `prefs` and `pollLook` and could hit Firestore's 1000-expression limit; updates now check only the settings they change (creates still check everything)
+- [x] Privacy policy (what's public, payments happen in UPI apps) and Terms (payments are between guests and parents)
+- [x] Checked in the emulators at 390 px: bad UPI ID blocks Save, defaults save, guest card in hi / gu / en; 320 rules tests pass
+- [ ] **Deploy rules** before families use it: until then the old rules reject a reveal save with shagun on (saves with it off work as before)
+
 ## 🧭 Next
 **Trust & housekeeping**
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
@@ -164,7 +173,6 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 **Features (Spark-friendly)**
 - [x] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari / Gujarati script (see below)
 - [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists). *Deferred 5 Dec 2026; open questions: who can RSVP, invite before the reveal, Google sign-in to reply, meal choices*
-- [ ] Parents' UPI QR for shagun on the reveal page (money goes straight to them)
 - [ ] B2 multi-round polls · B4 invite-only polls · B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
 - [ ] B15 suggestion spam filter · B17 per-family limits · B18 admin roles · B26 PWA
 - [ ] Deferred from Phase 4: sounds, scratch-card reveal, "Apply to open polls" for family defaults, comfort settings for signed-out visitors

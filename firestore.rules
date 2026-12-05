@@ -98,12 +98,15 @@ service cloud.firestore {
     // How the name reveal looks (missing = envelope + confetti).
     function validRevealStyle(r) {
       return r is map
-        && r.keys().hasOnly(['style', 'celebration', 'showStats', 'runnersUp', 'thanksNote', 'guessing', 'blessings'])
+        && r.keys().hasOnly(['style', 'celebration', 'showStats', 'runnersUp', 'thanksNote', 'guessing', 'blessings',
+             'shagun', 'upiId', 'upiName'])
         && (!('style' in r) || r.style in ['envelope', 'simple'])
         && (!('celebration' in r) || r.celebration in ['confetti', 'petals', 'diyas', 'none'])
         && optBool(r, 'showStats') && optBool(r, 'runnersUp') && optBool(r, 'guessing')
         && (!('blessings' in r) || r.blessings in ['off', 'review', 'open'])
-        && optString(r, 'thanksNote', 300);
+        && optString(r, 'thanksNote', 300)
+        && optBool(r, 'shagun') && optString(r, 'upiName', 60)
+        && (!('upiId' in r) || (r.upiId is string && r.upiId.matches('^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$')));
     }
     // Poll: public copy of the look, what pollers see, vote/suggestion rules and the reveal look.
     // All optional (older polls have none of them).
@@ -233,7 +236,9 @@ service cloud.firestore {
       function profileKeys() {
         return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote', 'pollLook', 'prefs'];
       }
-      function validProfile(d) {
+      // deep: the nested settings to check. Updates pass the changed keys only: rules may evaluate
+      // at most 1000 expressions, and the stored pollLook/prefs were checked when they were written.
+      function validProfile(d, deep) {
         return d.partner1Name is string && d.partner1Name.size() > 0 && d.partner1Name.size() <= 60
           && d.partner2Name is string && d.partner2Name.size() > 0 && d.partner2Name.size() <= 60
           && isAccent(d.coverColor)
@@ -243,8 +248,8 @@ service cloud.firestore {
           && optString(d, 'city', 60)
           && optString(d, 'notes', 1000)
           && optString(d, 'teamNote', 500)
-          && (!('pollLook' in d) || validLook(d.pollLook))
-          && (!('prefs' in d) || validCouplePrefs(d.prefs));
+          && (!('pollLook' in deep) || !('pollLook' in d) || validLook(d.pollLook))
+          && (!('prefs' in deep) || !('prefs' in d) || validCouplePrefs(d.prefs));
       }
       function statusNow() { return resource.data.get('approvalStatus', 'approved'); }
       function selfRegister() {
@@ -252,7 +257,7 @@ service cloud.firestore {
         return isGoogleVoter()
           && d.keys().hasOnly(profileKeys().concat(['babyCount', 'origin', 'ownerUids', 'ownerEmails', 'approvalStatus',
                'createdBy', 'createdAt', 'updatedAt', 'submittedAt', 'termsAcceptedAt']))
-          && validProfile(d)
+          && validProfile(d, ['pollLook', 'prefs'])
           && d.origin == 'self'
           && d.ownerUids == [request.auth.uid]
           && d.ownerEmails == [myEmail()]
@@ -268,7 +273,7 @@ service cloud.firestore {
         return isCoparentOf(coupleId)
           && statusNow() != 'suspended'
           && changed().hasOnly(profileKeys().concat(['updatedAt']))
-          && validProfile(request.resource.data);
+          && validProfile(request.resource.data, changed());
       }
       function ownerResubmit() {
         return isCoparentOf(coupleId)
@@ -276,7 +281,7 @@ service cloud.firestore {
           && request.resource.data.approvalStatus == 'pending'
           && request.resource.data.resubmittedAt == request.time
           && changed().hasOnly(profileKeys().concat(['approvalStatus', 'resubmittedAt', 'updatedAt']))
-          && validProfile(request.resource.data);
+          && validProfile(request.resource.data, changed());
       }
       // babyCount moves by one with a baby create/delete in the same batch.
       function ownerBabyCount() {

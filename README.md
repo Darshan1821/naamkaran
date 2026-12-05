@@ -136,6 +136,9 @@ Both are switched on per poll in the **Reveal** tab (card "Guess the name & bles
 - **Reveal card**: "Download card" on the reveal page offers a tall 1080×1920 image (WhatsApp status, stories) or a 1080×1350 post, with the vote line when the family shows the numbers. On phones it opens the share sheet with the image.
 - **Naming certificate** (`/p/:id/certificate`, public once revealed): an A4 page with the name, meaning, birth/rashi details (respecting the poll's display settings), naming date, voter count, the pinned blessings (or the first three), and signature lines, plus an optional page with every blessing. "Save as PDF / Print" uses the browser's print dialog, so any script prints correctly.
 
+### Shagun (UPI QR)
+Off unless the family turns it on in the reveal settings (poll's **Reveal** tab, or Settings → Name reveal as the default for new polls). With it on, `revealStyle` holds `shagun: true`, `upiId` and an optional `upiName`; with it off, those keys aren't written at all. After the reveal animation, `ShagunCard` shows a QR for `upi://pay?pa=<upiId>&pn=<upiName>&cu=INR&tn=Shagun for <name>` (no amount), a "Pay with a UPI app" link on phones, and a copy button. The payment happens in the guest's UPI app; Naamkaran never sees it.
+
 ### Insights
 The poll's **Results** tab (family only) has an Insights section under the charts. It is computed in the browser by `computeInsights()` (`core/utils/insights.ts`) from data the family already loads, so it needs no new data or rules.
 - **By family side**: each vote's relation maps to Mum's side (nani, nana, mama, mami, masi, masa), Dad's side (dadi, dada, kaka, kaki, fai, fua, chacha, chachi, bua), Siblings & cousins, Friends, or Didn't say. Each side shows its voter count and top 3 names.

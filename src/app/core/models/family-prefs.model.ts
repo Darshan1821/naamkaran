@@ -115,6 +115,9 @@ export function readRevealStyle(v: unknown, newFeatures: 'off' | 'default' = 'of
     thanksNote: typeof r['thanksNote'] === 'string' ? r['thanksNote'].slice(0, 300) : D.thanksNote,
     guessing: bool(r['guessing'], off ? false : D.guessing),
     blessings: pick(r['blessings'], BLESSINGS_MODES, off ? 'off' : D.blessings),
+    shagun: r['shagun'] === true,
+    upiId: typeof r['upiId'] === 'string' ? r['upiId'] : '',
+    upiName: typeof r['upiName'] === 'string' ? r['upiName'].slice(0, 60) : '',
   };
 }
 

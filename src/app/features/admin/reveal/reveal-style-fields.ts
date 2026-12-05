@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
@@ -15,6 +15,7 @@ import {
   REVEAL_STYLES,
   RevealAnimation,
   RevealStyle,
+  UPI_ID_PATTERN,
 } from '../../../core/models/poll.model';
 
 export type RevealStyleForm = FormGroup<{
@@ -25,7 +26,23 @@ export type RevealStyleForm = FormGroup<{
   thanksNote: FormControl<string>;
   guessing: FormControl<boolean>;
   blessings: FormControl<BlessingsMode>;
+  shagun: FormControl<boolean>;
+  upiId: FormControl<string>;
+  upiName: FormControl<string>;
 }>;
+
+/** With shagun on, a UPI ID is needed (the pattern check on the field covers its shape). */
+function upiNeeded(g: AbstractControl): ValidationErrors | null {
+  const v = g.value as { shagun?: boolean; upiId?: string };
+  const ctl = g.get('upiId');
+  const missing = !!v.shagun && !v.upiId?.trim();
+  if (ctl) {
+    const { upiMissing: _, ...rest } = ctl.errors ?? {};
+    const next = missing ? { ...rest, upiMissing: true } : rest;
+    if (JSON.stringify(next) !== JSON.stringify(ctl.errors ?? {})) ctl.setErrors(Object.keys(next).length ? next : null);
+  }
+  return missing ? { upiMissing: true } : null;
+}
 
 export function createRevealStyleForm(r: RevealStyle): RevealStyleForm {
   const nn = { nonNullable: true } as const;
@@ -37,12 +54,15 @@ export function createRevealStyleForm(r: RevealStyle): RevealStyleForm {
     thanksNote: new FormControl(r.thanksNote, { ...nn, validators: Validators.maxLength(300) }),
     guessing: new FormControl(r.guessing, nn),
     blessings: new FormControl<BlessingsMode>(r.blessings, nn),
-  });
+    shagun: new FormControl(r.shagun, nn),
+    upiId: new FormControl(r.upiId, { ...nn, validators: Validators.pattern(UPI_ID_PATTERN) }),
+    upiName: new FormControl(r.upiName, { ...nn, validators: Validators.maxLength(60) }),
+  }, { validators: upiNeeded });
 }
 
 export function readRevealStyleForm(f: RevealStyleForm): RevealStyle {
   const v = f.getRawValue();
-  return { ...v, thanksNote: v.thanksNote.trim() };
+  return { ...v, thanksNote: v.thanksNote.trim(), upiId: v.upiId.trim(), upiName: v.upiName.trim() };
 }
 
 /** Reveal look: animation, celebration, stats, runners-up, a thank-you note, and (optionally) the games. */
@@ -90,6 +110,25 @@ export function readRevealStyleForm(f: RevealStyleForm): RevealStyle {
           </mat-radio-group>
         </div>
       }
+      <div class="rs-toggles">
+        <mat-slide-toggle formControlName="shagun">Shagun: show your UPI QR on the reveal page</mat-slide-toggle>
+      </div>
+      @if (form().controls.shagun.value) {
+        <div class="rs-upi">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Your UPI ID</mat-label>
+            <input matInput formControlName="upiId" placeholder="name@okbank" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email" />
+            @if (form().controls.upiId.invalid) {
+              <mat-error>Enter a UPI ID like name@okbank</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Name guests see (optional)</mat-label>
+            <input matInput formControlName="upiName" maxlength="60" placeholder="Priya Sharma" />
+          </mat-form-field>
+          <p class="rs-hint">Guests scan it in any UPI app and the money goes straight to you; Naamkaran never touches it. Anyone with the poll link can see this UPI ID.</p>
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -121,6 +160,15 @@ export function readRevealStyleForm(f: RevealStyleForm): RevealStyle {
     }
     .rs-note {
       width: 100%;
+    }
+    .rs-upi {
+      display: grid;
+      gap: 10px;
+    }
+    .rs-hint {
+      margin: 0;
+      font-size: 0.85rem;
+      opacity: 0.8;
     }
   `,
 })

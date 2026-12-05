@@ -129,7 +129,15 @@ export interface RevealStyle {
   guessing: boolean;
   /** Blessings wall on the reveal page (missing = off). */
   blessings: BlessingsMode;
+  /** Shagun: the parents' UPI QR on the reveal page (missing = off). Money goes straight to them. */
+  shagun: boolean;
+  /** UPI ID (name@bank) and the name guests should see in their UPI app. Stored only while shagun is on. */
+  upiId: string;
+  upiName: string;
 }
+
+/** name@bank: 2–256 letters, digits, dots, hyphens or underscores, then @ and the handle. Same check as the rules. */
+export const UPI_ID_PATTERN = /^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/;
 
 /** off: no wall · review: the family approves each wish first · open: wishes show straight away. */
 export const BLESSINGS_MODES = ['off', 'review', 'open'] as const;
@@ -148,6 +156,9 @@ export const DEFAULT_REVEAL_STYLE: RevealStyle = {
   thanksNote: '',
   guessing: true,
   blessings: 'review',
+  shagun: false,
+  upiId: '',
+  upiName: '',
 };
 
 /** Fields the admin edits in the create stepper / settings tab. */

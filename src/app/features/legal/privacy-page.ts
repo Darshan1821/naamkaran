@@ -41,6 +41,7 @@ import { LegalContact } from './legal-contact';
         <li>People you invite to help (co-parents, helpers, viewers): their email address and role.</li>
         <li>Your baby: nickname, sex, date, time and place of birth, rashi, nakshatra, pada, starting syllables and, later, the chosen name.</li>
         <li>Your polls: title, welcome message, the names and meanings, settings, a cover photo if you add one, and the reveal message.</li>
+        <li>Shagun, only if you turn it on: the UPI ID and payee name you enter for the QR code on your reveal page.</li>
       </ul>
       <h3>Guests who vote</h3>
       <ul>
@@ -57,6 +58,11 @@ import { LegalContact } from './legal-contact';
       <p>
         Text size, theme, motion and notification choices are saved in your account and on your device, and the language you pick for poll pages on your device. Your browser also
         keeps a short list of polls you recently opened. We don't use advertising cookies.
+      </p>
+      <h3>Shagun payments</h3>
+      <p>
+        If the parents turn on shagun, the reveal page shows a UPI QR code for their account. Payments happen in your own UPI app,
+        straight to the parents. {{ app.name }} never receives, holds or sees the money, the amount or your payment details.
       </p>
       <h3>Usage stats</h3>
       <p>
@@ -88,7 +94,7 @@ import { LegalContact } from './legal-contact';
               <td>
                 The poll's title and welcome message, the names and meanings, the baby details the parents chose to show
                 (they can hide the date of birth, rashi and nakshatra), the cover photo, results if the parents allow it, the
-                revealed name, approved blessings, and the number of voters. The "who has voted" list shows only people who
+                revealed name, approved blessings, the parents' UPI ID and payee name if they turned on shagun, and the number of voters. The "who has voted" list shows only people who
                 chose to be on it, with their name and relation, never their picks.
               </td>
             </tr>

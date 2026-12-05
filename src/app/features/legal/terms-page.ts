@@ -53,6 +53,10 @@ import { LegalContact } from './legal-contact';
         <li>spam or advertising.</li>
       </ul>
       <p>Parents review suggestions and blessings for their polls. We may also remove content that breaks these rules.</p>
+      <p>
+        Parents who turn on shagun must enter a UPI ID that belongs to them. Shagun payments are made in the guest's UPI app,
+        directly between the guest and the parents. {{ app.name }} isn't a party to them and can't refund, track or reverse them.
+      </p>
 
       <h2>5. Names, meanings and astrology</h2>
       <p>

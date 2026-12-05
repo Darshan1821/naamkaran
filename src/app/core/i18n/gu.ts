@@ -1,6 +1,6 @@
 import { Dict } from './i18n.service';
 
-/** Gujarati for the poll pages, keyed by the English text used with the `t` pipe (see i18n.service.ts). Keep hi.ts and gu.ts in step. */
+/** Gujarati for the poll pages, keyed by the English text (see i18n.service.ts). Generated table: keep keys in sync with the templates. */
 export const GU: Dict = {
   "(#{rank} on the family poll)": "(પરિવારના પોલમાં #{rank})",
   "A note to the parents (optional)": "માતા-પિતા માટે એક સંદેશ (વૈકલ્પિક)",
@@ -42,6 +42,7 @@ export const GU: Dict = {
   "Come back once {family} have shared the name.": "{family} નામ જાહેર કરે પછી પાછા આવજો.",
   "Confirm": "ખાતરી કરો",
   "Continue with Google": "Google સાથે ચાલુ રાખો",
+  "Copy UPI ID": "UPI ID કૉપિ કરો",
   "Copy link": "લિંક કૉપિ કરો",
   "Couldn’t copy the link. Please copy it manually.": "લિંક કૉપિ ન થઈ. કૃપા કરીને જાતે કૉપિ કરો.",
   "Couldn’t create the card on this device.": "આ ડિવાઇસ પર કાર્ડ બની શક્યું નહીં.",
@@ -132,6 +133,7 @@ export const GU: Dict = {
   "Our little one": "અમારું નાનકડું બાળક",
   "Our little one has a name!": "અમારા નાનકડા બાળકનું નામ પડી ગયું છે!",
   "Our little one's name is": "અમારા નાનકડા બાળકનું નામ છે",
+  "Pay with a UPI app": "UPI ઍપથી મોકલો",
   "Photo of {name}": "{name}નો ફોટો",
   "Pick your favourites": "તમારા મનપસંદ નામ પસંદ કરો",
   "Please add the meaning (at least 2 letters)": "કૃપા કરીને અર્થ લખો (ઓછામાં ઓછા 2 અક્ષર)",
@@ -156,6 +158,7 @@ export const GU: Dict = {
   "Search names or meanings": "નામ અથવા અર્થ શોધો",
   "See all your votes": "તમારા બધા વોટ જુઓ",
   "Send blessing": "આશીર્વાદ મોકલો",
+  "Send shagun": "શગુન મોકલો",
   "Send suggestion": "સૂચન મોકલો",
   "Share": "શેર કરો",
   "Share on WhatsApp": "WhatsApp પર શેર કરો",
@@ -205,6 +208,7 @@ export const GU: Dict = {
   "The certificate is ready after the name reveal": "નામની જાહેરાત પછી પ્રમાણપત્ર તૈયાર થશે",
   "The family is keeping this one private": "પરિવાર આને ખાનગી રાખે છે",
   "The family sees it first, then it appears on the wall.": "પહેલા પરિવાર તે જોશે, પછી તે દીવાલ પર દેખાશે.",
+  "The money goes straight to the parents. Naamkaran never handles it. Check the name in your UPI app before you pay.": "પૈસા સીધા માતા-પિતાને જાય છે. નામકરણ ક્યારેય તેને સંભાળતું નથી. મોકલતા પહેલાં તમારી UPI ઍપમાં નામ તપાસી લો.",
   "The more voices, the merrier!": "જેટલા વધુ લોકો, એટલી વધુ મજા!",
   "The name has been revealed — see it now!": "નામ જાહેર થઈ ગયું છે — હમણાં જુઓ!",
   "The name hasn't been revealed yet": "નામ હજુ જાહેર થયું નથી",
@@ -224,6 +228,8 @@ export const GU: Dict = {
   "This poll link doesn't look right": "આ પોલની લિંક સાચી લાગતી નથી",
   "To everyone who voted": "વોટ આપનાર સૌ માટે",
   "Too many attempts. Please wait a minute and try again.": "ઘણા પ્રયાસ થયા. કૃપા કરીને એક મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.",
+  "UPI ID copied": "UPI ID કૉપિ થઈ ગઈ",
+  "UPI QR code for {name}": "{name}નો UPI QR કોડ",
   "Unisex": "બંને માટે",
   "Update my vote": "મારો વોટ અપડેટ કરો",
   "Update vote": "વોટ અપડેટ કરો",
@@ -234,6 +240,7 @@ export const GU: Dict = {
   "Voting opens soon": "વોટિંગ જલ્દી શરૂ થશે",
   "Waiting for review": "સમીક્ષા બાકી છે",
   "Waiting for the family to see it": "પરિવાર જુએ તેની રાહ છે",
+  "Want to bless {baby} with shagun? Scan this with any UPI app.": "{baby}ને શગુન આપવું છે? કોઈ પણ UPI ઍપથી આ સ્કૅન કરો.",
   "We couldn’t find that. It may have been deleted.": "આ મળ્યું નહીં. કદાચ તે કાઢી નખાયું છે.",
   "We couldn’t save your vote. Please try again.": "તમારો વોટ સાચવી શકાયો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
   "We couldn’t send your suggestion. Please try again.": "તમારું સૂચન મોકલી શકાયું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",

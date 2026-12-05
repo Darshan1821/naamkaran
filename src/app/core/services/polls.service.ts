@@ -20,7 +20,7 @@ import { nakshatraLabel, rashiLabel, startsWithSyllable } from '../data/jyotish.
 import { FIRESTORE } from '../firebase/firebase';
 import { Baby, babyLabel } from '../models/baby.model';
 import { appearanceFor, Couple, coupleDisplayName } from '../models/couple.model';
-import { DEFAULT_REVEAL_STYLE, Poll, PollName, PollNameInput, PollSettings, PollStatus, RevealStyle } from '../models/poll.model';
+import { DEFAULT_REVEAL_STYLE, Poll, PollName, PollNameInput, PollSettings, PollStatus, RevealStyle, UPI_ID_PATTERN } from '../models/poll.model';
 import { pollConverter, pollNameConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$, queueDeleteAll } from '../utils/firestore-rx';
 import { nameKey, normalizeName } from '../utils/name-utils';
@@ -137,6 +137,10 @@ export class PollsService {
       thanksNote: r.thanksNote.trim().slice(0, 300),
       guessing: r.guessing,
       blessings: r.blessings,
+      // Shagun keys only while it's on: the UPI ID isn't public otherwise, and older rules don't know them.
+      ...(r.shagun && UPI_ID_PATTERN.test(r.upiId.trim())
+        ? { shagun: true, upiId: r.upiId.trim(), upiName: r.upiName.trim().slice(0, 60) }
+        : {}),
     };
   }
 
