@@ -86,6 +86,12 @@ See PRD §5. In addition, polls carry `babyLabel`, an admin-facing label for lis
 - Only verified Google accounts can vote (`sign_in_provider == 'google.com'`, `email_verified`).
 - **Recorded votes** (for family members without Google): in the Voters tab, an admin or an owner of the poll's approved family can *Record a vote* with the person's name, an optional note and their picks. It's stored as `votes/proxy_<random>` (`source: 'proxy'`, `recordedByUid`, `recordedByName`, empty email) plus the usual anonymous ballot, so it counts in results like any other vote. The rules allow this only to the poll's managers, only while the poll is open, with the recorder's own uid and the same min/max checks. The voter list labels these votes "Recorded by …", and the activity log records who entered them. A recorded voter has no account, so duplicates can't be prevented; the dialog warns when the name has already voted.
 
+### Invite-only polls (guest list)
+Each poll has **Who can vote** (poll form, basics): `access` is `'open'` (anyone with the link; also what a missing field means) or `'guests'`. The family keeps one guest list for all its polls at `couples/{cid}/guests/{email}` (lower-cased Google email; `status` `approved` / `requested` / `declined`, plus `name`, `relation`, and for requests the asker's `uid` and `pollId`).
+- Anyone can still open an invite-only poll, see the names and the reveal. Voting (new or changed), suggesting names and guessing need an `approved` entry for the voter's email; the rules check it with one lookup (`onGuestList`). Recorded (proxy) votes by the family are not affected, and votes cast before a poll became invite-only stay.
+- A signed-in guest who isn't on the list sees *Ask to join* (name, relation). That creates their own entry as `requested` (the rules allow it only for their own email, once, from an invite-only poll of that family); the page listens to the entry and turns into the ballot as soon as the family approves.
+- The family manages the list on **Guest list** (`/family/guests`; admins: couple → guests): approve or decline requests (also a bell alert), add emails in bulk or "everyone who voted before", remove people. Helpers and co-parents can moderate; viewers can only see it. Every change goes to the activity log.
+
 ### Results privacy
 Voter-facing results come from `ballots` (counts only). Readability is controlled by `resultsVisibility` in the rules: `after-vote`, `after-close` or `admin-only`.
 

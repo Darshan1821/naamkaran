@@ -175,7 +175,10 @@ export class GuessCard {
   protected readonly busy = signal(false);
   protected readonly dirty = computed(() => !!this.selected() && this.selected() !== (this.mine()?.nameId ?? null));
   protected readonly visible = computed(
-    () => !!this.key() && this.mine() !== undefined && (this.ctx.acceptingVotes() ? this.ctx.names().length > 1 : !!this.mine()),
+    () =>
+      !!this.key() &&
+      this.mine() !== undefined &&
+      (this.ctx.acceptingVotes() ? this.ctx.names().length > 1 && this.ctx.onGuestList() : !!this.mine()),
   );
   /** The name the family sees on the vote, else the Google name. */
   protected readonly shownAs = computed(

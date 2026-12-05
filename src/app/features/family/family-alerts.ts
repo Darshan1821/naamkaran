@@ -3,6 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { effectiveStatus, Vote } from '../../core/models/poll.model';
 import { AuthService } from '../../core/services/auth.service';
+import { GuestsService } from '../../core/services/guests.service';
 import { PrefsSync } from '../../core/services/prefs-sync.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BellTask } from '../../shared/components/notification-bell/notification-bell';
@@ -62,6 +63,16 @@ export class FamilyAlerts {
     { initialValue: null as Vote[] | null },
   );
 
+  /** People asking to join an invite-only poll (family portal only; one small listener). */
+  private readonly guests = inject(GuestsService);
+  private readonly requests = toSignal(
+    of(this.ws.isAdmin ? null : this.ws.coupleId).pipe(
+      switchMap((id) => (id ? this.guests.requests$(id).pipe(catchError(() => of([]))) : of([]))),
+    ),
+    { initialValue: [] },
+  );
+  readonly joinRequests = computed(() => this.requests().length);
+
   private readonly newVotes = computed(() => {
     const seen = this.votesSeenAt();
     const votes = this.votes();
@@ -74,6 +85,9 @@ export class FamilyAlerts {
     const out: BellTask[] = [];
     if (n.newSuggestion) {
       out.push({ icon: 'lightbulb', label: 'Suggestions to review', count: this.store.pendingCount(), link: '/family/suggestions' });
+    }
+    if (this.joinRequests()) {
+      out.push({ icon: 'how_to_reg', label: 'People asking to join', count: this.joinRequests(), link: '/family/guests' });
     }
     if (n.everyVote && this.newVotes()) {
       out.push({

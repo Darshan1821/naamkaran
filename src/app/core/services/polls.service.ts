@@ -3,6 +3,7 @@ import {
   collection,
   CollectionReference,
   deleteDoc,
+  deleteField,
   doc,
   DocumentReference,
   getDoc,
@@ -124,6 +125,8 @@ export class PollsService {
       allowVoteChange: s.allowVoteChange,
       requireMeaning: s.requireMeaning,
       language: s.language,
+      // Only written when restricted, so open polls look exactly as before.
+      ...(s.access === 'guests' ? { access: 'guests' } : {}),
     };
   }
 
@@ -197,7 +200,11 @@ export class PollsService {
   }
 
   async updateSettings(pollId: string, settings: PollSettings): Promise<void> {
-    await updateDoc(doc(this.db, 'polls', pollId), { ...this.settingsPayload(settings), updatedAt: serverTimestamp() });
+    await updateDoc(doc(this.db, 'polls', pollId), {
+      access: deleteField(), // back to open unless the payload says otherwise
+      ...this.settingsPayload(settings),
+      updatedAt: serverTimestamp(),
+    });
     void this.audit.recordPoll(pollId, 'poll.settings', `Updated settings of “${settings.title.trim()}”`);
   }
 

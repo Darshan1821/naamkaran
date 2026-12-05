@@ -65,8 +65,16 @@
           }
 
           @case ('signin') {
+            @if (poll.access === 'guests') {
+              <p class="invite-note"><mat-icon aria-hidden="true">lock_person</mat-icon> {{ 'This poll is for invited family. Sign in and ask to join if you are not on the list yet.' | t }}</p>
+            }
             <app-sign-in-card [proxyHint]="true" />
             <app-suggestions-panel />
+            <app-who-voted />
+          }
+
+          @case ('join') {
+            <app-join-card />
             <app-who-voted />
           }
 

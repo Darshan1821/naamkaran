@@ -188,6 +188,15 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Headroom now (expressions to spare, approx.): settings save, resubmit ~360 · poll create with 50 names, poll settings, reveal save ~420 · registration, profile save, admin poll edit ~480 · votes, suggestions, guesses, blessings, invites, notifications, feedback ~650–780 · reads ~840–900. Recorded vote (proxy) and the family's blessing moderation measure ~240/360 but are understated: their `allow` comes second, so the padding counted twice
 - [ ] When adding fields to `prefs`, `revealStyle`, `display` or the poll doc, re-run the budget check (budget script: padded rules per request; the settings save is the tightest path)
 
+## ✅ B4: invite-only polls & guest list
+- [x] Per-poll **Who can vote**: anyone with the link (default; also old polls) or only people on the family's guest list. Switching an open poll to invite-only keeps the votes already cast
+- [x] One guest list per family (`couples/{cid}/guests/{email}`): add emails in bulk or everyone who voted before, remove, decline; Settings links to it, and it's in the family menu (not the phone bottom bar)
+- [x] Guests not on the list see *Ask to join* (name, relation); the family gets a bell alert and approves or declines; the guest's page turns into the ballot by itself once approved. Declined guests see a polite note
+- [x] Rules: voting, vote changes, suggestions and guesses on an invite-only poll need an approved entry; guests can only create their own request (never approve themselves); the family can't put a uid/pollId on entries it adds. ~30 new rules tests (355 pass); budget re-run: invite-only vote, vote change, suggestion and guess still ~600–660 expressions to spare (the guest-list lookup costs about one pad term); ask to join ~360 (understated: second `allow create`), family adds/approves a guest ~780–840
+- [x] Translated (Hindi/Gujarati) join card and sign-in note; Privacy policy lists the guest list and join requests
+- [x] Checked in the emulators at 390 px: ask to join → request → family approves → ballot appears live; guest list page; poll form; Settings link; bell count
+- [ ] **Deploy rules** before turning a poll invite-only (old rules reject the `access` field and the guest list)
+
 ## 🧭 Next
 **Trust & housekeeping**
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
@@ -196,7 +205,8 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari / Gujarati script (see below)
 - [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists). *Deferred 5 Dec 2026; open questions: who can RSVP, invite before the reveal, Google sign-in to reply, meal choices*
 - [ ] B2: multi-round polls (shortlist round → final round on the same link). *Deferred 5 Dec 2026; open questions: two rounds or any number, start by hand or automatically*
-- [ ] B4 invite-only polls · B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
+- [x] B4 invite-only polls (see below)
+- [ ] B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
 - [ ] B15 suggestion spam filter · B17 per-family limits · B18 admin roles
 - [ ] B26: installable app (PWA: manifest, service worker for app code only, update toast, install hint). *Deferred 5 Dec 2026*
 - [ ] Deferred from Phase 4: sounds

@@ -62,6 +62,13 @@ service cloud.firestore {
         && (!('opensAt' in p) || p.opensAt == null || request.time >= p.opensAt)
         && (!('closesAt' in p) || p.closesAt == null || request.time < p.closesAt);
     }
+    // Invite-only polls (access 'guests'): only people the family approved on its guest list
+    // (couples/{id}/guests/{lower-case email}). Open polls (no access field) skip the lookup.
+    function onGuestList(pollId) {
+      let p = poll(pollId);
+      let path = /databases/$(db)/documents/couples/$(p.coupleId)/guests/$(myEmail());
+      return p.get('access', 'open') != 'guests' || (exists(path) && get(path).data.status == 'approved');
+    }
     function validNameIds(ids, pollId) {
       let p = poll(pollId);
       return ids is list
@@ -123,7 +130,8 @@ service cloud.firestore {
         && validRevealStyle(d.get('revealStyle', {}))
         && optBool(d, 'allowVoteChange')
         && optBool(d, 'requireMeaning')
-        && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu']);
+        && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu'])
+        && (!('access' in d) || d.access in ['open', 'guests']);
     }
     // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
     // Budget: a Settings save checks every section at once and uses most of the 1000 expressions a
@@ -329,6 +337,38 @@ service cloud.firestore {
         allow read: if canReadCouple(coupleId);
         allow write: if canManageCouple(coupleId);
       }
+
+      // Guest list for invite-only polls (doc id = lower-case Google email). The family (co-parents
+      // and helpers) adds, approves and declines; a guest may only ask to join and read their own entry.
+      match /guests/{email} {
+        function guestFields(d) {
+          return d.keys().hasOnly(['email', 'name', 'relation', 'status', 'uid', 'pollId', 'createdAt', 'updatedAt'])
+            && d.email == email
+            && d.name is string && d.name.size() <= 60
+            && (!('relation' in d) || isRelation(d.relation));
+        }
+        allow get: if canReadCouple(coupleId) || (isGoogleVoter() && email == myEmail());
+        allow list: if canReadCouple(coupleId);
+        allow create: if canModerateCouple(coupleId)
+          && guestFields(request.resource.data)
+          && request.resource.data.status == 'approved'
+          && !('uid' in request.resource.data)
+          && !('pollId' in request.resource.data);
+        allow update: if canModerateCouple(coupleId)
+          && changed().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status in ['approved', 'requested', 'declined'];
+        allow delete: if canModerateCouple(coupleId);
+        // Asking to join from one of the family's invite-only polls (once; never self-approved).
+        allow create: if isGoogleVoter()
+          && email == myEmail()
+          && guestFields(request.resource.data)
+          && request.resource.data.status == 'requested'
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.pollId is string
+          && poll(request.resource.data.pollId).coupleId == coupleId
+          && poll(request.resource.data.pollId).get('access', 'open') == 'guests'
+          && request.resource.data.createdAt == request.time;
+      }
     }
 
     // ---------- Polls ----------
@@ -418,6 +458,7 @@ service cloud.firestore {
         allow create: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
+          && onGuestList(pollId)
           && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt', 'userAgent', 'relation'])
           && request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nameIds', 'createdAt'])
           && request.resource.data.uid == uid
@@ -437,6 +478,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && pollOpen(pollId)
           && poll(pollId).get('allowVoteChange', true) == true
+          && onGuestList(pollId)
           && changed().hasOnly(['nameIds', 'updatedAt', 'userAgent', 'displayName', 'relation'])
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.updatedAt == request.time
@@ -462,6 +504,7 @@ service cloud.firestore {
         allow create: if isGoogleVoter()
           && request.auth.uid == uid
           && pollOpen(pollId)
+          && onGuestList(pollId)
           && request.resource.data.keys().hasOnly(['nameIds', 'createdAt'])
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.createdAt == request.time
@@ -480,6 +523,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && pollOpen(pollId)
           && poll(pollId).get('allowVoteChange', true) == true
+          && onGuestList(pollId)
           && changed().hasOnly(['nameIds', 'updatedAt'])
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.updatedAt == request.time
@@ -498,6 +542,7 @@ service cloud.firestore {
         allow create: if isGoogleVoter()
           && pollOpen(pollId)
           && poll(pollId).allowSuggestions == true
+          && onGuestList(pollId)
           && request.resource.data.keys().hasOnly(['name', 'nameLower', 'meaning', 'note', 'suggestedByUid', 'suggestedByEmail', 'suggestedByName', 'status', 'createdAt'])
           && request.resource.data.suggestedByUid == request.auth.uid
           && request.resource.data.suggestedByEmail == myEmail()
@@ -539,6 +584,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && pollOpen(pollId)
           && revealOption('guessing', false) == true
+          && onGuestList(pollId)
           && request.resource.data.keys().hasOnly(['nameId', 'name', 'displayName', 'createdAt'])
           && validGuess(request.resource.data)
           && request.resource.data.createdAt == request.time;
@@ -546,6 +592,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && pollOpen(pollId)
           && revealOption('guessing', false) == true
+          && onGuestList(pollId)
           && changed().hasOnly(['nameId', 'name', 'displayName', 'updatedAt'])
           && validGuess(request.resource.data)
           && request.resource.data.updatedAt == request.time;

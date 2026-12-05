@@ -39,6 +39,7 @@ import { LegalContact } from './legal-contact';
       <ul>
         <li>The family profile: parents' names, family name, city, contact email, phone (optional), any note to the {{ app.name }} team, and how your poll pages look.</li>
         <li>People you invite to help (co-parents, helpers, viewers): their email address and role.</li>
+        <li>Your guest list, if you make a poll invite-only: the email addresses you add, and whether each person may vote.</li>
         <li>Your baby: nickname, sex, date, time and place of birth, rashi, nakshatra, pada, starting syllables and, later, the chosen name.</li>
         <li>Your polls: title, welcome message, the names and meanings, settings, a cover photo if you add one, and the reveal message.</li>
         <li>Shagun, only if you turn it on: the UPI ID and payee name you enter for the QR code on your reveal page.</li>
@@ -48,6 +49,7 @@ import { LegalContact } from './legal-contact';
         <li>The names you pick, and when you voted or changed your vote.</li>
         <li>How you're related to the baby and the name you'd like the family to see, if you give them.</li>
         <li>Whether you chose to appear on the "who has voted" list.</li>
+        <li>If a poll is invite-only and you ask to join: your email, the name and relation you give, and which poll you asked about. Only that family sees it.</li>
         <li>Your browser type, which helps the family spot misuse.</li>
         <li>Names you suggest (with their meaning), your private guess, and the blessing you leave after the reveal.</li>
       </ul>

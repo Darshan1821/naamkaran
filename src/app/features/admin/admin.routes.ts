@@ -46,6 +46,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('../family/settings-page').then((m) => m.SettingsPage),
       },
       {
+        path: 'couples/:coupleId/guests',
+        title: 'Guest list · Naamkaran admin',
+        loadComponent: () => import('../family/guests-page').then((m) => m.GuestsPage),
+      },
+      {
         path: 'couples/:coupleId/babies/:babyId',
         title: 'Baby · Naamkaran admin',
         loadComponent: () => import('./babies/baby-detail').then((m) => m.BabyDetail),

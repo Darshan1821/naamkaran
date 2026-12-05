@@ -12,6 +12,7 @@ import {
   NameOrder,
   POLL_LANGUAGE_LABELS,
   POLL_LANGUAGES,
+  PollAccess,
   PollLanguage,
   PollSettings,
   ResultsMode,
@@ -45,6 +46,7 @@ export type PollForm = FormGroup<{
   allowVoteChange: FormControl<boolean>;
   requireMeaning: FormControl<boolean>;
   language: FormControl<PollLanguage | null>;
+  access: FormControl<PollAccess>;
 }>;
 
 function crossValidator(group: AbstractControl): ValidationErrors | null {
@@ -89,6 +91,7 @@ export function createPollForm(s: PollSettings): PollForm {
       allowVoteChange: new FormControl(s.allowVoteChange, nn),
       requireMeaning: new FormControl(s.requireMeaning, nn),
       language: new FormControl<PollLanguage | null>(s.language),
+      access: new FormControl<PollAccess>(s.access, nn),
     },
     { validators: crossValidator },
   );
@@ -121,6 +124,7 @@ export function readPollForm(form: PollForm): PollSettings {
     allowVoteChange: v.allowVoteChange,
     requireMeaning: v.requireMeaning,
     language: v.language,
+    access: v.access,
   };
 }
 
@@ -203,6 +207,20 @@ export function patchPollRules(form: PollForm, s: PollSettings): void {
             }
           </mat-radio-group>
           <p class="hint">Guests can switch any time with the language button at the top. Names show in their script too.</p>
+        </div>
+        <div class="radio-block">
+          <span class="lbl" id="access-lbl">Who can vote</span>
+          <mat-radio-group formControlName="access" aria-labelledby="access-lbl">
+            <mat-radio-button value="open">Anyone with the link</mat-radio-button>
+            <mat-radio-button value="guests">Only people on our guest list</mat-radio-button>
+          </mat-radio-group>
+          @if (form().controls.access.value === 'guests') {
+            <p class="hint">
+              Anyone can still see the poll and the reveal. Voting, suggesting names and guessing need your OK: add people on the
+              Guest list page (from the menu, or Settings on phones), or approve them when they ask to join. Add yourselves too if you want to vote.
+              Votes already cast stay.
+            </p>
+          }
         </div>
       } @else {
         <div class="form-grid">

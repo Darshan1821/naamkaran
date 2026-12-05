@@ -5,6 +5,8 @@ import { Ballot, isPollAcceptingVotes, isRevealLive, ListedVoter, NameOrder, Pol
 import { I18n } from '../../core/i18n/i18n.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NetworkService } from '../../core/services/network.service';
+import { GuestsService } from '../../core/services/guests.service';
+import { Guest } from '../../core/models/guest.model';
 import { PollsService } from '../../core/services/polls.service';
 import { SuggestionsService } from '../../core/services/suggestions.service';
 import { VotesService } from '../../core/services/votes.service';
@@ -128,6 +130,29 @@ export class PollerContext {
 
   readonly hasVoted = computed(() => !!this.myVote());
 
+  private readonly guests = inject(GuestsService);
+  /** Invite-only poll: voting, suggesting and guessing need the family's OK. */
+  readonly guestOnly = computed(() => this.poll()?.access === 'guests');
+  private readonly guestKey = computed(() => {
+    const p = this.poll();
+    const email = this.voter()?.email;
+    return p && p.access === 'guests' && email ? `${p.coupleId}|${email}` : null;
+  });
+  /** The voter's own guest-list entry on an invite-only poll (undefined while loading, null if none). */
+  readonly guestEntry = toSignal<Loadable<Guest>>(
+    toObservable(this.guestKey).pipe(
+      distinctUntilChanged(),
+      switchMap((key) => {
+        if (!key) return of(null);
+        const [coupleId, email] = key.split('|');
+        return safe<Guest | null>(this.guests.mine$(coupleId, email), null);
+      }),
+    ),
+    { initialValue: undefined },
+  );
+  /** May vote, suggest and guess: open poll, or approved on the guest list. */
+  readonly onGuestList = computed(() => !this.guestOnly() || this.guestEntry()?.status === 'approved');
+
   /** When the voter last saved their picks. */
   readonly votedAt = computed(() => {
     const v = this.myVote();
@@ -142,7 +167,7 @@ export class PollerContext {
   });
 
   /** Voters can change their picks for as long as the poll accepts votes. */
-  readonly canChangeVote = computed(() => this.hasVoted() && this.acceptingVotes() && !!this.poll()?.allowVoteChange);
+  readonly canChangeVote = computed(() => this.hasVoted() && this.acceptingVotes() && !!this.poll()?.allowVoteChange && this.onGuestList());
 
   readonly mySuggestions = toSignal(
     toObservable(this.voterKey).pipe(
@@ -193,7 +218,7 @@ export class PollerContext {
 
   readonly canSuggest = computed(() => {
     const p = this.poll();
-    return !!p && p.allowSuggestions && this.acceptingVotes();
+    return !!p && p.allowSuggestions && this.acceptingVotes() && (!this.voter() || this.onGuestList());
   });
 
   readonly ballots = toSignal<Loadable<Ballot[]>>(

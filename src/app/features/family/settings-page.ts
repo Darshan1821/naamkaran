@@ -100,6 +100,14 @@ const DURATIONS: readonly { value: PollDuration; label: string }[] = [
           </span>
           <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
         </a>
+        <a class="nk-card set-link" [routerLink]="ws.isAdmin ? ['/admin/couples', c.id, 'guests'] : '/family/guests'">
+          <mat-icon aria-hidden="true">how_to_reg</mat-icon>
+          <span class="grow">
+            <strong>Guest list</strong>
+            <span class="muted small">Who can vote on invite-only polls, and requests to join</span>
+          </span>
+          <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
+        </a>
         @if (!ws.isAdmin) {
           <a class="nk-card set-link" routerLink="/family/how-to">
             <mat-icon aria-hidden="true">smart_display</mat-icon>

@@ -49,6 +49,8 @@ export interface Poll {
   requireMeaning: boolean;
   /** Default language of the poll pages (missing/null = each guest's phone language). */
   language: PollLanguage | null;
+  /** Who can vote, suggest and guess (missing = anyone with the link). */
+  access: PollAccess;
   /** How the name reveal looks (missing = today's envelope + confetti). */
   revealStyle: RevealStyle;
 }
@@ -61,6 +63,10 @@ export interface PollAppearance {
   hasCover: boolean;
 }
 export const DEFAULT_APPEARANCE: PollAppearance = { accent: null, pattern: 'mandala', headingFont: 'classic', hasCover: false };
+
+/** Who can take part: anyone with the link, or only people on the family's guest list. */
+export const POLL_ACCESS = ['open', 'guests'] as const;
+export type PollAccess = (typeof POLL_ACCESS)[number];
 
 /** Language of the poll pages for guests who haven't picked one (null = their phone's language). */
 export const POLL_LANGUAGES = ['en', 'hi', 'gu'] as const;
@@ -179,6 +185,7 @@ export interface PollSettings {
   requireMeaning: boolean;
   /** Missing/null = each guest's phone language. */
   language: PollLanguage | null;
+  access: PollAccess;
 }
 
 export interface PollName {
@@ -337,6 +344,7 @@ export const DEFAULT_POLL_SETTINGS: PollSettings = {
   allowVoteChange: true,
   requireMeaning: false,
   language: null,
+  access: 'open',
 };
 
 /** True when the reveal can be shown to the public right now (client clock). */
@@ -371,6 +379,7 @@ export function pollSettingsOf(p: Poll): PollSettings {
     allowVoteChange: p.allowVoteChange,
     requireMeaning: p.requireMeaning,
     language: p.language,
+    access: p.access,
   };
 }
 

@@ -16,6 +16,7 @@ import {
 } from '../models/couple.model';
 import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/family-prefs.model';
 import { isRelation } from '../models/relation.model';
+import { Guest, GUEST_STATUSES, GuestStatus } from '../models/guest.model';
 import { Blessing, BlessingStatus, Guess } from '../models/keepsake.model';
 import { FEEDBACK_STATUSES, FEEDBACK_TYPES, Feedback, FeedbackStatus, FeedbackType } from '../models/feedback.model';
 import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OWNER_ROLES, OwnerRecord, OwnerRole } from '../models/family.model';
@@ -217,6 +218,7 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   allowVoteChange: d['allowVoteChange'] !== false,
   requireMeaning: d['requireMeaning'] === true,
   language: (POLL_LANGUAGES as readonly unknown[]).includes(d['language']) ? (d['language'] as PollLanguage) : null,
+  access: d['access'] === 'guests' ? 'guests' : 'open',
   revealStyle: readRevealStyle(d['revealStyle']),
 }));
 
@@ -362,6 +364,17 @@ export const blessingConverter = readConverter<Blessing>((id, d) => ({
   text: str(d['text']) ?? '',
   status: oneOf<BlessingStatus>(d['status'], ['pending', 'approved', 'hidden'], 'pending'),
   featured: d['featured'] === true,
+  createdAt: toDate(d['createdAt']),
+  updatedAt: toDate(d['updatedAt']),
+}));
+
+export const guestConverter = readConverter<Guest>((id, d) => ({
+  email: id,
+  name: str(d['name']) ?? '',
+  relation: isRelation(d['relation']) ? d['relation'] : null,
+  status: oneOf<GuestStatus>(d['status'], GUEST_STATUSES, 'requested'),
+  uid: str(d['uid']) ?? null,
+  pollId: str(d['pollId']) ?? null,
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
 }));

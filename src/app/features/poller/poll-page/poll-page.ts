@@ -28,16 +28,17 @@ import { PollHero } from '../components/poll-hero';
 import { ResultsSection } from '../components/results-section';
 import { RevealCountdownCard } from '../components/reveal-countdown-card';
 import { SignInCard } from '../components/sign-in-card';
+import { JoinCard } from '../components/join-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
 import { WhoVoted } from '../components/who-voted';
 import { ConfirmVoteData, ConfirmVoteDialog, ConfirmVoteResult } from '../confirm-vote-dialog/confirm-vote-dialog';
 import { PollerContext } from '../poller-context';
 
-type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | 'signin' | 'checking' | 'voted' | 'ballot';
+type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | 'signin' | 'checking' | 'voted' | 'ballot' | 'join';
 
 @Component({
   selector: 'app-poll-page',
-  imports: [TPipe, 
+  imports: [TPipe, JoinCard, 
     PollHero,
     SignInCard,
     NameCard,
@@ -104,6 +105,12 @@ export class PollPage {
     const vote = this.ctx.myVote();
     if (vote === undefined) return 'checking';
     if (vote) return this.changing() ? 'ballot' : 'voted';
+    // Invite-only: people not (yet) on the family's guest list ask to join instead.
+    if (p.access === 'guests') {
+      const g = this.ctx.guestEntry();
+      if (g === undefined) return 'checking';
+      if (g?.status !== 'approved') return 'join';
+    }
     return 'ballot';
   });
 
