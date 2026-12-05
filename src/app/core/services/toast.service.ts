@@ -17,6 +17,12 @@ export class ToastService {
     this.snack.open(this.i18n.t(message), this.i18n.t(action), { duration: 3500 });
   }
 
+  /** A success toast with an action (e.g. Undo). Resolves true if the person tapped it. */
+  withAction(message: string, action: string, duration = 8000): Promise<boolean> {
+    const ref = this.snack.open(this.i18n.t(message), this.i18n.t(action), { duration, panelClass: 'toast-success' });
+    return new Promise((resolve) => ref.afterDismissed().subscribe((d) => resolve(d.dismissedByAction)));
+  }
+
   error(errOrMessage: unknown, fallback?: string): void {
     const message = typeof errOrMessage === 'string' ? errOrMessage : friendlyError(errOrMessage, fallback);
     if (typeof errOrMessage !== 'string') console.error(errOrMessage);

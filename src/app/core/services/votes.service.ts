@@ -5,6 +5,7 @@ import {
   collectionGroup,
   deleteField,
   doc,
+  getCountFromServer,
   getDocFromServer,
   orderBy,
   query,
@@ -46,6 +47,12 @@ export class VotesService {
   }
 
   /** Server check used before showing the ballot and after a rejected submit. */
+  /** How many votes a poll has (a server-side count: one read per 1000 votes). */
+  async countVotes(pollId: string): Promise<number> {
+    const snap = await getCountFromServer(collection(this.db, 'polls', pollId, 'votes'));
+    return snap.data().count;
+  }
+
   async hasVotedOnServer(pollId: string, uid: string): Promise<boolean> {
     const snap = await getDocFromServer(doc(this.db, 'polls', pollId, 'votes', uid));
     return snap.exists();

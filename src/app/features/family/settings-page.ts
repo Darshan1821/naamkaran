@@ -1,5 +1,7 @@
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, Injector, input, signal, untracked } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -20,10 +22,13 @@ import {
   DEFAULT_COUPLE_PREFS,
   defaultsFromSettings,
   MAX_BLOCKED,
+  PollDefaults,
   PollDuration,
   settingsFromDefaults,
 } from '../../core/models/family-prefs.model';
-import { DEFAULT_POLL_SETTINGS } from '../../core/models/poll.model';
+import { DEFAULT_POLL_SETTINGS, effectiveStatus, Poll } from '../../core/models/poll.model';
+import { PollsService } from '../../core/services/polls.service';
+import { VotesService } from '../../core/services/votes.service';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { CouplesService } from '../../core/services/couples.service';
@@ -32,10 +37,10 @@ import { RevealService } from '../../core/services/reveal.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorCode } from '../../core/utils/error-messages';
 import { nameKey } from '../../core/utils/name-utils';
-import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Skeleton } from '../../shared/components/skeleton/skeleton';
-import { AdminStore } from '../admin/admin-store';
+import { AdminStore, openAdminDialog } from '../admin/admin-store';
+import { ApplyDialogData, ApplyRow, ApplyToPollsDialog, defaultsCandidates, planDefaults, planReveal } from './apply-to-polls';
 import { createPollForm, PollForm, PollFormFields, readPollForm } from '../admin/polls/poll-form';
 import { createRevealStyleForm, readRevealStyleForm, RevealStyleFields, RevealStyleForm } from '../admin/reveal/reveal-style-fields';
 import { Workspace } from '../admin/workspace';
@@ -108,7 +113,7 @@ const DURATIONS: readonly { value: PollDuration; label: string }[] = [
 
         <section class="nk-card set-sec" aria-labelledby="def-h">
           <h2 id="def-h">New poll defaults</h2>
-          <p class="muted small">Filled in when you create a poll. Each poll can still be changed on its Settings tab, and polls you already have keep their settings.</p>
+          <p class="muted small">Filled in when you create a poll. Each poll can still be changed on its Settings tab. When you save, you can also update polls that are still taking votes.</p>
           <div class="dur">
             <span class="lbl" id="dur-lbl">Poll length</span>
             <mat-button-toggle-group
@@ -188,7 +193,7 @@ const DURATIONS: readonly { value: PollDuration; label: string }[] = [
 
         <section class="nk-card set-sec" aria-labelledby="rev-h">
           <h2 id="rev-h">Name reveal</h2>
-          <p class="muted small">The look of the reveal page. New polls start with this; you can still change it on a poll's Reveal tab.</p>
+          <p class="muted small">The look of the reveal page. New polls start with this; when you save, you can also update the polls you already have.</p>
           @if (revealForm(); as f) {
             <app-reveal-style-fields [form]="f" />
           }
@@ -355,7 +360,10 @@ export class SettingsPage {
   private readonly revealSvc = inject(RevealService);
   private readonly toast = inject(ToastService);
   protected readonly analytics = inject(AnalyticsService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly polls = inject(PollsService);
+  private readonly votes = inject(VotesService);
+  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
   protected readonly sync = inject(PrefsSync);
 
   protected readonly durations = DURATIONS;
@@ -472,10 +480,70 @@ export class SettingsPage {
     const f = this.defaultsForm();
     if (!f || f.invalid) return;
     const defaults = defaultsFromSettings(readPollForm(f), this.duration.value);
-    await this.save('defaults', { ...this.prefs(), defaults }, 'Updated the new poll defaults', () => {
+    const ok = await this.save('defaults', { ...this.prefs(), defaults }, 'Updated the new poll defaults', () => {
       f.markAsPristine();
       this.duration.markAsPristine();
     });
+    if (ok) await this.offerDefaults(defaults);
+  }
+
+  /** The family's own polls, once the family may change them (approved). */
+  private myPolls(): Poll[] {
+    const c = this.couple();
+    if (!c || c.approvalStatus !== 'approved') return [];
+    return (this.store.polls() ?? []).filter((p) => p.coupleId === c.id);
+  }
+
+  private async offerDefaults(d: PollDefaults): Promise<void> {
+    const candidates = defaultsCandidates(this.myPolls());
+    if (!candidates.length) return;
+    // Polls with votes keep their voting rules; an unreadable count counts as "has votes".
+    const counts = new Map<string, number>();
+    await Promise.all(
+      candidates.map((p) =>
+        this.votes.countVotes(p.id).then(
+          (n) => counts.set(p.id, n),
+          () => undefined,
+        ),
+      ),
+    );
+    await this.offer(
+      planDefaults(candidates, counts, d),
+      'Update your current polls too?',
+      'These polls are still taking votes. Closing dates, titles and names stay as they are.',
+      (id, s) => this.polls.updateSettings(id, s),
+    );
+  }
+
+  /** Lets the family pick polls, applies the change, and offers Undo. */
+  private async offer<T>(rows: ApplyRow<T>[], title: string, intro: string, write: (id: string, v: T) => Promise<void>): Promise<void> {
+    if (!rows.length) return;
+    const data: ApplyDialogData = {
+      title,
+      intro,
+      rows: rows.map((r) => ({ id: r.poll.id, title: r.poll.title, status: effectiveStatus(r.poll), note: r.note })),
+    };
+    const ref = openAdminDialog<ApplyToPollsDialog, ApplyDialogData, string[]>(this.dialog, this.injector, ApplyToPollsDialog, {
+      data,
+      width: '520px',
+      autoFocus: 'dialog',
+    });
+    const ids = new Set((await firstValueFrom(ref.afterClosed())) ?? []);
+    const chosen = rows.filter((r) => ids.has(r.poll.id));
+    if (!chosen.length) return;
+    const results = await Promise.allSettled(chosen.map((r) => write(r.poll.id, r.next)));
+    const done = chosen.filter((_, i) => results[i].status === 'fulfilled');
+    const failed = results.find((x): x is PromiseRejectedResult => x.status === 'rejected');
+    if (failed) this.toast.error(failed.reason);
+    if (!done.length) return;
+    const undo = await this.toast.withAction(done.length === 1 ? 'Updated 1 poll' : `Updated ${done.length} polls`, 'Undo');
+    if (!undo) return;
+    try {
+      await Promise.all(done.map((r) => write(r.poll.id, r.prev)));
+      this.toast.success('Changes undone');
+    } catch (err) {
+      this.toast.error(err);
+    }
   }
 
   protected async saveSuggestions(): Promise<void> {
@@ -492,24 +560,13 @@ export class SettingsPage {
     if (!f || f.invalid || !c) return;
     const reveal = readRevealStyleForm(f);
     const ok = await this.save('reveal', { ...this.prefs(), reveal }, 'Updated the name reveal look', () => f.markAsPristine());
-    if (!ok || c.approvalStatus !== 'approved') return;
-    // Offer the same look to polls that haven't revealed yet.
-    const waiting = (this.store.polls() ?? []).filter((p) => p.coupleId === c.id && p.revealStatus === 'none');
-    if (!waiting.length) return;
-    const apply = await this.confirm.confirm({
-      title: 'Use this look on your polls too?',
-      message: `${waiting.length} ${waiting.length === 1 ? 'poll hasn’t' : 'polls haven’t'} revealed the name yet. Use this reveal look for ${waiting.length === 1 ? 'it' : 'them'} as well?`,
-      confirmText: 'Yes, update them',
-      cancelText: 'Only new polls',
-      icon: 'celebration',
-    });
-    if (!apply) return;
-    try {
-      await Promise.all(waiting.map((p) => this.revealSvc.updateStyle(p.id, reveal)));
-      this.toast.success('Reveal look updated on your polls');
-    } catch (err) {
-      this.toast.error(err);
-    }
+    if (!ok) return;
+    await this.offer(
+      planReveal(this.myPolls(), reveal),
+      'Use this reveal look on your polls too?',
+      'Before the reveal, the whole look is updated. After it, only shagun and the blessings wall.',
+      (id, r) => this.revealSvc.updateStyle(id, r),
+    );
   }
 
   private async save(section: Section, prefs: CouplePrefs, summary: string, done: () => void): Promise<boolean> {

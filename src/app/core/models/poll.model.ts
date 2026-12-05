@@ -353,6 +353,26 @@ export function isPollAcceptingVotes(p: Pick<Poll, 'status' | 'opensAt' | 'close
 }
 
 /** Effective status for display: an open poll past its closesAt reads as closed. */
+/** A poll's editable settings, as its Settings tab shows them. */
+export function pollSettingsOf(p: Poll): PollSettings {
+  return {
+    title: p.title,
+    message: p.message ?? '',
+    opensAt: p.opensAt,
+    closesAt: p.closesAt,
+    minSelections: p.minSelections,
+    maxSelections: p.maxSelections,
+    allowSuggestions: p.allowSuggestions,
+    maxSuggestionsPerUser: p.maxSuggestionsPerUser,
+    resultsVisibility: p.resultsVisibility,
+    resultsMode: p.resultsMode,
+    display: p.display,
+    allowVoteChange: p.allowVoteChange,
+    requireMeaning: p.requireMeaning,
+    language: p.language,
+  };
+}
+
 export function effectiveStatus(p: Pick<Poll, 'status' | 'closesAt'>, now = Date.now()): PollStatus {
   if (p.status === 'open' && p.closesAt && p.closesAt.getTime() <= now) return 'closed';
   return p.status;

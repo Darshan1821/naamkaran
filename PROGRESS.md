@@ -166,6 +166,13 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Checked in the emulators at 390 px: bad UPI ID blocks Save, defaults save, guest card in hi / gu / en; 320 rules tests pass
 - [ ] **Deploy rules** before families use it: until then the old rules reject a reveal save with shagun on (saves with it off work as before)
 
+## ✅ Apply family settings to existing polls
+- [x] After saving **New poll defaults** or **Name reveal** in Settings, a dialog lists the family's polls that would change (all ticked; untick any). Polls that already match are left out
+- [x] Defaults go to drafts and open polls without a reveal. Closing dates, titles, texts and language are never touched. Polls with votes keep their voting rules ("Has 6 votes: voting rules kept") and get only the display settings; vote counts come from a server count query
+- [x] Reveal look: polls before the reveal get the whole look; revealed or scheduled polls only shagun and the blessings wall
+- [x] Each poll is saved the same way as on its own tab (same rules, activity log). "Updated 2 polls · Undo" restores what each poll had
+- [x] Checked in the emulators: rules kept on a voted poll, draft fully updated, revealed poll untouched by defaults and kept its animation, Undo restores all three. No rules change
+
 ## 🧭 Next
 **Trust & housekeeping**
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
@@ -176,7 +183,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] B2 multi-round polls · B4 invite-only polls · B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
 - [ ] B15 suggestion spam filter · B17 per-family limits · B18 admin roles
 - [ ] B26: installable app (PWA: manifest, service worker for app code only, update toast, install hint). *Deferred 5 Dec 2026*
-- [ ] Deferred from Phase 4: sounds, scratch-card reveal, "Apply to open polls" for family defaults, comfort settings for signed-out visitors
+- [ ] Deferred from Phase 4: sounds, scratch-card reveal, comfort settings for signed-out visitors
 
 **Needs Blaze**
 - [ ] B19 e-mail notifications · C6 / B20 push reminders · B21 per-poll link previews + server tallies · B22 AI name ideas · B23 photo uploads · B24 WhatsApp reminders

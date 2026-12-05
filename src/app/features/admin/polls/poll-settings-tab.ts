@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
-import { effectiveStatus, Poll, PollSettings, PollStatus } from '../../../core/models/poll.model';
+import { effectiveStatus, Poll, pollSettingsOf as settingsOf, PollStatus } from '../../../core/models/poll.model';
 import { PollsService } from '../../../core/services/polls.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
@@ -13,25 +13,6 @@ import { differencesFromDefaults, PollDefaults, settingsFromDefaults } from '../
 import { AdminStore } from '../admin-store';
 import { PollCoverCard } from './poll-cover-card';
 import { createPollForm, patchPollRules, PollForm, PollFormFields, readPollForm } from './poll-form';
-
-function settingsOf(p: Poll): PollSettings {
-  return {
-    title: p.title,
-    message: p.message ?? '',
-    opensAt: p.opensAt,
-    closesAt: p.closesAt,
-    minSelections: p.minSelections,
-    maxSelections: p.maxSelections,
-    allowSuggestions: p.allowSuggestions,
-    maxSuggestionsPerUser: p.maxSuggestionsPerUser,
-    resultsVisibility: p.resultsVisibility,
-    resultsMode: p.resultsMode,
-    display: p.display,
-    allowVoteChange: p.allowVoteChange,
-    requireMeaning: p.requireMeaning,
-    language: p.language,
-  };
-}
 
 @Component({
   selector: 'app-poll-settings-tab',
