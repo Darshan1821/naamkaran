@@ -32,6 +32,10 @@ import { CoupleFormFields, createCoupleForm, readCoupleForm } from './couple-for
         <mat-checkbox [formControl]="terms" class="terms">
           I'm a parent or guardian of this baby, and I'll only invite family and friends to the poll.
         </mat-checkbox>
+        <p class="muted small legal-note">
+          By submitting, you agree to the <a routerLink="/terms" target="_blank">Terms of use</a> and the
+          <a routerLink="/privacy" target="_blank">Privacy policy</a>.
+        </p>
         @if (terms.touched && terms.invalid) {
           <p class="err" role="alert">Please confirm to continue.</p>
         }
@@ -68,6 +72,9 @@ import { CoupleFormFields, createCoupleForm, readCoupleForm } from './couple-for
     }
     .terms {
       margin-top: 8px;
+    }
+    .legal-note {
+      margin: 0 0 0 40px;
     }
     .err {
       color: var(--mat-sys-error);

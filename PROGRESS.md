@@ -127,9 +127,16 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Six tutorial videos recorded from the emulators (`tools/tutorials/record.sh`): register as a couple, register a baby, create a poll, close a poll, reveal the name, poll settings
 - [x] How-to videos page: public `/how-to` + family portal `/family/how-to`. Linked from the parents' sign-up page, the side menu, Getting started and Settings. Streams small web copies from Hosting, loaded only on play, with a step list under each video
 
+## ✅ Privacy policy & Terms
+- [x] `/privacy` and `/terms` (public), written for families and India's DPDP Act 2023: what's collected, who sees what (the family sees each voter's picks), services used, retention, children, rights, contact
+- [x] Linked from the footer, the Google sign-in card ("By continuing, you agree…") and the family sign-up form
+- [x] Contact and "last updated" date live in `core/config/app-info.ts` (`contactEmail`, `legalUpdated`). With no email set, the pages point to Send feedback and the About page
+- [ ] Set `contactEmail` to a public address for privacy requests
+- [ ] Update both pages (and `legalUpdated`) before adding Google Analytics or payments
+- [ ] Optional: have a lawyer review them before charging money
+
 ## 🧭 Next
 **Trust & housekeeping**
-- [ ] Privacy policy and Terms pages (India's DPDP Act; Razorpay needs them later)
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only)
 
 **Features (Spark-friendly)**

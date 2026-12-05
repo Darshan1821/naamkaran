@@ -60,6 +60,9 @@ npm run emulators         # auth :9099, firestore :8080, UI :4000
 ```
 Set `useEmulators: true` in `src/environments/environment.development.ts`, then run `npm start`. In the Emulator UI, create an Auth user, then an `admins/{uid}` doc.
 
+### Privacy policy & Terms
+`/privacy` and `/terms` (`features/legal`, styles in `styles/_legal.scss`). They describe exactly what the app stores and who can read it, so update them when that changes: new data, new services (e.g. analytics) or payments. The contact email and the "last updated" date are in `core/config/app-info.ts`.
+
 ### How-to videos
 Six short phone-sized videos (register as a couple, register a baby, create, close and reveal a poll, poll settings) are on the **How-to videos** page: public at `/how-to` (linked from the parents' sign-up page) and inside the family portal at `/family/how-to` (side menu, Getting started card, Settings). They stream from Hosting (`public/tutorials/<slug>.mp4` + `.jpg` poster, about 1.2–1.9 MB each, loaded only on play). The Spark plan allows about 360 MB of Hosting downloads a day, so keep them small; if that ever gets tight, host them on YouTube and point `features/how-to` at it.
 

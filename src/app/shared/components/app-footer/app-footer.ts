@@ -18,6 +18,10 @@ import { APP_ENV } from '../../../core/firebase/firebase-options';
         <span>Made with <span class="heart" aria-label="love">♥</span> by <a routerLink="/about" fragment="developer">{{ dev.name }}</a></span>
         <span class="dot" aria-hidden="true">·</span>
         <a routerLink="/about">About</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a routerLink="/privacy">Privacy</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a routerLink="/terms">Terms</a>
         @if (showAdmin()) {
           <span class="dot" aria-hidden="true">·</span>
           <a routerLink="/admin">Admin</a>

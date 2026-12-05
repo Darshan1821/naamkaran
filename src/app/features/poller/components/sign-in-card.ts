@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 import { errorCode, friendlyError } from '../../../core/utils/error-messages';
+import { RouterLink } from '@angular/router';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 
 /**
@@ -12,7 +13,7 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
  */
 @Component({
   selector: 'app-sign-in-card',
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, InitialsPipe],
+  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, RouterLink, InitialsPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (auth.isGoogleUser() && auth.user(); as u) {
@@ -57,6 +58,10 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
         <p class="muted small why">
           <mat-icon>lock</mat-icon>
           {{ note() }}
+        </p>
+        <p class="muted small legal-note">
+          By continuing, you agree to the <a routerLink="/terms" target="_blank">Terms</a> and
+          <a routerLink="/privacy" target="_blank">Privacy policy</a>.
         </p>
         @if (proxyHint()) {
           <p class="muted small no-google">No Google account? Ask the parents to record your vote for you.</p>
@@ -126,6 +131,13 @@ import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
     }
     .no-google {
       margin: 0;
+    }
+    .legal-note {
+      margin: 0;
+      font-size: 0.75rem;
+    }
+    .legal-note a {
+      color: inherit;
     }
     .why mat-icon {
       flex: none;

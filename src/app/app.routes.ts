@@ -22,6 +22,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/how-to/how-to-page').then((m) => m.HowToPage),
       },
       {
+        path: 'privacy',
+        title: 'Privacy policy · Naamkaran',
+        loadComponent: () => import('./features/legal/privacy-page').then((m) => m.PrivacyPage),
+      },
+      {
+        path: 'terms',
+        title: 'Terms of use · Naamkaran',
+        loadComponent: () => import('./features/legal/terms-page').then((m) => m.TermsPage),
+      },
+      {
         path: 'about',
         title: 'About · Naamkaran',
         loadComponent: () => import('./features/about/about-page').then((m) => m.AboutPage),

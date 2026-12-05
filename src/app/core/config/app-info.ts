@@ -4,6 +4,13 @@ export const APP_INFO = {
   tagline: 'Family baby-name polls',
   /** First year of the copyright notice ("© 2026" or "© 2026–2027"). */
   since: 2026,
+  /**
+   * Public contact for privacy requests and complaints, shown on the Privacy and Terms pages.
+   * Leave empty to point people to "Send feedback" and the About page instead.
+   */
+  contactEmail: '',
+  /** Date the Privacy policy and Terms last changed (shown on both pages). */
+  legalUpdated: '5 December 2026',
 } as const;
 
 export const DEVELOPER = {

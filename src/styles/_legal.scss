@@ -1,0 +1,88 @@
+// Privacy policy and Terms of use (features/legal). Global so both pages share it without the component style budget.
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 20px 48px;
+  line-height: 1.65;
+
+  h1 {
+    margin: 4px 0 4px;
+  }
+  h2 {
+    margin: 32px 0 8px;
+    font-size: 1.25rem;
+  }
+  h3 {
+    margin: 18px 0 4px;
+    font-size: 1rem;
+  }
+  p,
+  li {
+    max-width: 68ch;
+  }
+  ul {
+    padding-left: 22px;
+    display: grid;
+    gap: 6px;
+  }
+  a {
+    color: var(--nk-gold-text);
+    font-weight: 600;
+  }
+  .updated {
+    color: var(--nk-ink-soft);
+    font-size: 0.9rem;
+    margin-top: 0;
+  }
+  .summary {
+    margin: 20px 0 8px;
+    h2 {
+      margin-top: 0;
+    }
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 10px 12px;
+    border-top: 1px solid var(--nk-line);
+  }
+  thead th {
+    border-top: 0;
+    font-size: 0.85rem;
+    color: var(--nk-ink-soft);
+  }
+  tbody th {
+    width: 30%;
+    font-weight: 600;
+  }
+  .see-also {
+    margin-top: 32px;
+    color: var(--nk-ink-soft);
+  }
+  @media (max-width: 599.98px) {
+    thead {
+      display: none;
+    }
+    tbody tr {
+      display: block;
+    }
+    tbody th,
+    tbody td {
+      display: block;
+      width: auto;
+    }
+    tbody td {
+      border-top: 0;
+      padding-top: 0;
+    }
+  }
+}
