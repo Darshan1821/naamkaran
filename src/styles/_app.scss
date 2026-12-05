@@ -832,7 +832,8 @@ html.nk-contrast.dark-theme {
 }
 
 // Desktop account menu: identity header + theme picker inside a mat-menu.
-.nk-account-menu.mat-mdc-menu-panel {
+.nk-account-menu.mat-mdc-menu-panel,
+.nk-comfort-menu.mat-mdc-menu-panel {
   min-width: 300px;
   max-width: 340px;
 }

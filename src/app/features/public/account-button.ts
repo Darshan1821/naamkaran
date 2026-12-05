@@ -13,6 +13,8 @@ import { errorCode } from '../../core/utils/error-messages';
 import { TextSizeStepper } from '../../shared/components/theme-picker/text-size-stepper';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 import { ThemeToggle } from '../../shared/components/theme-picker/theme-toggle';
+import { ComfortMenu } from '../../shared/components/theme-picker/comfort-menu';
+import { TPipe } from '../../core/i18n/t.pipe';
 import { InitialsPipe } from '../../shared/pipes/initials.pipe';
 import { AccountActions, maskEmail } from './account-items';
 import { AccountSheet } from './account-sheet';
@@ -24,7 +26,7 @@ import { AccountSheet } from './account-sheet';
  */
 @Component({
   selector: 'app-account-button',
-  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, MatProgressSpinnerModule, ThemePicker, ThemeToggle, TextSizeStepper, InitialsPipe],
+  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, MatProgressSpinnerModule, ThemePicker, ThemeToggle, ComfortMenu, TextSizeStepper, InitialsPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let u = actions.auth.user();
@@ -89,12 +91,12 @@ import { AccountSheet } from './account-sheet';
       <app-theme-toggle />
       <a mat-button routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
     } @else {
-      <app-theme-toggle />
+      <app-comfort-menu />
       <button mat-flat-button class="sign-in" (click)="signIn()" [disabled]="busy()" [attr.aria-busy]="busy()">
         @if (busy()) {
           <mat-spinner diameter="16" strokeWidth="2.5" />
         }
-        Sign in
+        {{ 'Sign in' | t }}
       </button>
     }
   `,

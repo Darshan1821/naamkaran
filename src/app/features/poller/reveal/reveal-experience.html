@@ -27,7 +27,9 @@
   <div class="rx-stage">
     <p class="eyebrow rx-kicker">{{ '{family} are delighted to share' | t: { family: coupleDisplayName() } }}</p>
 
-    @if (phase() === 'sealed' || phase() === 'opening') {
+    @if (phase() === 'scratch') {
+      <app-scratch-card [name]="reveal().finalName" (revealed)="showName()" />
+    } @else if (phase() === 'sealed' || phase() === 'opening') {
       <button
         type="button"
         class="rx-envelope"

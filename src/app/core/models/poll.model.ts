@@ -101,10 +101,11 @@ export const DEFAULT_DISPLAY: PollDisplay = {
   nameOrder: 'ours',
 };
 
-export const REVEAL_STYLES = ['envelope', 'simple'] as const;
+export const REVEAL_STYLES = ['envelope', 'scratch', 'simple'] as const;
 export type RevealAnimation = (typeof REVEAL_STYLES)[number];
 export const REVEAL_STYLE_LABELS: Readonly<Record<RevealAnimation, string>> = {
   envelope: 'Envelope, letter by letter',
+  scratch: 'Scratch card: guests scratch to see it',
   simple: 'Simple, no envelope',
 };
 export const CELEBRATIONS = ['confetti', 'petals', 'diyas', 'none'] as const;

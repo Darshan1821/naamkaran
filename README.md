@@ -105,7 +105,7 @@ Voter-facing results come from `ballots` (counts only). Readability is controlle
 - "Recently viewed" polls are kept in `localStorage` (`nk-recent-polls`), so the landing page can list them without loading Firebase. For first-time visitors the header shows a plain "Sign in" link, and the account menu (and Firebase) loads with `@defer` only when a saved session exists.
 
 ### Preferences & customisation (Phase 4A)
-- **Comfort preferences** (theme, text size, reduce motion, high contrast, vibration) live in `PrefsService` and `localStorage` (`nk-prefs`), applied as classes on `<html>` (`nk-text-lg`, `nk-text-xl`, `nk-reduce-motion`, `nk-contrast`). They work without signing in and without Firebase.
+- **Comfort preferences** (theme, text size, reduce motion, high contrast, vibration) live in `PrefsService` and `localStorage` (`nk-prefs`), applied as classes on `<html>` (`nk-text-lg`, `nk-text-xl`, `nk-reduce-motion`, `nk-contrast`). They work without signing in and without Firebase: visitors who aren't signed in change them in the header's **Text & display** menu (`ComfortMenu`, deferred until idle); signed-in pollers use the account menu and Profile.
 - **Sync**: for signed-in Google accounts, `PrefsSync` mirrors them to `users/{uid}` (`prefs`, `identity`, `updatedAt`). The newer side wins on first load, and later changes are uploaded after a short debounce. Rules: only the owner can read or write the doc, with checked keys and values.
 - **Voter identity**: `users/{uid}.identity` holds an optional display name (e.g. "Nani (Asha)") and relation. It's copied onto `votes/{uid}` (`displayName`, `relation`) when someone votes or changes a vote, and earlier votes stay as they were.
 - **Poll look**: `couples.pollLook` (`useAccent`, `pattern`) is snapshotted to each poll as `appearance` (`accent` or `null`, `pattern`), because pollers can't read couple docs. Saving the family profile updates all the couple's polls in one batch. `PollerFrame` applies it to the poller pages through CSS variables.
@@ -145,6 +145,9 @@ The poll's **Results** tab (family only) has an Insights section under the chart
 - **Highlights** in plain words: "Mum's side loved Kiaan: 4 of 4 picked it" (a side needs at least 2 voters and 40%), both sides agreeing or leaning different ways, a tie or a close race, guesses vs votes, the best-placed suggested name, changed votes, unvoted names, and the last 24 hours.
 - **Turnout**: voters, last 24 h, busiest day, average names picked, changed votes, recorded for others, and the share who said their relation.
 - **Suggestions**: suggested, added, declined, waiting, and the share of picks that went to suggested names. **Guesses**: the top guesses, when the game is on.
+
+### Reveal styles
+`revealStyle.style`: `envelope` (sealed envelope, opens by itself after 3 s or on tap), `scratch` (a gold foil `ScratchCard` canvas the guest rubs off; at 45% it fades and the name plays; "Reveal without scratching" for keyboards and screen readers) or `simple` (the name straight away). With reduce motion, every style shows the name at once.
 
 ### Secret reveal
 The reveal's vote numbers (`voteCount`, `rank`, `totalVoters`, `onBallot`, `runnersUp`) are a snapshot, because guests can't read ballots. They are computed from the server's latest votes when the reveal is saved or edited, refreshed after a co-parent or admin removes a vote, and re-synced whenever the poll's Reveal tab notices they no longer match the live votes (`RevealService.refreshStats`, which writes only on a real change).

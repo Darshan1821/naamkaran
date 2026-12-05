@@ -27,8 +27,9 @@ import { formatDate } from '../../../core/utils/date-utils';
 import { celebrate, prefersReducedMotion } from '../../../core/utils/motion';
 import { downloadRevealCard, RevealCardFormat } from '../../../core/utils/reveal-card';
 import { ordinal } from '../../../core/utils/tally';
+import { ScratchCard } from './scratch-card';
 
-type Phase = 'sealed' | 'opening' | 'name' | 'done';
+type Phase = 'scratch' | 'sealed' | 'opening' | 'name' | 'done';
 
 const PETALS = Array.from({ length: 16 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -38,12 +39,12 @@ const PETALS = Array.from({ length: 16 }, (_, i) => ({
 }));
 
 /**
- * The reveal moment: sealed envelope → opens → name letter by letter with a gold shimmer →
+ * The reveal moment: sealed envelope (or a scratch card) → opens → name letter by letter with a gold shimmer →
  * confetti + falling petals → details. Used by the public page and by the admin preview.
  */
 @Component({
   selector: 'app-reveal-experience',
-  imports: [TPipe, NativePipe, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
+  imports: [TPipe, NativePipe, ScratchCard, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reveal-experience.html',
 })
@@ -121,6 +122,11 @@ export class RevealExperience {
       this.showName();
       return;
     }
+    if (this.revealStyle().style === 'scratch') {
+      // No auto-play: the guest scratches (or taps "Reveal without scratching").
+      this.phase.set('scratch');
+      return;
+    }
     this.phase.set('sealed');
     this.later(() => this.open(), 3000); // auto-play after 3s
   }
@@ -132,7 +138,7 @@ export class RevealExperience {
     this.later(() => this.showName(), 1100);
   }
 
-  private showName(): void {
+  protected showName(): void {
     this.phase.set('name');
     const lettersMs = this.letters().length * 110 + 500;
     this.later(() => {

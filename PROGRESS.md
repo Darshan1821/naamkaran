@@ -173,6 +173,14 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Each poll is saved the same way as on its own tab (same rules, activity log). "Updated 2 polls · Undo" restores what each poll had
 - [x] Checked in the emulators: rules kept on a voted poll, draft fully updated, revealed poll untouched by defaults and kept its animation, Undo restores all three. No rules change
 
+## ✅ Scratch-card reveal & comfort settings for signed-out visitors
+- [x] Third reveal style "Scratch card: guests scratch to see it" (`revealStyle.style = 'scratch'`): a gold foil canvas over the name; past 45% scratched it fades and the usual letter-by-letter name and celebration play. No auto-play. "Reveal without scratching" for keyboards / screen readers; reduce motion skips straight to the name as before; light vibration if the guest allows it
+- [x] "Text & display" menu (theme, text size, reduce motion, high contrast; saved on this device) in the header for anyone not signed in, on the landing page (loaded when idle, still no Firebase) and on poll pages (in the guest's language). Replaces the light/dark toggle; signed-in pollers keep the account menu and Profile
+- [x] Rules: the scratch style is allowed. **Budget fix:** a family's first Settings save (all sections, shagun on) went over Firestore's 1000-expression limit; true/false fields are now checked in one step (`bools()`), and couple updates work out `changed()` once. New rules test "1000-expression budget…" guards it (323 tests pass)
+- [x] Small fix: the header "Sign in" button on poll pages is now translated
+- [x] Checked in the emulators at 390 px: scratch (partial, full, skip) in Hindi/English; comfort menu signed out on the landing page (applies at once, survives reload, no Firebase) and on a poll page in Gujarati
+- [ ] **Deploy rules** before families pick the scratch card (the old rules reject `scratch`; other saves work)
+
 ## 🧭 Next
 **Trust & housekeeping**
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
@@ -183,7 +191,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] B2 multi-round polls · B4 invite-only polls · B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
 - [ ] B15 suggestion spam filter · B17 per-family limits · B18 admin roles
 - [ ] B26: installable app (PWA: manifest, service worker for app code only, update toast, install hint). *Deferred 5 Dec 2026*
-- [ ] Deferred from Phase 4: sounds, scratch-card reveal, comfort settings for signed-out visitors
+- [ ] Deferred from Phase 4: sounds
 
 **Needs Blaze**
 - [ ] B19 e-mail notifications · C6 / B20 push reminders · B21 per-poll link previews + server tallies · B22 AI name ideas · B23 photo uploads · B24 WhatsApp reminders

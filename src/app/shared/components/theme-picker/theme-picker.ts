@@ -1,25 +1,26 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { PrefsService } from '../../../core/services/prefs.service';
 import { ThemePreference, ThemeService } from '../../../core/services/theme.service';
 
 /** Light / Dark / Auto segmented control. */
 @Component({
   selector: 'app-theme-picker',
-  imports: [MatButtonToggleModule, MatIconModule],
+  imports: [TPipe, MatButtonToggleModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-button-toggle-group
       class="theme-picker"
       [value]="theme.preference()"
       (change)="prefs.update({ theme: $event.value })"
-      aria-label="Appearance"
+      [attr.aria-label]="'Appearance' | t"
       hideSingleSelectionIndicator
     >
       @for (o of options; track o.value) {
-        <mat-button-toggle [value]="o.value" [attr.aria-label]="o.aria">
-          <mat-icon>{{ o.icon }}</mat-icon><span>{{ o.label }}</span>
+        <mat-button-toggle [value]="o.value" [attr.aria-label]="o.aria | t">
+          <mat-icon>{{ o.icon }}</mat-icon><span>{{ o.label | t }}</span>
         </mat-button-toggle>
       }
     </mat-button-toggle-group>

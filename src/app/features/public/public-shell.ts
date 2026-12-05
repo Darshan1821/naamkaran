@@ -9,7 +9,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 import { hasStoredSession } from '../../core/utils/recent-polls';
 import { AccountButton } from './account-button';
-import { ThemeToggle } from '../../shared/components/theme-picker/theme-toggle';
+import { ComfortMenu } from '../../shared/components/theme-picker/comfort-menu';
 
 const ME_TITLES: Record<string, string> = {
   '/me': 'Profile & settings',
@@ -24,7 +24,7 @@ const RETURN_KEY = 'nk-return-to';
  */
 @Component({
   selector: 'app-public-shell',
-  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, AccountButton, ThemeToggle, LangMenu, TPipe],
+  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, AccountButton, ComfortMenu, LangMenu, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="pub-header">
@@ -51,7 +51,7 @@ const RETURN_KEY = 'nk-return-to';
           <app-lang-menu />
         }
       }
-      <!-- Signed-in pollers change the theme in the account menu; the quick toggle is for everyone else. -->
+      <!-- Signed-in pollers change the theme and text in the account menu; the comfort menu is for everyone else. -->
       @if (loadAccount()) {
         @defer (on immediate) {
           <app-account-button />
@@ -59,8 +59,13 @@ const RETURN_KEY = 'nk-return-to';
           <span class="avatar avatar-sm skeleton" aria-hidden="true"></span>
         }
       } @else {
-        <!-- First visit, no saved session: don't load Firebase on the landing page. -->
-        <app-theme-toggle />
+        <!-- First visit, no saved session: don't load Firebase on the landing page. The comfort menu
+             (theme, text size, motion, contrast) loads once the page is idle. -->
+        @defer (on idle) {
+          <app-comfort-menu />
+        } @placeholder {
+          <button mat-icon-button type="button" disabled [attr.aria-label]="'Text & display' | t"><mat-icon>text_fields</mat-icon></button>
+        }
         <a mat-flat-button class="sign-in" routerLink="/me/votes">{{ 'Sign in' | t }}</a>
       }
     </header>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { PrefsService, TEXT_SIZES } from '../../../core/services/prefs.service';
 
 const LABELS = { md: 'Standard', lg: 'Large', xl: 'Extra large' } as const;
@@ -7,15 +8,15 @@ const LABELS = { md: 'Standard', lg: 'Large', xl: 'Extra large' } as const;
 /** A− / A+ quick control for the account menu. */
 @Component({
   selector: 'app-text-size-stepper',
-  imports: [MatButtonModule],
+  imports: [TPipe, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stepper" role="group" aria-label="Text size">
-      <button mat-stroked-button type="button" class="step" (click)="prefs.stepText(-1)" [disabled]="index() === 0" aria-label="Smaller text">
+    <div class="stepper" role="group" [attr.aria-label]="'Text size' | t">
+      <button mat-stroked-button type="button" class="step" (click)="prefs.stepText(-1)" [disabled]="index() === 0" [attr.aria-label]="'Smaller text' | t">
         <span class="a-sm">A</span>−
       </button>
-      <span class="val" aria-live="polite">{{ label() }}</span>
-      <button mat-stroked-button type="button" class="step" (click)="prefs.stepText(1)" [disabled]="index() === last" aria-label="Larger text">
+      <span class="val" aria-live="polite">{{ label() | t }}</span>
+      <button mat-stroked-button type="button" class="step" (click)="prefs.stepText(1)" [disabled]="index() === last" [attr.aria-label]="'Larger text' | t">
         <span class="a-lg">A</span>+
       </button>
     </div>

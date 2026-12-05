@@ -86,13 +86,15 @@ service cloud.firestore {
         && (!('headingFont' in l) || isHeadingFont(l.headingFont));
     }
     function optBool(m, key) { return !(key in m) || m[key] is bool; }
+    // Several optional true/false fields at once (pass m.get(key, true) for each): far fewer
+    // expressions than one optBool per field, which matters under the 1000-expression limit.
+    function bools(values) { return values.toSet().hasOnly([true, false]); }
     // What pollers see on the poll page and name cards (missing = shown, family's own order).
     function validDisplay(s) {
       return s is map
         && s.keys().hasOnly(['showDob', 'showRashi', 'showMessage', 'showVoterCount', 'showWhoVoted', 'showMeaning', 'showOrigin', 'showGender', 'nameOrder'])
-        && optBool(s, 'showDob') && optBool(s, 'showRashi') && optBool(s, 'showMessage') && optBool(s, 'showVoterCount')
-        && optBool(s, 'showWhoVoted')
-        && optBool(s, 'showMeaning') && optBool(s, 'showOrigin') && optBool(s, 'showGender')
+        && bools([s.get('showDob', true), s.get('showRashi', true), s.get('showMessage', true), s.get('showVoterCount', true),
+                  s.get('showWhoVoted', true), s.get('showMeaning', true), s.get('showOrigin', true), s.get('showGender', true)])
         && (!('nameOrder' in s) || s.nameOrder in ['ours', 'az', 'shuffle']);
     }
     // How the name reveal looks (missing = envelope + confetti).
@@ -100,12 +102,12 @@ service cloud.firestore {
       return r is map
         && r.keys().hasOnly(['style', 'celebration', 'showStats', 'runnersUp', 'thanksNote', 'guessing', 'blessings',
              'shagun', 'upiId', 'upiName'])
-        && (!('style' in r) || r.style in ['envelope', 'simple'])
+        && (!('style' in r) || r.style in ['envelope', 'scratch', 'simple'])
         && (!('celebration' in r) || r.celebration in ['confetti', 'petals', 'diyas', 'none'])
-        && optBool(r, 'showStats') && optBool(r, 'runnersUp') && optBool(r, 'guessing')
+        && bools([r.get('showStats', true), r.get('runnersUp', true), r.get('guessing', true), r.get('shagun', true)])
         && (!('blessings' in r) || r.blessings in ['off', 'review', 'open'])
         && optString(r, 'thanksNote', 300)
-        && optBool(r, 'shagun') && optString(r, 'upiName', 60)
+        && optString(r, 'upiName', 60)
         && (!('upiId' in r) || (r.upiId is string && r.upiId.matches('^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$')));
     }
     // Poll: public copy of the look, what pollers see, vote/suggestion rules and the reveal look.
@@ -124,11 +126,11 @@ service cloud.firestore {
         && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu']);
     }
     // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
-    function validCouplePrefs(p) {
-      let df = p.get('defaults', {});
-      let sg = p.get('suggestions', {});
-      return p is map
-        && p.keys().hasOnly(['defaults', 'suggestions', 'reveal'])
+    // Budget: a family's first Settings save checks every section at once and sits close to the
+    // 1000-expression limit per request. Prefer bools() over optBool, and run the rules test
+    // "1000-expression budget…" after adding any field here.
+    function validPrefDefaults(df) {
+      return df is map
         && df.keys().hasOnly(['minSelections', 'maxSelections', 'resultsVisibility', 'resultsMode', 'durationDays',
              'allowSuggestions', 'maxSuggestionsPerUser', 'requireMeaning', 'allowVoteChange', 'display'])
         && (!('minSelections' in df) || (df.minSelections is int && df.minSelections >= 1 && df.minSelections <= 50))
@@ -137,11 +139,20 @@ service cloud.firestore {
         && (!('resultsMode' in df) || df.resultsMode in ['full', 'top3'])
         && (!('durationDays' in df) || df.durationDays in [0, 3, 7, 14])
         && (!('maxSuggestionsPerUser' in df) || (df.maxSuggestionsPerUser is int && df.maxSuggestionsPerUser >= 1 && df.maxSuggestionsPerUser <= 20))
-        && optBool(df, 'allowSuggestions') && optBool(df, 'requireMeaning') && optBool(df, 'allowVoteChange')
-        && validDisplay(df.get('display', {}))
+        && bools([df.get('allowSuggestions', true), df.get('requireMeaning', true), df.get('allowVoteChange', true)])
+        && validDisplay(df.get('display', {}));
+    }
+    function validPrefSuggestions(sg) {
+      return sg is map
         && sg.keys().hasOnly(['autoAdd', 'blocked'])
         && (!('autoAdd' in sg) || sg.autoAdd in ['off', 'syllables', 'all'])
-        && (!('blocked' in sg) || (sg.blocked is list && sg.blocked.size() <= 50))
+        && (!('blocked' in sg) || (sg.blocked is list && sg.blocked.size() <= 50));
+    }
+    function validCouplePrefs(p) {
+      return p is map
+        && p.keys().hasOnly(['defaults', 'suggestions', 'reveal'])
+        && validPrefDefaults(p.get('defaults', {}))
+        && validPrefSuggestions(p.get('suggestions', {}))
         && validRevealStyle(p.get('reveal', {}));
     }
     function isRelation(r) {
@@ -269,11 +280,13 @@ service cloud.firestore {
           && d.termsAcceptedAt == request.time
           && getAfter(ownerPath(request.auth.uid)).data.coupleId == coupleId;
       }
+      // changed() diffs the whole document (prefs included), so it's worked out once.
       function ownerEdit() {
+        let ch = changed();
         return isCoparentOf(coupleId)
           && statusNow() != 'suspended'
-          && changed().hasOnly(profileKeys().concat(['updatedAt']))
-          && validProfile(request.resource.data, changed());
+          && ch.hasOnly(profileKeys().concat(['updatedAt']))
+          && validProfile(request.resource.data, ch);
       }
       function ownerResubmit() {
         return isCoparentOf(coupleId)
