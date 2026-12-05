@@ -22,5 +22,5 @@ export const environment: AppEnvironment = {
     measurementId: 'G-GVZFRYPY5J',
   },
   // reCAPTCHA v3 site key from Console → App Check → Apps → Register (see README §1).
-  appCheck: { siteKey: '', debug: false },
+  appCheck: { siteKey: '6LeB8D8uAAAAALnC7sBruuKtdvpXTixDEAmQUTfC', debug: false },
 };
