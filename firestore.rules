@@ -126,9 +126,9 @@ service cloud.firestore {
         && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu']);
     }
     // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
-    // Budget: a family's first Settings save checks every section at once and sits close to the
-    // 1000-expression limit per request. Prefer bools() over optBool, and run the rules test
-    // "1000-expression budget…" after adding any field here.
+    // Budget: a Settings save checks every section at once and uses most of the 1000 expressions a
+    // request may evaluate, so prefs are saved on their own (see couples/ below). Prefer bools()
+    // over optBool, and run the rules budget check (PROGRESS) after adding any field here.
     function validPrefDefaults(df) {
       return df is map
         && df.keys().hasOnly(['minSelections', 'maxSelections', 'resultsVisibility', 'resultsMode', 'durationDays',
@@ -244,11 +244,14 @@ service cloud.firestore {
 
     // ---------- Couples & babies ----------
     match /couples/{coupleId} {
+      // Profile fields. Settings (prefs) are saved on their own (Settings page), never together with
+      // the profile, registration or a resubmit: each request then checks only its own part and
+      // stays well under the 1000-expression limit (prefs alone use most of it).
       function profileKeys() {
-        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote', 'pollLook', 'prefs'];
+        return ['partner1Name', 'partner2Name', 'familyName', 'email', 'phone', 'city', 'notes', 'coverColor', 'teamNote', 'pollLook'];
       }
-      // deep: the nested settings to check. Updates pass the changed keys only: rules may evaluate
-      // at most 1000 expressions, and the stored pollLook/prefs were checked when they were written.
+      // deep: the nested settings to check (an update passes the changed keys; a stored pollLook
+      // was checked when it was written).
       function validProfile(d, deep) {
         return d.partner1Name is string && d.partner1Name.size() > 0 && d.partner1Name.size() <= 60
           && d.partner2Name is string && d.partner2Name.size() > 0 && d.partner2Name.size() <= 60
@@ -259,8 +262,7 @@ service cloud.firestore {
           && optString(d, 'city', 60)
           && optString(d, 'notes', 1000)
           && optString(d, 'teamNote', 500)
-          && (!('pollLook' in deep) || !('pollLook' in d) || validLook(d.pollLook))
-          && (!('prefs' in deep) || !('prefs' in d) || validCouplePrefs(d.prefs));
+          && (!('pollLook' in deep) || !('pollLook' in d) || validLook(d.pollLook));
       }
       function statusNow() { return resource.data.get('approvalStatus', 'approved'); }
       function selfRegister() {
@@ -268,7 +270,7 @@ service cloud.firestore {
         return isGoogleVoter()
           && d.keys().hasOnly(profileKeys().concat(['babyCount', 'origin', 'ownerUids', 'ownerEmails', 'approvalStatus',
                'createdBy', 'createdAt', 'updatedAt', 'submittedAt', 'termsAcceptedAt']))
-          && validProfile(d, ['pollLook', 'prefs'])
+          && validProfile(d, ['pollLook'])
           && d.origin == 'self'
           && d.ownerUids == [request.auth.uid]
           && d.ownerEmails == [myEmail()]
@@ -285,16 +287,17 @@ service cloud.firestore {
         let ch = changed();
         return isCoparentOf(coupleId)
           && statusNow() != 'suspended'
-          && ch.hasOnly(profileKeys().concat(['updatedAt']))
-          && validProfile(request.resource.data, ch);
+          && ((ch.hasOnly(['prefs', 'updatedAt']) && validCouplePrefs(request.resource.data.prefs))
+              || (ch.hasOnly(profileKeys().concat(['updatedAt'])) && validProfile(request.resource.data, ch)));
       }
       function ownerResubmit() {
+        let ch = changed();
         return isCoparentOf(coupleId)
           && statusNow() == 'rejected'
           && request.resource.data.approvalStatus == 'pending'
           && request.resource.data.resubmittedAt == request.time
-          && changed().hasOnly(profileKeys().concat(['approvalStatus', 'resubmittedAt', 'updatedAt']))
-          && validProfile(request.resource.data, changed());
+          && ch.hasOnly(profileKeys().concat(['approvalStatus', 'resubmittedAt', 'updatedAt']))
+          && validProfile(request.resource.data, ch);
       }
       // babyCount moves by one with a baby create/delete in the same batch.
       function ownerBabyCount() {

@@ -181,6 +181,13 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Checked in the emulators at 390 px: scratch (partial, full, skip) in Hindi/English; comfort menu signed out on the landing page (applies at once, survives reload, no Firebase) and on a poll page in Gujarati
 - [ ] **Deploy rules** before families pick the scratch card (the old rules reject `scratch`; other saves work)
 
+## ✅ Rules audit: 1000-expression limit per request
+- [x] Measured every write path and the reads that look other documents up (38 worst-case requests: every optional field filled, 50 picks, 50 names, full settings) in the emulator: a padding function of known size was added to every `allow` and raised until the request failed. 1 pad term ≈ 6 expressions (a trivial read fails past 160 terms)
+- [x] Found over the limit: a rejected family resubmitting a full profile together with settings; at the limit: registration or a profile save carrying settings, and a settings save (first save, or all three sections)
+- [x] Fix: settings (`prefs`) are only ever saved on their own (as the app already does), so registration, resubmit and profile saves can't carry them and never pay for checking them; `changed()` worked out once per update. Two new rules tests (324 pass)
+- [x] Headroom now (expressions to spare, approx.): settings save, resubmit ~360 · poll create with 50 names, poll settings, reveal save ~420 · registration, profile save, admin poll edit ~480 · votes, suggestions, guesses, blessings, invites, notifications, feedback ~650–780 · reads ~840–900. Recorded vote (proxy) and the family's blessing moderation measure ~240/360 but are understated: their `allow` comes second, so the padding counted twice
+- [ ] When adding fields to `prefs`, `revealStyle`, `display` or the poll doc, re-run the budget check (budget script: padded rules per request; the settings save is the tightest path)
+
 ## 🧭 Next
 **Trust & housekeeping**
 - [ ] B16: export everything / "delete our family's data" (the spreadsheet download covers votes only). *Deferred 5 Dec 2026; until then the Privacy policy routes deletion requests to us*
