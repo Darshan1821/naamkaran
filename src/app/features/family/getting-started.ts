@@ -56,6 +56,7 @@ interface Step {
           @if (next(); as n) {
             <div class="next-row">
               <a mat-flat-button [routerLink]="n.link">{{ n.action ?? n.label }} <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+              <a mat-button routerLink="/family/how-to"><mat-icon>smart_display</mat-icon> How-to videos</a>
             </div>
           }
         </section>
@@ -120,6 +121,9 @@ interface Step {
     }
     .next-row {
       margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
   `,
 })

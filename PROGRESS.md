@@ -140,6 +140,12 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 - [x] Results tab → Insights: favourites by family side (Mum's, Dad's, siblings & cousins, friends), plain-language highlights, turnout tiles, suggestion and guess stats
 - [x] No new data or rules: it works on running polls as is. It ships with hosting
 
+## ✅ How-to videos
+- [x] Six tutorial videos recorded from the emulators (`tools/tutorials/record.sh`): register as a couple, register a baby, create a poll, close a poll, reveal the name, poll settings
+- [x] How-to videos page: public `/how-to` + family portal `/family/how-to`. Linked from the parents' sign-up page, the side menu, Getting started and Settings. Streams small web copies from Hosting, loaded only on play, with a step list under each video
+- [x] Fix: Reveal tab said "0 of 0 guessed" when nobody guessed
+- [ ] Ships with `npm run build && firebase deploy --only hosting`
+
 ## ⏳ Phase 4C rollout (needs you)
 - [ ] `firebase deploy --only firestore` **before** hosting (roles: `owners.role`, `invites.role`, helper/viewer limits; `media/cover`, `voters`, `appearance.headingFont/hasCover`, `display.showWhoVoted`, `identity.listed`). Owners without a role stay co-parents, and polls without the new fields look and work as before
 - [ ] `npm run build && firebase deploy --only hosting`

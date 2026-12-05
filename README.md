@@ -60,6 +60,11 @@ npm run emulators         # auth :9099, firestore :8080, UI :4000
 ```
 Set `useEmulators: true` in `src/environments/environment.development.ts`, then run `npm start`. In the Emulator UI, create an Auth user, then an `admins/{uid}` doc.
 
+### How-to videos
+Six short phone-sized videos (register as a couple, register a baby, create, close and reveal a poll, poll settings) are on the **How-to videos** page: public at `/how-to` (linked from the parents' sign-up page) and inside the family portal at `/family/how-to` (side menu, Getting started card, Settings). They stream from Hosting (`public/tutorials/<slug>.mp4` + `.jpg` poster, about 1.2–1.9 MB each, loaded only on play). The Spark plan allows about 360 MB of Hosting downloads a day, so keep them small; if that ever gets tight, host them on YouTube and point `features/how-to` at it.
+
+To re-record after the screens change: `tools/tutorials/record.sh` (about 10 minutes). It records from the emulators with made-up data and updates `public/tutorials/`. See [tools/tutorials/README.md](tools/tutorials/README.md).
+
 ## 4. How it works
 
 ### Data model

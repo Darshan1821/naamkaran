@@ -45,3 +45,6 @@ Thumbs.db
 
 # Firebase CLI deploy cache
 .firebase/
+
+# Tutorial recordings (tools/tutorials/record.sh)
+/tools/tutorials/out

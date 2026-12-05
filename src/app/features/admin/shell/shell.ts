@@ -86,12 +86,16 @@ export class Shell {
           { link: '/family/polls', icon: 'how_to_vote', label: 'Polls', short: 'Polls', badge: 0 },
           { link: '/family/suggestions', icon: 'lightbulb', label: 'Suggestions', short: 'Ideas', badge: this.store.pendingCount() },
           { link: '/family/settings', icon: 'tune', label: 'Settings', short: 'Settings', badge: 0 },
+          { link: '/family/how-to', icon: 'smart_display', label: 'How-to videos', short: 'Videos', badge: 0 },
         ],
   );
 
-  /** Phones keep 5 items: the family's Profile is reached from Settings, the admin's Feedback from the account menu. */
+  /**
+   * Phones keep 5 items: the family's Profile and How-to videos are reached from Settings (and the
+   * Getting started card), the admin's Feedback from the account menu.
+   */
   protected readonly bottomNav = computed(() =>
-    this.nav().filter((i) => i.link !== (this.ws.isAdmin ? '/admin/feedback' : '/family/profile')),
+    this.nav().filter((i) => !(this.ws.isAdmin ? ['/admin/feedback'] : ['/family/profile', '/family/how-to']).includes(i.link)),
   );
 
   private readonly alerts = inject(FamilyAlerts);

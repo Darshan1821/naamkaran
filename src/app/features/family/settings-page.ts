@@ -94,6 +94,16 @@ const DURATIONS: readonly { value: PollDuration; label: string }[] = [
           </span>
           <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
         </a>
+        @if (!ws.isAdmin) {
+          <a class="nk-card set-link" routerLink="/family/how-to">
+            <mat-icon aria-hidden="true">smart_display</mat-icon>
+            <span class="grow">
+              <strong>How-to videos</strong>
+              <span class="muted small">Register, create a poll, close it and reveal the name</span>
+            </span>
+            <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        }
 
         <section class="nk-card set-sec" aria-labelledby="def-h">
           <h2 id="def-h">New poll defaults</h2>

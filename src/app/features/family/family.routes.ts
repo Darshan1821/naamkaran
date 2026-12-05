@@ -77,6 +77,11 @@ export const FAMILY_ROUTES: Routes = [
         loadComponent: () => import('../admin/polls/poll-detail').then((m) => m.PollDetail),
       },
       {
+        path: 'how-to',
+        title: 'How-to videos · Naamkaran',
+        loadComponent: () => import('../how-to/how-to-page').then((m) => m.HowToPage),
+      },
+      {
         path: 'suggestions',
         title: 'Suggestions · Naamkaran',
         loadComponent: () => import('../admin/suggestions/suggestions-page').then((m) => m.SuggestionsPage),
