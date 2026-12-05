@@ -163,7 +163,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 
 **Features (Spark-friendly)**
 - [x] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari / Gujarati script (see below)
-- [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists)
+- [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists). *Deferred 5 Dec 2026; open questions: who can RSVP, invite before the reveal, Google sign-in to reply, meal choices*
 - [ ] Parents' UPI QR for shagun on the reveal page (money goes straight to them)
 - [ ] B2 multi-round polls · B4 invite-only polls · B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
 - [ ] B15 suggestion spam filter · B17 per-family limits · B18 admin roles · B26 PWA
