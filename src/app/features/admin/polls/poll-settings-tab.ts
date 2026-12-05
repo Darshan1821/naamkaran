@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { AnalyticsService } from '../../../core/services/analytics.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -175,6 +176,7 @@ export class PollSettingsTab {
   private readonly ws = inject(Workspace);
   private readonly polls = inject(PollsService);
   private readonly toast = inject(ToastService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
 
@@ -259,6 +261,7 @@ export class PollSettingsTab {
     }
     try {
       await this.polls.setStatus(p.id, status, status === 'open' && pastClose);
+      if (status === 'open' && p.status === 'draft') this.analytics.event('poll_published');
       this.toast.success(status === 'open' ? 'Poll is open 🎉' : status === 'closed' ? 'Poll closed' : 'Poll moved to draft');
     } catch (err) {
       this.toast.error(err);

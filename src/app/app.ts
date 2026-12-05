@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AnalyticsService } from './core/services/analytics.service';
 import { PrefsService } from './core/services/prefs.service';
 import { AppFooter } from './shared/components/app-footer/app-footer';
 
@@ -25,6 +26,8 @@ const IN_PORTAL = /^\/(admin(?!\/login)|family\/(?!register|join\/))[^?#]/;
 export class App {
   // Instantiated at startup so the saved theme, text size, motion and contrast apply before routes render.
   protected readonly prefs = inject(PrefsService);
+  // Anonymous page views (route patterns only); no-op in dev, under emulators, or when opted out.
+  private readonly analytics = inject(AnalyticsService);
   /** True while a navigation (lazy chunk, guards, resolvers) takes longer than a blink. */
   protected readonly navigating = signal(false);
 

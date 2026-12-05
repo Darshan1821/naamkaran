@@ -132,8 +132,19 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Linked from the footer, the Google sign-in card ("By continuing, you agree…") and the family sign-up form
 - [x] Contact and "last updated" date live in `core/config/app-info.ts` (`contactEmail`, `legalUpdated`). With no email set, the pages point to Send feedback and the About page
 - [ ] Set `contactEmail` to a public address for privacy requests
-- [ ] Update both pages (and `legalUpdated`) before adding Google Analytics or payments
+- [x] Updated for Google Analytics (5 Dec 2026)
+- [ ] Update both pages (and `legalUpdated`) before adding payments
 - [ ] Optional: have a lawyer review them before charging money
+
+## ✅ Usage stats (Google Analytics)
+- [x] `core/services/analytics.service.ts`: gtag.js loaded at idle (not the Firebase SDK). Production only; off under the emulators and when the browser sends Do Not Track / Global Privacy Control
+- [x] Page views report the route pattern and its fixed title (`/p/:pollId/results`, "Live results · Naamkaran"), never the real address, `document.title` or the referrer. No user ID; Google signals and ad personalisation off
+- [x] Events: `family_registered`, `poll_published`, `vote_cast`, `name_revealed`, with no parameters
+- [x] Opt-out per device (`localStorage['nk-analytics'] = 'off'` + Google's `ga-disable-<id>` flag): Profile → Your privacy, family Settings → Privacy, and a checkbox on `/privacy`
+- [x] Checked in Chrome against the production build with every Google request blocked and logged: one hit per page, no poll IDs, tokens or query strings; nothing at all after opting out. Note: `send_page_view: false` inside `config` did **not** stop gtag's automatic page view (it sent the real URL); a global `gtag('set', 'send_page_view', false)` before `config` does
+- [x] Fix: legal pages' links and checkbox used a gradient token as a colour; now `--nk-gold-ink`
+- [ ] In Google Analytics → Admin → Data retention, confirm event data retention is **2 months** (the Privacy policy says so)
+- [ ] Optional: mark `poll_published`, `vote_cast` as key events in GA; in Admin → Data collection, keep Google signals off
 
 ## 🧭 Next
 **Trust & housekeeping**

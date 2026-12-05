@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, Injector, input, signal, untracked } from '@angular/core';
+import { AnalyticsService } from '../../../core/services/analytics.service';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -67,6 +68,7 @@ export class RevealAdmin {
   private readonly injector = inject(Injector);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly keepsake = inject(KeepsakeService);
 
   protected readonly medal = medal;
@@ -272,6 +274,7 @@ export class RevealAdmin {
         style: readRevealStyleForm(this.styleForm),
       });
       this.styleForm.markAsPristine();
+      this.analytics.event('name_revealed');
       this.toast.success(at ? `Reveal scheduled for ${formatDateTime(at)} ✨` : 'The name is revealed! 🎉');
     } catch (err) {
       this.toast.error(err);

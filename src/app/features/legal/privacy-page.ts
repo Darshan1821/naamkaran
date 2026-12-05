@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { APP_INFO, DEVELOPER } from '../../core/config/app-info';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { LegalContact } from './legal-contact';
 
 /** /privacy: what Naamkaran collects, who sees it, and people's choices. Styles: styles/_legal.scss. */
@@ -26,6 +27,7 @@ import { LegalContact } from './legal-contact';
           <li>We collect only what's needed to run naming polls: your Google name and email, the family and baby details parents enter, and the votes, suggestions, guesses and wishes people leave.</li>
           <li><strong>The family running a poll can see who voted and which names each person picked.</strong> Other guests can't.</li>
           <li>No ads. We don't sell or rent your data, and we don't use it to train AI.</li>
+          <li>We count which pages are used with Google Analytics, without your name, email or poll details. You can turn it off.</li>
           <li>Parents can delete a poll, and everything in it, at any time. Ask us to delete anything else.</li>
         </ul>
       </section>
@@ -56,12 +58,21 @@ import { LegalContact } from './legal-contact';
         Text size, theme, motion and notification choices are saved in your account and on your device. Your browser also
         keeps a short list of polls you recently opened. We don't use advertising cookies.
       </p>
+      <h3>Usage stats</h3>
+      <p>
+        Unless you turn it off, Google Analytics counts which kinds of page are opened (for example "a poll's results
+        page", never which poll), a few actions (a family registered, a poll published, a vote cast, a name revealed),
+        and general device details such as browser, screen size, language and approximate country. It sets a cookie with
+        a random ID to tell visits apart. We don't send it your name, email, account ID, poll IDs, invite links, poll
+        titles, baby details or votes, and Google signals and ad personalisation are off.
+      </p>
 
       <h2>2. Why we use it</h2>
       <ul>
         <li>To run the poll: one vote per person, results as the parents choose, the reveal and the naming certificate.</li>
         <li>To let parents and the people they invite manage their family's polls. We review new families before they can create polls.</li>
         <li>To keep the service safe, for example by checking that requests come from the real app and spotting fake votes or spam.</li>
+        <li>To understand which features are used, so we can improve them (usage stats).</li>
         <li>To reply to your feedback and requests.</li>
       </ul>
 
@@ -109,6 +120,10 @@ import { LegalContact } from './legal-contact';
           may process information about your device and browser to do this.
         </li>
         <li><strong>Google Fonts</strong> supplies the page fonts, so Google sees your IP address when they load.</li>
+        <li>
+          <strong>Google Analytics</strong> counts page visits and the few actions listed above. It isn't used when your
+          browser sends a "Do Not Track" or Global Privacy Control signal.
+        </li>
         <li>When you share a link through WhatsApp or your phone's share menu, that app's own privacy policy applies.</li>
       </ul>
       <p>
@@ -122,6 +137,7 @@ import { LegalContact } from './legal-contact';
         <li>The family profile and babies stay until the family asks us to delete them.</li>
         <li>Feedback stays until we've dealt with it, and we may delete it at any time.</li>
         <li>What's saved on your device stays until you clear your browser's site data.</li>
+        <li>Usage stats are kept by Google Analytics for 2 months, then deleted.</li>
       </ul>
       <p>We don't keep separate copies or backups beyond what Firebase itself stores.</p>
 
@@ -136,9 +152,16 @@ import { LegalContact } from './legal-contact';
       <ul>
         <li><strong>See and correct.</strong> Parents can edit their family, baby and poll details. Guests can change their vote while a poll allows it, and their name and relation on their profile.</li>
         <li><strong>Delete.</strong> Parents can delete a poll themselves. To delete a whole family account, or to remove your vote, suggestion or blessing from a poll, ask the family or contact us. We'll act within 30 days.</li>
+        <li><strong>Turn off usage stats.</strong> Use the switch below, or "Share anonymous usage stats" under Your privacy on your profile or in the family portal's Settings. It applies to that device.</li>
         <li><strong>Withdraw consent.</strong> You can stop using {{ app.name }} and ask us to delete your data. You can sign out at any time.</li>
         <li><strong>Complain.</strong> Contact us first. If we don't resolve it, you can approach the Data Protection Board of India.</li>
       </ul>
+      @if (analytics.available) {
+        <label class="opt">
+          <input type="checkbox" [checked]="analytics.enabled()" (change)="toggle($event)" />
+          Share anonymous usage stats from this device
+        </label>
+      }
 
       <h2>8. Security</h2>
       <p>
@@ -163,4 +186,9 @@ import { LegalContact } from './legal-contact';
 export class PrivacyPage {
   protected readonly app = APP_INFO;
   protected readonly dev = DEVELOPER;
+  protected readonly analytics = inject(AnalyticsService);
+
+  protected toggle(e: Event): void {
+    this.analytics.setEnabled((e.target as HTMLInputElement).checked);
+  }
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -90,6 +91,7 @@ export class RegisterPage {
   private readonly family = inject(FamilyService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly analytics = inject(AnalyticsService);
 
   protected readonly form = createCoupleForm(null, (this.auth.user()?.email ?? '').toLowerCase());
   protected readonly terms = new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue });
@@ -103,6 +105,7 @@ export class RegisterPage {
     this.busy.set(true);
     try {
       await this.family.register(user, readCoupleForm(this.form));
+      this.analytics.event('family_registered');
       this.toast.success('Request sent! We’ll let you know once you’re approved.');
       await this.router.navigateByUrl('/family/overview');
     } catch (err) {

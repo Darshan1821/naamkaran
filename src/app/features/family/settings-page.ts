@@ -24,6 +24,7 @@ import {
   settingsFromDefaults,
 } from '../../core/models/family-prefs.model';
 import { DEFAULT_POLL_SETTINGS } from '../../core/models/poll.model';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { CouplesService } from '../../core/services/couples.service';
 import { NotifyPrefs, PrefsSync } from '../../core/services/prefs-sync.service';
@@ -228,6 +229,19 @@ const DURATIONS: readonly { value: PollDuration; label: string }[] = [
             </div>
           </section>
         }
+
+        <section class="nk-card set-sec" aria-labelledby="priv-h">
+          <h2 id="priv-h">Privacy</h2>
+          @if (analytics.available) {
+            <div class="toggles">
+              <mat-slide-toggle [checked]="analytics.enabled()" (change)="analytics.setEnabled($event.checked)">
+                Share anonymous usage stats
+                <span class="t-hint">Which pages are used, never who you are or your family's details. This device only.</span>
+              </mat-slide-toggle>
+            </div>
+          }
+          <p class="muted small">Read how we handle your family's data in our <a routerLink="/privacy">Privacy policy</a>.</p>
+        </section>
       } @else {
         <p class="muted">We couldn't load these settings. Check your connection and reload.</p>
       }
@@ -340,6 +354,7 @@ export class SettingsPage {
   private readonly couples = inject(CouplesService);
   private readonly revealSvc = inject(RevealService);
   private readonly toast = inject(ToastService);
+  protected readonly analytics = inject(AnalyticsService);
   private readonly confirm = inject(ConfirmService);
   protected readonly sync = inject(PrefsSync);
 

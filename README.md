@@ -63,6 +63,9 @@ Set `useEmulators: true` in `src/environments/environment.development.ts`, then 
 ### Privacy policy & Terms
 `/privacy` and `/terms` (`features/legal`, styles in `styles/_legal.scss`). They describe exactly what the app stores and who can read it, so update them when that changes: new data, new services (e.g. analytics) or payments. The contact email and the "last updated" date are in `core/config/app-info.ts`.
 
+### Usage stats (Google Analytics)
+`core/services/analytics.service.ts` loads Google's gtag.js in production only (not under the emulators, nor with Do Not Track / Global Privacy Control) and sends route *patterns* such as `/p/:pollId/results`, never real addresses, so poll IDs and invite tokens stay private. Events: `family_registered`, `poll_published`, `vote_cast`, `name_revealed`. People can switch it off per device on their profile, in family Settings, or on `/privacy`. The measurement ID is `firebase.measurementId` in the environments. If you add events or change what's sent, update the Privacy policy.
+
 ### How-to videos
 Six short phone-sized videos (register as a couple, register a baby, create, close and reveal a poll, poll settings) are on the **How-to videos** page: public at `/how-to` (linked from the parents' sign-up page) and inside the family portal at `/family/how-to` (side menu, Getting started card, Settings). They stream from Hosting (`public/tutorials/<slug>.mp4` + `.jpg` poster, about 1.2–1.9 MB each, loaded only on play). The Spark plan allows about 360 MB of Hosting downloads a day, so keep them small; if that ever gets tight, host them on YouTube and point `features/how-to` at it.
 

@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Relation, RELATION_LABELS, RELATIONS } from '../../core/models/relation.model';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { PrefsSync } from '../../core/services/prefs-sync.service';
 import { PrefsService } from '../../core/services/prefs.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -148,6 +149,15 @@ import { toVoteView } from './vote-view';
           <li>Names you suggest show your name to the parents.</li>
           <li>We use your Google account only so each person votes once.</li>
         </ul>
+        @if (analytics.available) {
+          <div class="toggles">
+            <mat-slide-toggle [checked]="analytics.enabled()" (change)="analytics.setEnabled($event.checked)">
+              Share anonymous usage stats
+              <span class="t-hint">Which pages are used, never who you are. This device only.</span>
+            </mat-slide-toggle>
+          </div>
+        }
+        <p class="muted small">More in our <a routerLink="/privacy">Privacy policy</a>.</p>
       </details>
 
       <div class="profile-actions">
@@ -173,6 +183,7 @@ export class ProfilePage {
   });
 
   protected readonly prefs = inject(PrefsService);
+  protected readonly analytics = inject(AnalyticsService);
   protected readonly sync = inject(PrefsSync);
   private readonly toast = inject(ToastService);
   protected readonly relations = RELATIONS;

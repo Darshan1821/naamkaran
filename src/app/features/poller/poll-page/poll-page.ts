@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { AnalyticsService } from '../../../core/services/analytics.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
@@ -65,6 +66,7 @@ export class PollPage {
   private readonly polls = inject(PollsService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly router = inject(Router);
   private readonly meta = inject(MetaService);
   private readonly prefs = inject(PrefsService);
@@ -248,6 +250,7 @@ export class PollPage {
         await this.votes.submitVote(poll.id, user, this.validSelected(), identity, !!result.listed);
         this.prefs.vibrate(); // short haptic confirmation (unless turned off in settings)
         void celebrate('vote');
+        this.analytics.event('vote_cast');
       }
       await this.router.navigate(['/p', poll.id, 'thank-you'], { replaceUrl: true });
     } catch (err) {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../../../core/services/analytics.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -135,6 +136,7 @@ export class PollCreateDialog {
   private readonly ref = inject(MatDialogRef<PollCreateDialog, string>);
   private readonly polls = inject(PollsService);
   private readonly toast = inject(ToastService);
+  private readonly analytics = inject(AnalyticsService);
 
   protected readonly coupleName = coupleDisplayName(this.data.couple);
   protected readonly visibility = VISIBILITY_LABELS;
@@ -172,6 +174,7 @@ export class PollCreateDialog {
     this.busy.set(true);
     try {
       const id = await this.polls.createPoll(this.data.couple, this.data.baby, readPollForm(this.form), this.names(), status);
+      if (status === 'open') this.analytics.event('poll_published');
       this.toast.success(status === 'open' ? 'Poll published 🎉' : 'Poll saved as draft');
       this.ref.close(id);
     } catch (err) {
