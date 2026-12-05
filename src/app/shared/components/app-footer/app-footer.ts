@@ -1,8 +1,12 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { APP_INFO, DEVELOPER, copyrightYears } from '../../../core/config/app-info';
+import { APP_ENV } from '../../../core/firebase/firebase-options';
 
-/** Site-wide footer: copyright, the developer and the About page. No Firebase, so it's safe on the landing page. */
+/**
+ * Site-wide footer: copyright, the developer and the About page. No Firebase, so it's safe on the landing page.
+ * When App Check (reCAPTCHA v3) is on, it also carries reCAPTCHA's required notice.
+ */
 @Component({
   selector: 'app-footer',
   imports: [RouterLink],
@@ -19,6 +23,14 @@ import { APP_INFO, DEVELOPER, copyrightYears } from '../../../core/config/app-in
           <a routerLink="/admin">Admin</a>
         }
       </nav>
+      @if (recaptcha) {
+        <!-- reCAPTCHA's floating badge is hidden (styles.scss); Google then asks for this notice instead. -->
+        <p class="rc">
+          This site is protected by reCAPTCHA and the Google
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
+          <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.
+        </p>
+      }
     </footer>
   `,
   styles: `
@@ -42,6 +54,11 @@ import { APP_INFO, DEVELOPER, copyrightYears } from '../../../core/config/app-in
     }
     .copy {
       margin: 0;
+    }
+    .rc {
+      flex-basis: 100%;
+      margin: 0;
+      font-size: 0.75rem;
     }
     .links {
       display: flex;
@@ -83,6 +100,9 @@ export class AppFooter {
   readonly compact = input(false);
 
   protected readonly app = APP_INFO;
+  private readonly env = inject(APP_ENV, { optional: true });
+  /** App Check runs only with a site key and outside the emulators (see core/firebase/firebase.ts). */
+  protected readonly recaptcha = !!this.env?.appCheck.siteKey && !this.env.useEmulators;
   protected readonly dev = DEVELOPER;
   protected readonly years = copyrightYears();
 }
