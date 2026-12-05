@@ -7,6 +7,7 @@ import {
   doc,
   DocumentReference,
   getDoc,
+  increment,
   getDocs,
   orderBy,
   query,
@@ -27,6 +28,8 @@ import { ChunkedBatch, collectionData$, docData$, queueDeleteAll } from '../util
 import { nameKey, normalizeName } from '../utils/name-utils';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
+import { LimitsService } from './limits.service';
+import { LimitError, limitsOf, nameLimitMessage, pollLimitMessage } from '../models/limits.model';
 
 export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media', 'guesses', 'blessings', 'reactions', 'comments'] as const;
 
@@ -39,6 +42,7 @@ export class PollsService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
   private readonly audit = inject(AuditService);
+  private readonly limits = inject(LimitsService);
 
   private get pollsCol(): CollectionReference<Poll> {
     return collection(this.db, 'polls').withConverter(pollConverter);
@@ -171,8 +175,13 @@ export class PollsService {
     names: readonly PollNameInput[],
     status: PollStatus,
   ): Promise<string> {
+    const limits = limitsOf(couple);
+    if (couple.pollCount >= limits.maxPolls) throw new LimitError(pollLimitMessage(limits.maxPolls));
+    if (names.length > limits.maxNames) throw new LimitError(nameLimitMessage(limits.maxNames, names.length));
     const ref = doc(collection(this.db, 'polls'));
     const batch = writeBatch(this.db);
+    // B17: the rules only accept a new poll together with this counter moving up by one.
+    batch.update(doc(this.db, 'couples', couple.id), { pollCount: increment(1), updatedAt: serverTimestamp() });
     batch.set(ref, {
       coupleId: couple.id,
       babyId: baby.id,
@@ -218,6 +227,19 @@ export class PollsService {
     void this.audit.recordPoll(pollId, 'poll.status', `Poll status changed to ${status}`);
   }
 
+  /**
+   * B17: lowers the family's poll counter after deleting polls (never below 0; older families may
+   * have no counter yet). Read fresh, so the stored value is what the rules compare against.
+   */
+  async queuePollCountDown(batch: ChunkedBatch, coupleId: string, deleted: number, extra: Record<string, unknown> = {}): Promise<void> {
+    const snap = await getDoc(doc(this.db, 'couples', coupleId));
+    const now = snap.exists() ? Number(snap.data()['pollCount'] ?? 0) : 0;
+    const next = Math.max(0, now - deleted);
+    if (next !== now || Object.keys(extra).length) {
+      batch.update(doc(this.db, 'couples', coupleId), { ...(next !== now ? { pollCount: next } : {}), ...extra, updatedAt: serverTimestamp() });
+    }
+  }
+
   /** Queues deletes for a poll and all of its subcollections. */
   async queueDeletePoll(batch: ChunkedBatch, pollId: string): Promise<void> {
     for (const sub of POLL_SUBCOLLECTIONS) {
@@ -229,6 +251,7 @@ export class PollsService {
   async deletePoll(poll: Poll): Promise<void> {
     const batch = new ChunkedBatch(this.db);
     await this.queueDeletePoll(batch, poll.id);
+    await this.queuePollCountDown(batch, poll.coupleId, 1);
     await batch.commit();
     void this.audit.record({ action: 'poll.deleted', summary: `Deleted poll “${poll.title}”`, coupleId: poll.coupleId, babyId: poll.babyId });
   }
@@ -237,6 +260,7 @@ export class PollsService {
 
   async addNames(pollId: string, names: readonly PollNameInput[], syllables: readonly string[]): Promise<void> {
     const existing = await this.getNames(pollId);
+    await this.limits.assertRoomForNames(pollId, names.length, existing.length);
     let order = existing.reduce((m, n) => Math.max(m, n.order), -1) + 1;
     const batch = new ChunkedBatch(this.db);
     for (const n of names) {

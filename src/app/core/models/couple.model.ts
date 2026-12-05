@@ -1,3 +1,4 @@
+import { FamilyLimits } from './limits.model';
 import type { CouplePrefs } from './family-prefs.model';
 
 export const ACCENT_TOKENS = [
@@ -101,6 +102,10 @@ export interface Couple {
   notes?: string;
   coverColor: AccentToken;
   babyCount: number;
+  /** Polls created (B17 counter; missing on older couples = 0 until an admin recounts). */
+  pollCount: number;
+  /** Admin overrides of the default limits (B17). */
+  limits?: Partial<FamilyLimits>;
   createdAt: Date | null;
   updatedAt: Date | null;
   createdBy: string;

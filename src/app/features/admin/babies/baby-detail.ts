@@ -14,6 +14,8 @@ import { BabiesService } from '../../../core/services/babies.service';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { CouplesService } from '../../../core/services/couples.service';
 import { PollsService } from '../../../core/services/polls.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { limitsOf, pollLimitMessage } from '../../../core/models/limits.model';
 import { formatDate, formatTob } from '../../../core/utils/date-utils';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
@@ -38,6 +40,7 @@ export class BabyDetail {
   private readonly couplesSvc = inject(CouplesService);
   private readonly babiesSvc = inject(BabiesService);
   private readonly pollsSvc = inject(PollsService);
+  private readonly toast = inject(ToastService);
   private readonly actions = inject(BabyActions);
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
@@ -98,6 +101,11 @@ export class BabyDetail {
   }
 
   protected async createPoll(c: Couple, b: Baby): Promise<void> {
+    const max = limitsOf(c).maxPolls;
+    if (c.pollCount >= max) {
+      this.toast.error(pollLimitMessage(max));
+      return;
+    }
     const ref = openAdminDialog<PollCreateDialog, PollCreateData, string>(this.dialog, this.injector, PollCreateDialog, {
       data: { couple: c, baby: b },
       width: '820px',

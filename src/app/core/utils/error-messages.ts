@@ -1,3 +1,4 @@
+import { LimitError } from '../models/limits.model';
 /** Maps Firebase error codes to plain, friendly language. */
 const MESSAGES: Readonly<Record<string, string>> = {
   // Auth
@@ -33,6 +34,7 @@ export function errorCode(err: unknown): string {
 }
 
 export function friendlyError(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (err instanceof LimitError) return err.message;
   const code = errorCode(err);
   return MESSAGES[code] ?? fallback;
 }

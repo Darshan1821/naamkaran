@@ -42,6 +42,12 @@ service cloud.firestore {
     function isCoparentOf(cid) { return ownsCouple(cid) && !(myRole() in ['helper', 'viewer']); }
     function canReadCouple(cid) { return isAdmin() || ownsCouple(cid); }
     function canManageCouple(cid) { return isAdmin() || (isCoparentOf(cid) && approvalOf(cid) == 'approved'); }
+    function coupleLimit(c, key, fallback) { return c.get('limits', {}).get(key, fallback); }
+    // B17: the couple's counter goes up by exactly one in this batch.
+    function coupleCountedUp(cid, field) {
+      let path = /databases/$(db)/documents/couples/$(cid);
+      return getAfter(path).data.get(field, 0) == get(path).data.get(field, 0) + 1;
+    }
     function canModerateCouple(cid) {
       return isAdmin() || (ownsCouple(cid) && approvalOf(cid) == 'approved' && myRole() != 'viewer');
     }
@@ -308,13 +314,20 @@ service cloud.firestore {
           && ch.hasOnly(profileKeys().concat(['approvalStatus', 'resubmittedAt', 'updatedAt']))
           && validProfile(request.resource.data, ch);
       }
-      // babyCount moves by one with a baby create/delete in the same batch.
-      function ownerBabyCount() {
+      // B17 counters: babyCount / pollCount move with the babies and polls created or deleted in
+      // the same batch. Going up is capped by the family's limits (defaults here and in
+      // limits.model.ts; an admin can override them in `limits`). Going down is always allowed.
+      function ownerCounts() {
+        let d = request.resource.data;
+        let b0 = resource.data.get('babyCount', 0);
+        let b1 = d.get('babyCount', 0);
+        let p0 = resource.data.get('pollCount', 0);
+        let p1 = d.get('pollCount', 0);
         return isCoparentOf(coupleId)
           && statusNow() == 'approved'
-          && changed().hasOnly(['babyCount', 'updatedAt'])
-          && (request.resource.data.babyCount == resource.data.babyCount + 1
-              || request.resource.data.babyCount == resource.data.babyCount - 1);
+          && changed().hasOnly(['babyCount', 'pollCount', 'updatedAt'])
+          && (b1 == b0 || b1 == b0 - 1 || (b1 == b0 + 1 && b1 <= coupleLimit(d, 'maxBabies', 5)))
+          && (p1 == p0 || (p1 is int && p1 >= 0 && p1 < p0) || (p1 == p0 + 1 && p1 <= coupleLimit(d, 'maxPolls', 10)));
       }
       // A new co-owner adds exactly themselves while creating owners/{uid} from an invite.
       function partnerJoin() {
@@ -331,12 +344,14 @@ service cloud.firestore {
       allow get: if canReadCouple(coupleId);
       allow list: if isAdmin();
       allow create: if isAdmin() || selfRegister();
-      allow update: if isAdmin() || ownerEdit() || ownerResubmit() || ownerBabyCount() || partnerJoin();
+      allow update: if isAdmin() || ownerEdit() || ownerResubmit() || ownerCounts() || partnerJoin();
       allow delete: if isAdmin();
 
       match /babies/{babyId} {
         allow read: if canReadCouple(coupleId);
-        allow write: if canManageCouple(coupleId);
+        // A new baby comes with babyCount + 1 in the same batch (capped in ownerCounts).
+        allow create: if isAdmin() || (canManageCouple(coupleId) && coupleCountedUp(coupleId, 'babyCount'));
+        allow update, delete: if canManageCouple(coupleId);
       }
 
       // Guest list for invite-only polls (doc id = lower-case Google email). The family (co-parents
@@ -383,6 +398,7 @@ service cloud.firestore {
       // Couple owners must filter their queries on coupleId.
       allow list: if isAdmin() || ownsCouple(resource.data.coupleId);
       allow create: if canManageCouple(request.resource.data.coupleId)
+        && (isAdmin() || coupleCountedUp(request.resource.data.coupleId, 'pollCount'))
         && exists(/databases/$(db)/documents/couples/$(request.resource.data.coupleId)/babies/$(request.resource.data.babyId))
         && validPollExtras(request.resource.data);
       allow update: if canManageCouple(resource.data.coupleId)

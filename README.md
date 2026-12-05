@@ -98,6 +98,12 @@ Per poll (poll form, basics: **Reactions & comments on names**; on for new polls
 - `polls/{id}/comments/{autoId}`: `nameId`, `text`, `uid`, `name`, optional `relation`, `status` (`visible` / `hidden`). Comments show straight away; the family hides, shows or deletes them in the poll's Results tab (logged). Authors can delete their own.
 - Rules: only people who voted (and the family) can read or write them, only while the poll is open or closed and the family has them on; the listeners wait until the vote is on the server. They never touch votes or results.
 
+### Per-family limits
+So one family can't use up the shared free quota: by default **5 babies, 10 polls and 100 names per poll** (`DEFAULT_LIMITS` in `limits.model.ts`, repeated in `firestore.rules` → `coupleLimit`). An admin can raise them for one family on the couple page (**Limits** card → `couples/{id}.limits`), and **Recount** the counters.
+- `couples/{id}.babyCount` / `pollCount` move by one in the same batch as each baby or poll created; the rules refuse a new baby or poll without that, or past the limit (admins are exempt). Deleting lowers them. Older families have no `pollCount` (counted from 0) until an admin recounts.
+- Names per poll are checked in the app (poll create, names editor, name ideas, approving suggestions), not in the rules: rules can't count a batch of names.
+- The family sees a plain message ("You've reached the limit of 10 polls…") before any dialog opens.
+
 ### Results privacy
 Voter-facing results come from `ballots` (counts only). Readability is controlled by `resultsVisibility` in the rules: `after-vote`, `after-close` or `admin-only`.
 

@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { Baby, babyLabel } from '../../../core/models/baby.model';
 import { Couple } from '../../../core/models/couple.model';
+import { babyLimitMessage, limitsOf } from '../../../core/models/limits.model';
 import { BabiesService } from '../../../core/services/babies.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog';
@@ -18,6 +19,11 @@ export class BabyActions {
 
   /** `preview`: the form works (try the syllable calculator) but can't be saved — for couples awaiting approval. */
   edit(injector: Injector, couple: Couple, baby: Baby | null, preview = false): Promise<string | undefined> {
+    const max = limitsOf(couple).maxBabies;
+    if (!baby && !preview && couple.babyCount >= max) {
+      this.toast.error(babyLimitMessage(max));
+      return Promise.resolve(undefined);
+    }
     const ref = openAdminDialog<BabyDialog, BabyDialogData, string>(this.dialog, injector, BabyDialog, {
       data: { couple, baby, preview },
       width: '720px',

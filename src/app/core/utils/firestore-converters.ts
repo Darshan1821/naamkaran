@@ -16,6 +16,7 @@ import {
 } from '../models/couple.model';
 import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/family-prefs.model';
 import { isRelation } from '../models/relation.model';
+import { FamilyLimits } from '../models/limits.model';
 import { Guest, GUEST_STATUSES, GuestStatus } from '../models/guest.model';
 import { Blessing, BlessingStatus, Guess } from '../models/keepsake.model';
 import { CommentStatus, NameComment, NameReactions, ReactionKey, REACTIONS } from '../models/talk.model';
@@ -66,6 +67,16 @@ function parentId(snap: QueryDocumentSnapshot, levelsUp: number): string {
   return ref?.id ?? '';
 }
 
+function readLimits(v: unknown): Partial<FamilyLimits> | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const out: Partial<FamilyLimits> = {};
+  for (const k of ['maxBabies', 'maxPolls', 'maxNames'] as const) {
+    if (typeof o[k] === 'number' && Number.isInteger(o[k])) out[k] = o[k];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export const coupleConverter = readConverter<Couple>((id, d) => ({
   id,
   partner1Name: str(d['partner1Name']) ?? '',
@@ -77,6 +88,8 @@ export const coupleConverter = readConverter<Couple>((id, d) => ({
   notes: str(d['notes']),
   coverColor: oneOf<AccentToken>(d['coverColor'], ACCENT_TOKENS, 'marigold'),
   babyCount: num(d['babyCount'], 0),
+  pollCount: num(d['pollCount'], 0),
+  limits: readLimits(d['limits']),
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
   createdBy: str(d['createdBy']) ?? '',

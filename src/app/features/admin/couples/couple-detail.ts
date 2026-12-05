@@ -21,6 +21,7 @@ import { AuditTimeline } from '../../family/audit-timeline';
 import { CoOwnersCard } from '../../family/co-owners-card';
 import { AdminStore } from '../admin-store';
 import { ApprovalCard } from '../approvals/approval-card';
+import { LimitsCard } from './limits-card';
 import { Workspace } from '../workspace';
 import { BabyActions } from '../babies/baby-actions';
 import { CoupleActions } from './couple-actions';
@@ -38,6 +39,7 @@ import { CoupleActions } from './couple-actions';
     MatMenuModule,
     MatTooltipModule,
     ApprovalCard,
+    LimitsCard,
     CoOwnersCard,
     AuditTimeline,
   ],

@@ -197,6 +197,14 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Checked in the emulators at 390 px: ask to join → request → family approves → ballot appears live; guest list page; poll form; Settings link; bell count
 - [ ] **Deploy rules** before turning a poll invite-only (old rules reject the `access` field and the guest list)
 
+## ✅ B17: per-family limits
+- [x] Defaults: 5 babies, 10 polls, 100 names per poll; admin overrides per family and **Recount** (couple page → Limits)
+- [x] Rules: a new baby or poll must raise its counter by exactly one in the same batch, up to the limit (admins exempt); counters only ever go down otherwise; families can't change their own limits. 18 new rules tests (414 pass); budget: add baby ~540 expressions to spare, poll create unchanged (~360)
+- [x] App: friendly message before the baby / poll dialog opens; names checked before adding (poll create, names editor, name ideas, approving suggestions; automatic adding stops quietly at the limit)
+- [x] Checked in the emulators: family at 10 polls gets the message; admin recount (10 → 1) and raising the poll limit
+- [ ] Names per poll are app-only (rules can't count a batch). Older families start counting polls from 0 until an admin recounts
+- [ ] **Deploy hosting first, then rules** (new app + old rules works; the old app with the new rules can't create polls or babies, because it doesn't send the counter. A tab left open on the old app needs a reload)
+
 ## ✅ B5: reactions & comments on names
 - [x] Per-poll switch (poll form, basics), on for new polls; existing polls stay as they are (off)
 - [x] Voters, after voting: five reactions per name (one per person per name) and short comments, on the thank-you page and the closed-poll page. Their picks and names with activity first; "Show all names" for the rest. Comments by others show straight away; authors can delete their own
@@ -221,7 +229,8 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] B5 reactions & comments on names (see below)
 - [ ] B9 ranked voting · B10 name tournament · B11 live watch party. *Deferred 5 Dec 2026*
 - [ ] B15 suggestion spam filter. *Deferred 5 Dec 2026*
-- [ ] B17 per-family limits · B18 admin roles
+- [x] B17 per-family limits (see below)
+- [ ] B18 admin roles
 - [ ] B26: installable app (PWA: manifest, service worker for app code only, update toast, install hint). *Deferred 5 Dec 2026*
 - [ ] Deferred from Phase 4: sounds
 

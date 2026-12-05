@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   increment,
   orderBy,
@@ -14,6 +15,7 @@ import { Observable } from 'rxjs';
 import { FIRESTORE } from '../firebase/firebase';
 import { Baby, BabyInput, babyLabel } from '../models/baby.model';
 import { Couple } from '../models/couple.model';
+import { babyLimitMessage, LimitError, limitsOf } from '../models/limits.model';
 import { babyConverter } from '../utils/firestore-converters';
 import { ChunkedBatch, collectionData$, docData$ } from '../utils/firestore-rx';
 import { AuditService } from './audit.service';
@@ -54,6 +56,12 @@ export class BabiesService {
   }
 
   async create(coupleId: string, input: BabyInput): Promise<string> {
+    // B17: friendly message before the rules refuse it.
+    const couple = await getDoc(doc(this.db, 'couples', coupleId));
+    if (couple.exists()) {
+      const max = limitsOf(couple.data() as Pick<Couple, 'limits'>).maxBabies;
+      if (Number(couple.data()['babyCount'] ?? 0) >= max) throw new LimitError(babyLimitMessage(max));
+    }
     const ref = doc(collection(this.db, 'couples', coupleId, 'babies'));
     const batch = new ChunkedBatch(this.db);
     batch.set(ref, { ...payload(input), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -96,9 +104,10 @@ export class BabiesService {
 
   async delete(coupleId: string, baby: Baby): Promise<void> {
     const batch = new ChunkedBatch(this.db);
-    for (const p of await this.polls.pollsForBaby(coupleId, baby.id)) await this.polls.queueDeletePoll(batch, p.id);
+    const polls = await this.polls.pollsForBaby(coupleId, baby.id);
+    for (const p of polls) await this.polls.queueDeletePoll(batch, p.id);
     batch.delete(doc(this.db, 'couples', coupleId, 'babies', baby.id));
-    batch.update(doc(this.db, 'couples', coupleId), { babyCount: increment(-1), updatedAt: serverTimestamp() });
+    await this.polls.queuePollCountDown(batch, coupleId, polls.length, { babyCount: increment(-1) });
     await batch.commit();
     void this.audit.record({ action: 'baby.deleted', summary: `Deleted ${babyLabel(baby)} and its polls`, coupleId });
   }

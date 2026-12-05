@@ -21,6 +21,7 @@ import { ChunkedBatch, collectionData$, mergePerPoll } from '../utils/firestore-
 import { nameKey, normalizeName } from '../utils/name-utils';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
+import { LimitsService } from './limits.service';
 
 export interface ApproveEdit {
   suggestion: Suggestion;
@@ -31,6 +32,7 @@ export interface ApproveEdit {
 
 @Injectable({ providedIn: 'root' })
 export class SuggestionsService {
+  private readonly limits = inject(LimitsService);
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
   private readonly audit = inject(AuditService);
@@ -142,6 +144,9 @@ export class SuggestionsService {
 
   /** Approves suggestions: creates a `names` doc for each and marks the suggestion approved, in one batch. */
   async approve(edits: readonly ApproveEdit[], auto = false): Promise<void> {
+    const perPoll = new Map<string, number>();
+    for (const e of edits) perPoll.set(e.suggestion.pollId, (perPoll.get(e.suggestion.pollId) ?? 0) + 1);
+    for (const [pollId, n] of perPoll) await this.limits.assertRoomForNames(pollId, n);
     const batch = new ChunkedBatch(this.db);
     const reviewer = this.auth.user()?.email ?? this.auth.user()?.uid ?? 'admin';
     let order = Date.now();
