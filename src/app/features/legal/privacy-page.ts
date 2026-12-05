@@ -52,6 +52,7 @@ import { LegalContact } from './legal-contact';
         <li>If a poll is invite-only and you ask to join: your email, the name and relation you give, and which poll you asked about. Only that family sees it.</li>
         <li>Your browser type, which helps the family spot misuse.</li>
         <li>Names you suggest (with their meaning), your private guess, and the blessing you leave after the reveal.</li>
+        <li>If the parents turn them on: your reactions to names and the comments you leave, with the name and relation you give.</li>
       </ul>
       <p>Parents can also record a vote for someone without a Google account. Then we keep the name the parent types in, the picks and an optional note.</p>
       <h3>Feedback</h3>
@@ -101,10 +102,17 @@ import { LegalContact } from './legal-contact';
               </td>
             </tr>
             <tr>
+              <th scope="row">People who voted in the same poll</th>
+              <td>
+                If the parents turned on reactions and comments: everyone's reactions to the names (as counts) and the comments
+                people left, with the name and relation they gave. Not who voted for what.
+              </td>
+            </tr>
+            <tr>
               <th scope="row">The family running the poll</th>
               <td>
                 Everything in their own polls, including each voter's name, email, photo, relation and the names they picked;
-                suggestions with who sent them; guesses; and all blessings. This covers the parents and anyone they invite as a
+                suggestions with who sent them; guesses; reactions and comments; and all blessings. This covers the parents and anyone they invite as a
                 co-parent, helper or viewer. They can download the results and voters as a spreadsheet.
               </td>
             </tr>

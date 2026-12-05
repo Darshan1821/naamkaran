@@ -92,6 +92,12 @@ Each poll has **Who can vote** (poll form, basics): `access` is `'open'` (anyone
 - A signed-in guest who isn't on the list sees *Ask to join* (name, relation). That creates their own entry as `requested` (the rules allow it only for their own email, once, from an invite-only poll of that family); the page listens to the entry and turns into the ballot as soon as the family approves.
 - The family manages the list on **Guest list** (`/family/guests`; admins: couple → guests): approve or decline requests (also a bell alert), add emails in bulk or "everyone who voted before", remove people. Helpers and co-parents can moderate; viewers can only see it. Every change goes to the activity log.
 
+### Reactions & comments on names
+Per poll (poll form, basics: **Reactions & comments on names**; on for new polls, off for polls without the `reactions` field). After voting, the thank-you page (and the closed-poll page) shows *What the family thinks*: the voter's picks and every name with activity, five reactions per name (❤️ 😍 👏 🙏 🤔, one per person per name, tap again to clear) and a short comment thread (200 characters).
+- `polls/{id}/reactions/{uid}`: `{ picks: { <nameId>: 'love' | 'wow' | 'clap' | 'pray' | 'hmm' } }`, one doc per person, so counting costs one read per reactor.
+- `polls/{id}/comments/{autoId}`: `nameId`, `text`, `uid`, `name`, optional `relation`, `status` (`visible` / `hidden`). Comments show straight away; the family hides, shows or deletes them in the poll's Results tab (logged). Authors can delete their own.
+- Rules: only people who voted (and the family) can read or write them, only while the poll is open or closed and the family has them on; the listeners wait until the vote is on the server. They never touch votes or results.
+
 ### Results privacy
 Voter-facing results come from `ballots` (counts only). Readability is controlled by `resultsVisibility` in the rules: `after-vote`, `after-close` or `admin-only`.
 

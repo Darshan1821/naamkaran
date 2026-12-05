@@ -47,6 +47,7 @@ export type PollForm = FormGroup<{
   requireMeaning: FormControl<boolean>;
   language: FormControl<PollLanguage | null>;
   access: FormControl<PollAccess>;
+  reactions: FormControl<boolean>;
 }>;
 
 function crossValidator(group: AbstractControl): ValidationErrors | null {
@@ -92,6 +93,7 @@ export function createPollForm(s: PollSettings): PollForm {
       requireMeaning: new FormControl(s.requireMeaning, nn),
       language: new FormControl<PollLanguage | null>(s.language),
       access: new FormControl<PollAccess>(s.access, nn),
+      reactions: new FormControl(s.reactions, nn),
     },
     { validators: crossValidator },
   );
@@ -125,6 +127,7 @@ export function readPollForm(form: PollForm): PollSettings {
     requireMeaning: v.requireMeaning,
     language: v.language,
     access: v.access,
+    reactions: v.reactions,
   };
 }
 
@@ -221,6 +224,10 @@ export function patchPollRules(form: PollForm, s: PollSettings): void {
               Votes already cast stay.
             </p>
           }
+        </div>
+        <div class="see-block">
+          <mat-slide-toggle formControlName="reactions">Reactions &amp; comments on names</mat-slide-toggle>
+          <p class="hint">After voting, people can react to each name (❤️ 😍 👏 🙏 🤔) and leave a short comment. Only people who voted and your family see them; you can hide or delete any comment (Results tab). Votes aren't affected.</p>
         </div>
       } @else {
         <div class="form-grid">

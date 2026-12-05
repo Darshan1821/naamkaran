@@ -14,6 +14,7 @@ import { RevealCountdownCard } from '../components/reveal-countdown-card';
 import { SignInCard } from '../components/sign-in-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
 import { WhoVoted } from '../components/who-voted';
+import { NameTalk } from '../components/name-talk';
 import { PollerContext } from '../poller-context';
 
 @Component({
@@ -26,6 +27,7 @@ import { PollerContext } from '../poller-context';
     RevealCountdownCard,
     SuggestionsPanel,
     WhoVoted,
+    NameTalk,
     QrShare,
     Skeleton,
     NotFound,
@@ -128,6 +130,7 @@ import { PollerContext } from '../poller-context';
           <app-suggestions-panel />
           <app-who-voted />
           <app-results-section />
+          <app-name-talk />
         }
 
         <footer class="poller-foot muted small">

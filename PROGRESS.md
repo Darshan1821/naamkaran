@@ -197,6 +197,15 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Checked in the emulators at 390 px: ask to join → request → family approves → ballot appears live; guest list page; poll form; Settings link; bell count
 - [ ] **Deploy rules** before turning a poll invite-only (old rules reject the `access` field and the guest list)
 
+## ✅ B5: reactions & comments on names
+- [x] Per-poll switch (poll form, basics), on for new polls; existing polls stay as they are (off)
+- [x] Voters, after voting: five reactions per name (one per person per name) and short comments, on the thank-you page and the closed-poll page. Their picks and names with activity first; "Show all names" for the rest. Comments by others show straight away; authors can delete their own
+- [x] Family: *Reactions & comments* in the poll's Results tab, busiest names first; hide, show again or delete any comment (activity log). Viewers can only read
+- [x] Rules: only people who voted and the family read or write; open or closed polls only; reactions limited to the five keys; comments 1–200 characters on a name that's on the ballot, never posted hidden or for someone else; only the family moderates. 41 new rules tests (396 pass). Budget: new paths 720–840 expressions to spare; poll create/settings still ~360
+- [x] Deleting a poll deletes its reactions and comments. Translated (Hindi/Gujarati); Privacy policy updated
+- [x] Checked in the emulators at 390 px (Gujarati): react, comment, delete own, hidden comments not shown to voters; family view, hide/show
+- [ ] **Deploy rules and hosting** (until the rules are deployed, the switch saves but reactions and comments are refused)
+
 ## 🐞 Fix: "Results aren't available" right after voting (user report, 5 Dec 2026)
 - [x] On slow connections the live results listener started on the phone's local copy of the new vote, before the server had it; the rules refused it and the thank-you page showed "Results aren't available right now" until a reload. Listeners that need "has voted" now wait until the vote is on the server (Firestore pending-write flag; no extra reads). Reproduced and checked in the emulators with 1 s of network latency
 
@@ -209,7 +218,8 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists). *Deferred 5 Dec 2026; open questions: who can RSVP, invite before the reveal, Google sign-in to reply, meal choices*
 - [ ] B2: multi-round polls (shortlist round → final round on the same link). *Deferred 5 Dec 2026; open questions: two rounds or any number, start by hand or automatically*
 - [x] B4 invite-only polls (see below)
-- [ ] B5 reactions/comments · B9 ranked voting · B10 name tournament · B11 live watch party
+- [x] B5 reactions & comments on names (see below)
+- [ ] B9 ranked voting · B10 name tournament · B11 live watch party
 - [ ] B15 suggestion spam filter · B17 per-family limits · B18 admin roles
 - [ ] B26: installable app (PWA: manifest, service worker for app code only, update toast, install hint). *Deferred 5 Dec 2026*
 - [ ] Deferred from Phase 4: sounds

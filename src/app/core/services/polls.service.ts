@@ -28,7 +28,7 @@ import { nameKey, normalizeName } from '../utils/name-utils';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 
-export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media', 'guesses', 'blessings'] as const;
+export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media', 'guesses', 'blessings', 'reactions', 'comments'] as const;
 
 function ts(d: Date | null | undefined): Timestamp | null {
   return d ? Timestamp.fromDate(d) : null;
@@ -125,6 +125,7 @@ export class PollsService {
       allowVoteChange: s.allowVoteChange,
       requireMeaning: s.requireMeaning,
       language: s.language,
+      reactions: s.reactions,
       // Only written when restricted, so open polls look exactly as before.
       ...(s.access === 'guests' ? { access: 'guests' } : {}),
     };

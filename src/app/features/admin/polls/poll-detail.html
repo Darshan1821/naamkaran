@@ -38,6 +38,9 @@
             } @else {
               <app-poll-stats [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" />
               <app-poll-insights [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" [suggestions]="suggestions()" />
+              @if (p.reactions) {
+                <app-poll-talk [poll]="p" [names]="names() ?? []" [readonly]="!ws.canModerate()" />
+              }
             }
           </div>
         </ng-template>

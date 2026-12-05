@@ -131,7 +131,8 @@ service cloud.firestore {
         && optBool(d, 'allowVoteChange')
         && optBool(d, 'requireMeaning')
         && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu'])
-        && (!('access' in d) || d.access in ['open', 'guests']);
+        && (!('access' in d) || d.access in ['open', 'guests'])
+        && optBool(d, 'reactions');
     }
     // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
     // Budget: a Settings save checks every section at once and uses most of the 1000 expressions a
@@ -597,6 +598,48 @@ service cloud.firestore {
           && validGuess(request.resource.data)
           && request.resource.data.updatedAt == request.time;
         allow delete: if (isGoogleVoter() && request.auth.uid == uid && pollOpen(pollId)) || canManagePoll(pollId);
+      }
+
+      // B5 — reactions and short comments on names. Only when the family turned them on
+      // (poll.reactions; missing = off), and only for people who voted (plus the family).
+      // They never touch votes or results.
+      function talkOn() { return poll(pollId).get('reactions', false) == true; }
+      function canTalk() {
+        return isGoogleVoter() && talkOn() && poll(pollId).status in ['open', 'closed'] && hasVoted();
+      }
+      // One doc per person: { picks: { <nameId>: 'love' | 'wow' | 'clap' | 'pray' | 'hmm' } }.
+      match /reactions/{uid} {
+        allow read: if canReadPoll(pollId) || (talkOn() && hasVoted());
+        allow create, update: if request.auth.uid == uid
+          && canTalk()
+          && request.resource.data.keys().hasOnly(['picks', 'updatedAt'])
+          && request.resource.data.picks is map
+          && request.resource.data.picks.size() <= 200
+          && request.resource.data.picks.values().toSet().hasOnly(['love', 'wow', 'clap', 'pray', 'hmm'])
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if (signedIn() && request.auth.uid == uid) || canModeratePoll(pollId);
+      }
+      // Comments show straight away; the family can hide or delete any of them.
+      match /comments/{commentId} {
+        allow get: if canReadPoll(pollId)
+          || (resource != null && talkOn() && hasVoted() && (resource.data.status == 'visible' || resource.data.uid == request.auth.uid));
+        allow list: if canReadPoll(pollId) || (talkOn() && hasVoted() && resource.data.status == 'visible');
+        allow create: if canTalk()
+          && request.resource.data.keys().hasOnly(['nameId', 'text', 'uid', 'name', 'relation', 'status', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'visible'
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 200
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+          && (!('relation' in request.resource.data) || isRelation(request.resource.data.relation))
+          && request.resource.data.nameId is string
+          && exists(/databases/$(db)/documents/polls/$(pollId)/names/$(request.resource.data.nameId))
+          && request.resource.data.createdAt == request.time;
+        allow update: if canModeratePoll(pollId)
+          && changed().hasOnly(['status', 'reviewedAt'])
+          && request.resource.data.status in ['visible', 'hidden'];
+        allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || canModeratePoll(pollId);
       }
 
       // Blessings wall: one wish per guest after the reveal. Approved wishes are public; in

@@ -18,6 +18,7 @@ import { readCouplePrefs, readDisplayMap, readRevealStyle } from '../models/fami
 import { isRelation } from '../models/relation.model';
 import { Guest, GUEST_STATUSES, GuestStatus } from '../models/guest.model';
 import { Blessing, BlessingStatus, Guess } from '../models/keepsake.model';
+import { CommentStatus, NameComment, NameReactions, ReactionKey, REACTIONS } from '../models/talk.model';
 import { FEEDBACK_STATUSES, FEEDBACK_TYPES, Feedback, FeedbackStatus, FeedbackType } from '../models/feedback.model';
 import { AppNotification, AuditEntry, AuditRole, Invite, NotificationType, OWNER_ROLES, OwnerRecord, OwnerRole } from '../models/family.model';
 import {
@@ -216,6 +217,7 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   appearance: readAppearance(d['appearance']),
   display: readDisplay(d['display']),
   allowVoteChange: d['allowVoteChange'] !== false,
+  reactions: d['reactions'] === true,
   requireMeaning: d['requireMeaning'] === true,
   language: (POLL_LANGUAGES as readonly unknown[]).includes(d['language']) ? (d['language'] as PollLanguage) : null,
   access: d['access'] === 'guests' ? 'guests' : 'open',
@@ -366,6 +368,25 @@ export const blessingConverter = readConverter<Blessing>((id, d) => ({
   featured: d['featured'] === true,
   createdAt: toDate(d['createdAt']),
   updatedAt: toDate(d['updatedAt']),
+}));
+
+export const reactionsConverter = readConverter<NameReactions>((id, d) => {
+  const picks: Record<string, ReactionKey> = {};
+  for (const [k, v] of Object.entries(obj(d['picks']))) {
+    if ((REACTIONS as readonly unknown[]).includes(v)) picks[k] = v as ReactionKey;
+  }
+  return { uid: id, picks };
+});
+
+export const commentConverter = readConverter<NameComment>((id, d) => ({
+  id,
+  nameId: str(d['nameId']) ?? '',
+  text: str(d['text']) ?? '',
+  uid: str(d['uid']) ?? '',
+  name: str(d['name']) ?? '',
+  relation: isRelation(d['relation']) ? d['relation'] : undefined,
+  status: oneOf<CommentStatus>(d['status'], ['visible', 'hidden'], 'visible'),
+  createdAt: toDate(d['createdAt']),
 }));
 
 export const guestConverter = readConverter<Guest>((id, d) => ({

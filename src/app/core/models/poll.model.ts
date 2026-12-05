@@ -51,6 +51,8 @@ export interface Poll {
   language: PollLanguage | null;
   /** Who can vote, suggest and guess (missing = anyone with the link). */
   access: PollAccess;
+  /** B5: reactions & comments on names, for people who voted (missing = off). */
+  reactions: boolean;
   /** How the name reveal looks (missing = today's envelope + confetti). */
   revealStyle: RevealStyle;
 }
@@ -186,6 +188,7 @@ export interface PollSettings {
   /** Missing/null = each guest's phone language. */
   language: PollLanguage | null;
   access: PollAccess;
+  reactions: boolean;
 }
 
 export interface PollName {
@@ -345,6 +348,7 @@ export const DEFAULT_POLL_SETTINGS: PollSettings = {
   requireMeaning: false,
   language: null,
   access: 'open',
+  reactions: true,
 };
 
 /** True when the reveal can be shown to the public right now (client clock). */
@@ -380,6 +384,7 @@ export function pollSettingsOf(p: Poll): PollSettings {
     requireMeaning: p.requireMeaning,
     language: p.language,
     access: p.access,
+    reactions: p.reactions,
   };
 }
 

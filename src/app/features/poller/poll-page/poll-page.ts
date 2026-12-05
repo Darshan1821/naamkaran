@@ -31,6 +31,7 @@ import { SignInCard } from '../components/sign-in-card';
 import { JoinCard } from '../components/join-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
 import { WhoVoted } from '../components/who-voted';
+import { NameTalk } from '../components/name-talk';
 import { ConfirmVoteData, ConfirmVoteDialog, ConfirmVoteResult } from '../confirm-vote-dialog/confirm-vote-dialog';
 import { PollerContext } from '../poller-context';
 
@@ -47,6 +48,7 @@ type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | '
     RevealCountdownCard,
     SuggestionsPanel,
     WhoVoted,
+    NameTalk,
     NotFound,
     RouterLink,
     MatButtonModule,
