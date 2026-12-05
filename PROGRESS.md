@@ -230,7 +230,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] B9 ranked voting · B10 name tournament · B11 live watch party. *Deferred 5 Dec 2026*
 - [ ] B15 suggestion spam filter. *Deferred 5 Dec 2026*
 - [x] B17 per-family limits (see below)
-- [ ] B18 admin roles
+- [ ] B18 admin roles. *Deferred 5 Dec 2026*
 - [ ] B26: installable app (PWA: manifest, service worker for app code only, update toast, install hint). *Deferred 5 Dec 2026*
 - [ ] Deferred from Phase 4: sounds
 
