@@ -866,7 +866,7 @@ html.nk-contrast.dark-theme {
   }
 }
 
-// App Check uses reCAPTCHA v3, whose floating badge would cover the phone bottom bar. Google allows hiding it
+// App Check uses Fraud Defense (reCAPTCHA), whose floating badge would cover the phone bottom bar. Google allows hiding it
 // when the page shows its notice instead, which the footer does whenever a site key is set.
 .grecaptcha-badge {
   visibility: hidden;

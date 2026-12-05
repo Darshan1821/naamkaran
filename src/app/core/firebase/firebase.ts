@@ -1,6 +1,6 @@
 import { inject, InjectionToken } from '@angular/core';
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   Auth,
   browserLocalPersistence,
@@ -34,7 +34,7 @@ export const FIREBASE_APP = new InjectionToken<FirebaseApp>('FIREBASE_APP', {
         (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
       initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(env.appCheck.siteKey),
+        provider: new ReCaptchaEnterpriseProvider(env.appCheck.siteKey),
         isTokenAutoRefreshEnabled: true,
       });
     }

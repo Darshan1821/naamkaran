@@ -68,7 +68,7 @@ Tracks what is done and what is pending against the PRD (`Baby-Names-Poller-PRD.
 
 ## ⏳ Phase 2 rollout (needs you)
 - [ ] `firebase deploy --only firestore` (new rules + `auditLog` index; also needed for recorded votes), then `npm run build && firebase deploy --only hosting`
-- [x] App Check site key set (reCAPTCHA v3, `environment.ts`); the reCAPTCHA badge is hidden and the footer shows Google's notice
+- [x] App Check on with **Fraud Defense** (formerly reCAPTCHA Enterprise; classic v3 is deprecated in the console), site key in `environment.ts`; the reCAPTCHA badge is hidden and the footer shows Google's notice
 - [ ] App Check: after 2–3 days of mostly *verified* requests in App Check → Metrics, press **Enforce** for Cloud Firestore and Authentication
 - [ ] End-to-end on the live project: register a family with a second Google account → approve → baby → poll → vote → reveal; invite a partner
 

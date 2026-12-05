@@ -5,7 +5,7 @@ import { APP_ENV } from '../../../core/firebase/firebase-options';
 
 /**
  * Site-wide footer: copyright, the developer and the About page. No Firebase, so it's safe on the landing page.
- * When App Check (reCAPTCHA v3) is on, it also carries reCAPTCHA's required notice.
+ * When App Check (Fraud Defense / reCAPTCHA) is on, it also carries reCAPTCHA's required notice.
  */
 @Component({
   selector: 'app-footer',
