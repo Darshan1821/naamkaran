@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { Blessing } from '../../../core/models/keepsake.model';
-import { effectiveStatus, Poll, PollName, Suggestion, Vote } from '../../../core/models/poll.model';
+import { effectiveStatus, inFinalRound, Poll, PollName, Suggestion, Vote } from '../../../core/models/poll.model';
 import { KeepsakeService } from '../../../core/services/keepsake.service';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { PollsService } from '../../../core/services/polls.service';
+import { RoundsService } from '../../../core/services/rounds.service';
 import { SuggestionsService } from '../../../core/services/suggestions.service';
 import { VotesService } from '../../../core/services/votes.service';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -18,6 +20,7 @@ import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { RevealAdmin } from '../reveal/reveal-admin';
 import { Workspace } from '../workspace';
 import { SuggestionsTable } from '../suggestions/suggestions-table';
+import { FinalRoundCard } from './final-round-card';
 import { PollBlessingsTab } from './poll-blessings-tab';
 import { PollInsights } from './poll-insights';
 import { PollTalk } from './poll-talk';
@@ -36,6 +39,8 @@ type Tab = (typeof TABS)[number];
     MatTabsModule,
     MatButtonModule,
     MatIconModule,
+    MatButtonToggleModule,
+    FinalRoundCard,
     Skeleton,
     EmptyState,
     QrShare,
@@ -59,6 +64,7 @@ export class PollDetail {
 
   private readonly pollsSvc = inject(PollsService);
   private readonly votesSvc = inject(VotesService);
+  private readonly rounds = inject(RoundsService);
   private readonly suggestionsSvc = inject(SuggestionsService);
   private readonly keepsake = inject(KeepsakeService);
   private readonly router = inject(Router);
@@ -79,6 +85,32 @@ export class PollDetail {
     toObservable(this.pollId).pipe(switchMap((id) => this.votesSvc.votes$(id).pipe(catchError(() => of(null))))),
     { initialValue: undefined },
   );
+  /** B2: round 1 votes, once the final round has started. */
+  protected readonly round1Votes = toSignal<Vote[] | null | undefined>(
+    toObservable(computed(() => (this.poll()?.finalRound ? this.pollId() : null))).pipe(
+      distinctUntilChanged(),
+      switchMap((id) => (id ? this.rounds.round1Votes$(id).pipe(catchError(() => of(null))) : of(null))),
+    ),
+    { initialValue: undefined },
+  );
+  protected readonly hasFinal = computed(() => {
+    const p = this.poll();
+    return !!p && inFinalRound(p);
+  });
+  /** Which round the Results, Names and Voters tabs show. */
+  protected readonly round = linkedSignal<boolean, 'final' | 'round1'>({ source: this.hasFinal, computation: () => 'final' });
+  protected readonly showingRound1 = computed(() => this.hasFinal() && this.round() === 'round1');
+  protected readonly shownVotes = computed(() => (this.showingRound1() ? this.round1Votes() : this.votes()));
+  /** Names for results: the shortlist in the final round. */
+  protected readonly shownNames = computed(() => {
+    const p = this.poll();
+    const all = this.names() ?? [];
+    if (!p?.finalRound || !this.hasFinal() || this.showingRound1()) return all;
+    const short = new Set(p.finalRound.shortlist);
+    return all.filter((n) => short.has(n.id));
+  });
+  protected readonly roundLabel = computed(() => (this.hasFinal() ? (this.showingRound1() ? 'round 1' : 'final round') : ''));
+
   protected readonly suggestions = toSignal<Suggestion[] | null | undefined>(
     toObservable(this.pollId).pipe(switchMap((id) => this.suggestionsSvc.forPoll$(id).pipe(catchError(() => of(null))))),
     { initialValue: undefined },

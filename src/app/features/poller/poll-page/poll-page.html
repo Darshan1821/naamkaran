@@ -29,6 +29,9 @@
         @if (ctx.revealScheduled() && poll.revealAt) {
           <app-reveal-countdown-card [pollId]="poll.id" [revealAt]="poll.revealAt" />
         }
+        @if (state() !== 'draft' && state() !== 'not-open-yet') {
+          <app-final-round-note />
+        }
 
         @switch (state()) {
           @case ('draft') {

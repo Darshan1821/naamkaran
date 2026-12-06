@@ -154,6 +154,8 @@ export class PollVotersTab {
   readonly poll = input.required<Poll>();
   readonly names = input.required<readonly PollName[]>();
   readonly votes = input.required<Vote[] | null | undefined>();
+  /** B2: 'round 1' / 'final round' on two-round polls (for the download). */
+  readonly roundLabel = input('');
   readonly readonly = input(false);
   /** Removing votes is for co-parents only (helpers can still record votes). */
   readonly canRemove = input(true);
@@ -216,7 +218,7 @@ export class PollVotersTab {
 
   /** Results and voters as one .xlsx (all voters, whatever the search box says). */
   protected download(): void {
-    downloadPollSpreadsheet(this.poll(), this.names(), this.votes() ?? []);
+    downloadPollSpreadsheet(this.poll(), this.names(), this.votes() ?? [], this.roundLabel());
   }
 
   protected async remove(v: Vote): Promise<void> {

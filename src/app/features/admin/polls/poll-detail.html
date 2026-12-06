@@ -12,7 +12,13 @@
         <h1>{{ p.title }}</h1>
         <div class="row meta">
           <span [class]="'status-chip ' + status(p)">{{ status(p) }}</span>
-          <span class="muted small">{{ votes()?.length ?? 0 }} votes · {{ names()?.length ?? 0 }} names</span>
+          <span class="muted small">{{ shownVotes()?.length ?? 0 }} votes · {{ names()?.length ?? 0 }} names</span>
+          @if (hasFinal()) {
+            <mat-button-toggle-group class="round-switch" [value]="round()" (change)="round.set($event.value)" aria-label="Which round" hideSingleSelectionIndicator>
+              <mat-button-toggle value="final">Final round</mat-button-toggle>
+              <mat-button-toggle value="round1">Round 1</mat-button-toggle>
+            </mat-button-toggle-group>
+          }
           @if (p.revealStatus !== 'none') {
             <span class="tag tag-warn"><mat-icon>celebration</mat-icon>{{ p.revealStatus === 'revealed' ? 'Revealed' : 'Reveal scheduled' }}</span>
           }
@@ -33,11 +39,21 @@
       <mat-tab label="Results">
         <ng-template matTabContent>
           <div class="tab-body">
-            @if (names() === undefined || votes() === undefined) {
+            @if (names() === undefined || shownVotes() === undefined) {
               <app-skeleton variant="block" [count]="2" [height]="240" />
             } @else {
-              <app-poll-stats [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" />
-              <app-poll-insights [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" [suggestions]="suggestions()" />
+              <app-final-round-card [poll]="p" [names]="names() ?? []" [votes]="votes() ?? []" [canEdit]="ws.canEdit()" />
+              @if (hasFinal()) {
+                <p class="muted small round-note">
+                  @if (showingRound1()) {
+                    Round 1: {{ round1Votes()?.length ?? 0 }} voters, all names. Read only.
+                  } @else {
+                    Final round on your shortlist of {{ shownNames().length }}. Round 1 had {{ p.finalRound?.round1Voters ?? 0 }} voters.
+                  }
+                </p>
+              }
+              <app-poll-stats [poll]="p" [names]="shownNames()" [votes]="shownVotes() ?? []" [roundLabel]="roundLabel()" />
+              <app-poll-insights [poll]="p" [names]="shownNames()" [votes]="shownVotes() ?? []" [suggestions]="suggestions()" />
               @if (p.reactions) {
                 <app-poll-talk [poll]="p" [names]="names() ?? []" [readonly]="!ws.canModerate()" />
               }
@@ -47,12 +63,12 @@
       </mat-tab>
       <mat-tab label="Names">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="votes() ?? []" [readonly]="!ws.canModerate()" /></div>
+          <div class="tab-body"><app-poll-names-tab [poll]="p" [names]="names()" [votes]="shownVotes() ?? []" [readonly]="!ws.canModerate()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab label="Voters">
         <ng-template matTabContent>
-          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="votes()" [readonly]="!ws.canModerate()" [canRemove]="ws.canEdit()" /></div>
+          <div class="tab-body"><app-poll-voters-tab [poll]="p" [names]="names() ?? []" [votes]="shownVotes()" [readonly]="!ws.canModerate() || showingRound1()" [canRemove]="ws.canEdit() && !showingRound1()" [roundLabel]="roundLabel()" /></div>
         </ng-template>
       </mat-tab>
       <mat-tab>

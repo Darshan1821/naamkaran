@@ -27,6 +27,7 @@ import {
   DEFAULT_APPEARANCE,
   GuessStats,
   ListedVoter,
+  FinalRound,
   NameGender,
   NameSource,
   Poll,
@@ -235,7 +236,23 @@ export const pollConverter = readConverter<Poll>((id, d) => ({
   language: (POLL_LANGUAGES as readonly unknown[]).includes(d['language']) ? (d['language'] as PollLanguage) : null,
   access: d['access'] === 'guests' ? 'guests' : 'open',
   revealStyle: readRevealStyle(d['revealStyle']),
+  finalRound: readFinalRound(d['finalRound']),
 }));
+
+function readFinalRound(v: unknown): FinalRound | null {
+  if (!v || typeof v !== 'object') return null;
+  const f = v as Record<string, unknown>;
+  const tally: Record<string, number> = {};
+  for (const [k, n] of Object.entries(obj(f['round1Tally']))) if (typeof n === 'number') tally[k] = n;
+  return {
+    shortlist: strList(f['shortlist']),
+    started: f['started'] === true,
+    round1Voters: num(f['round1Voters'], 0),
+    round1Min: num(f['round1Min'], 1),
+    round1Max: num(f['round1Max'], 5),
+    round1Tally: tally,
+  };
+}
 
 function obj(v: unknown): Record<string, unknown> {
   return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};

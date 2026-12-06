@@ -14,8 +14,9 @@ const REVEAL_LABELS: Readonly<Record<Poll['revealStatus'], string>> = {
 /**
  * Downloads one spreadsheet for a poll: a Summary tab, the Results (every name, ranked) and the
  * Voters (who picked what), straight from the live votes the family portal already has.
+ * `round` (two-round polls): 'round 1' or 'final round', added to the file name and summary.
  */
-export function downloadPollSpreadsheet(poll: Poll, names: readonly PollName[], votes: readonly Vote[]): void {
+export function downloadPollSpreadsheet(poll: Poll, names: readonly PollName[], votes: readonly Vote[], round = ''): void {
   const tally = computeTally(names, votes, true);
   const nameById = new Map(names.map((n) => [n.id, n.name]));
   const voters = [...votes].sort(
@@ -23,13 +24,14 @@ export function downloadPollSpreadsheet(poll: Poll, names: readonly PollName[], 
   );
   const yesNo = (b: boolean): string => (b ? 'Yes' : 'No');
 
-  downloadXlsx(`${slugify(poll.title)}-results.xlsx`, [
+  downloadXlsx(`${slugify(poll.title)}${round ? '-' + slugify(round) : ''}-results.xlsx`, [
     {
       name: 'Summary',
       filter: false,
       headers: ['Poll', poll.title],
       rows: [
         ['Family', poll.coupleDisplayName],
+        ...(round ? [['Round', round === 'round 1' ? 'Round 1' : 'Final round']] : []),
         ['Status', STATUS_LABELS[effectiveStatus(poll)]],
         ['Opens', formatDateTime(poll.opensAt)],
         ['Closes', formatDateTime(poll.closesAt)],

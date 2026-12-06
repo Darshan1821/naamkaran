@@ -32,6 +32,8 @@ export class PollStats {
   readonly poll = input.required<Poll>();
   readonly names = input.required<readonly PollName[]>();
   readonly votes = input.required<readonly Vote[]>();
+  /** B2: 'round 1' / 'final round' on two-round polls (for the download). */
+  readonly roundLabel = input('');
 
   protected readonly medal = medal;
   protected readonly columns = ['rank', 'name', 'meaning', 'votes', 'pct', 'match'];
@@ -160,6 +162,6 @@ export class PollStats {
 
   /** Summary, results and voters as one .xlsx file. */
   protected download(): void {
-    downloadPollSpreadsheet(this.poll(), this.names(), this.votes());
+    downloadPollSpreadsheet(this.poll(), this.names(), this.votes(), this.roundLabel());
   }
 }

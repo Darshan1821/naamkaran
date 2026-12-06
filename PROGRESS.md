@@ -214,6 +214,17 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [x] Checked in the emulators at 390 px (Gujarati): react, comment, delete own, hidden comments not shown to voters; family view, hide/show
 - [ ] **Deploy rules and hosting** (until the rules are deployed, the switch saves but reactions and comments are refused)
 
+## ✅ B2: final round (two-round polls)
+- [x] Decided 6 Dec 2026: two rounds only, started by hand
+- [x] Family: *Start a final round* on the Results tab once round 1 has closed (not after a reveal): shortlist 2–5 names (top 3 picked), picks per voter, closes in 3 / 7 / 14 days or by hand. Works on existing polls
+- [x] Round 1 votes move to a family-only archive; the final round reuses votes and ballots, so results, reveal, recorded votes and alerts need no changes. An interrupted start shows *Finish starting* and is safe to rerun
+- [x] *Final round / Round 1* switch for Results, Names and Voters (Round 1 read only); download named by round
+- [x] Checked in the emulators at 390 px (Gujarati): start on an existing closed poll (7 votes moved), Final / Round 1 switch, guest sees the note, round 1 counts and the 3 shortlisted names only, final vote saves
+- [x] Voters: *Final round* note, only the shortlist on the ballot, everyone votes again; round 1 votes for the shortlist shown unless results are family-only; suggestions off. Translated (Hindi/Gujarati); Privacy policy updated
+- [x] Rules: final-round picks must be on the shortlist; archive written only by co-parents/admins once a final round exists. 22 new rules tests (436 pass). Budget: final-round votes (invite-only, 5 picks) ~600 expressions to spare, same as before; saving the shortlist / settings on a final-round poll ~300
+- [ ] Voters who only voted in round 1 lose access to reactions, comments and live results until they vote again in the final round
+- [ ] **Deploy rules first, then hosting** (the old app never starts a final round, so new rules are safe with it; the new app on old rules would stop halfway when moving round 1 votes)
+
 ## 🐞 Fix: "Results aren't available" right after voting (user report, 5 Dec 2026)
 - [x] On slow connections the live results listener started on the phone's local copy of the new vote, before the server had it; the rules refused it and the thank-you page showed "Results aren't available right now" until a reload. Listeners that need "has voted" now wait until the vote is on the server (Firestore pending-write flag; no extra reads). Reproduced and checked in the emulators with 1 s of network latency
 
@@ -224,7 +235,7 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 **Features (Spark-friendly)**
 - [x] C1 / B25: Hindi and Gujarati poller pages; names in Devanagari / Gujarati script (see below)
 - [ ] B12: naming-ceremony invitation with RSVP (`.ics` already exists). *Deferred 5 Dec 2026; open questions: who can RSVP, invite before the reveal, Google sign-in to reply, meal choices*
-- [ ] B2: multi-round polls (shortlist round → final round on the same link). *Deferred 5 Dec 2026; open questions: two rounds or any number, start by hand or automatically*
+- [x] B2 multi-round polls: one final round, started by hand (see below)
 - [x] B4 invite-only polls (see below)
 - [x] B5 reactions & comments on names (see below)
 - [ ] B9 ranked voting · B10 name tournament · B11 live watch party. *Deferred 5 Dec 2026*

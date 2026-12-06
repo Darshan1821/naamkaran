@@ -31,7 +31,7 @@ import { AuthService } from './auth.service';
 import { LimitsService } from './limits.service';
 import { LimitError, limitsOf, nameLimitMessage, pollLimitMessage } from '../models/limits.model';
 
-export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media', 'guesses', 'blessings', 'reactions', 'comments'] as const;
+export const POLL_SUBCOLLECTIONS = ['names', 'votes', 'ballots', 'suggestions', 'reveal', 'voters', 'media', 'guesses', 'blessings', 'reactions', 'comments', 'round1Votes', 'round1Ballots'] as const;
 
 function ts(d: Date | null | undefined): Timestamp | null {
   return d ? Timestamp.fromDate(d) : null;

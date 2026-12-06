@@ -28,6 +28,7 @@ import { PollHero } from '../components/poll-hero';
 import { ResultsSection } from '../components/results-section';
 import { RevealCountdownCard } from '../components/reveal-countdown-card';
 import { SignInCard } from '../components/sign-in-card';
+import { FinalRoundNote } from '../components/final-round-note';
 import { JoinCard } from '../components/join-card';
 import { SuggestionsPanel } from '../components/suggestions-panel';
 import { WhoVoted } from '../components/who-voted';
@@ -39,7 +40,7 @@ type PageState = 'loading' | 'missing' | 'draft' | 'not-open-yet' | 'closed' | '
 
 @Component({
   selector: 'app-poll-page',
-  imports: [TPipe, JoinCard, 
+  imports: [TPipe, JoinCard, FinalRoundNote, 
     PollHero,
     SignInCard,
     NameCard,

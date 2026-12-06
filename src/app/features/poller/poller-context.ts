@@ -1,7 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, Observable, of, switchMap } from 'rxjs';
-import { Ballot, isPollAcceptingVotes, isRevealLive, ListedVoter, NameOrder, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
+import { Ballot, inFinalRound, isPollAcceptingVotes, isRevealLive, ListedVoter, NameOrder, Poll, PollName, Suggestion, Vote } from '../../core/models/poll.model';
 import { I18n } from '../../core/i18n/i18n.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NetworkService } from '../../core/services/network.service';
@@ -83,10 +83,12 @@ export class PollerContext {
     ),
     { initialValue: undefined },
   );
-  /** Active names in the family's chosen order (A–Z, theirs, or a per-voter shuffle). */
+  /** Active names in the family's chosen order (A–Z, theirs, or a per-voter shuffle); the shortlist in a final round. */
   readonly names = computed(() => {
-    const active = this.allNames()?.filter((n) => n.isActive) ?? [];
     const p = this.poll();
+    // B2: the final round's ballot is the family's shortlist.
+    const short = p && inFinalRound(p) ? new Set(p.finalRound?.shortlist) : null;
+    const active = this.allNames()?.filter((n) => n.isActive && (!short || short.has(n.id))) ?? [];
     return p ? orderNames(active, p.display.nameOrder, `${p.id}|${this.voter()?.uid ?? SESSION_SEED}`) : active;
   });
 
@@ -236,7 +238,7 @@ export class PollerContext {
 
   readonly canSuggest = computed(() => {
     const p = this.poll();
-    return !!p && p.allowSuggestions && this.acceptingVotes() && (!this.voter() || this.onGuestList());
+    return !!p && p.allowSuggestions && !p.finalRound && this.acceptingVotes() && (!this.voter() || this.onGuestList());
   });
 
   readonly ballots = toSignal<Loadable<Ballot[]>>(

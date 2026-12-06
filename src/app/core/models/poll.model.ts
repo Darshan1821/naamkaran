@@ -55,6 +55,33 @@ export interface Poll {
   reactions: boolean;
   /** How the name reveal looks (missing = today's envelope + confetti). */
   revealStyle: RevealStyle;
+  /** B2: a final round on the family's shortlist (missing = a one-round poll). */
+  finalRound: FinalRound | null;
+}
+
+/**
+ * B2: the final round. Starting it moves round 1 votes to `round1Votes` / `round1Ballots`
+ * (family only); the final round then uses the normal votes and ballots.
+ */
+export interface FinalRound {
+  /** The only names on the final ballot (2–5). */
+  shortlist: string[];
+  /** False while round 1 votes are still being moved (the poll stays closed until then). */
+  started: boolean;
+  /** Round 1 voters and picks per voter, as they were when it ended. */
+  round1Voters: number;
+  round1Min: number;
+  round1Max: number;
+  /** Round 1 votes per shortlisted name, shown to voters (empty when results are family-only). */
+  round1Tally: Record<string, number>;
+}
+
+export const SHORTLIST_MIN = 2;
+export const SHORTLIST_MAX = 5;
+
+/** The names on the ballot: the shortlist once the final round is under way. */
+export function inFinalRound(p: Poll): boolean {
+  return !!p.finalRound?.started;
 }
 
 export interface PollAppearance {

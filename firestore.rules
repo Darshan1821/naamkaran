@@ -80,7 +80,9 @@ service cloud.firestore {
       return ids is list
         && ids.size() >= p.minSelections
         && ids.size() <= p.maxSelections
-        && ids.toSet().size() == ids.size();
+        && ids.toSet().size() == ids.size()
+        // B2: the final round's ballot is the family's shortlist.
+        && (!('finalRound' in p) || ids.toSet().hasOnly(p.finalRound.shortlist));
     }
 
     function optString(d, key, max) {
@@ -138,7 +140,16 @@ service cloud.firestore {
         && optBool(d, 'requireMeaning')
         && (!('language' in d) || d.language == null || d.language in ['en', 'hi', 'gu'])
         && (!('access' in d) || d.access in ['open', 'guests'])
-        && optBool(d, 'reactions');
+        && optBool(d, 'reactions')
+        && (!('finalRound' in d) || validFinalRound(d.finalRound));
+    }
+    // B2: final round on a shortlist of 2–5 names, plus a round 1 summary.
+    function validFinalRound(f) {
+      return f is map
+        && f.keys().hasOnly(['shortlist', 'started', 'round1Voters', 'round1Min', 'round1Max', 'round1Tally'])
+        && f.shortlist is list && f.shortlist.size() >= 2 && f.shortlist.size() <= 5
+        && f.get('started', false) is bool
+        && f.get('round1Tally', {}) is map && f.get('round1Tally', {}).size() <= 5;
     }
     // Couple: private family settings (defaults for new polls, suggestion handling, reveal look).
     // Budget: a Settings save checks every section at once and uses most of the 1000 expressions a
@@ -545,6 +556,19 @@ service cloud.firestore {
           && validNameIds(request.resource.data.nameIds, pollId)
           && request.resource.data.updatedAt == request.time
           && getAfter(/databases/$(db)/documents/polls/$(pollId)/votes/$(uid)).data.nameIds == request.resource.data.nameIds;
+        allow delete: if canManagePoll(pollId);
+      }
+
+      // B2: round 1 votes and ballots, moved here (family only) when the family starts the final
+      // round; the final round then uses votes/ and ballots/ above.
+      match /round1Votes/{uid} {
+        allow read: if canReadPoll(pollId);
+        allow create, update: if canManagePoll(pollId) && 'finalRound' in poll(pollId);
+        allow delete: if canManagePoll(pollId);
+      }
+      match /round1Ballots/{uid} {
+        allow read: if canReadPoll(pollId);
+        allow create, update: if canManagePoll(pollId) && 'finalRound' in poll(pollId);
         allow delete: if canManagePoll(pollId);
       }
 

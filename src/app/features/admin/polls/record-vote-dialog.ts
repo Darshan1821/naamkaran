@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Poll, PollName } from '../../../core/models/poll.model';
+import { inFinalRound, Poll, PollName } from '../../../core/models/poll.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { VotesService } from '../../../core/services/votes.service';
@@ -160,9 +160,12 @@ export class RecordVoteDialog {
   private readonly confirmedValue = toSignal(this.confirmed.valueChanges, { initialValue: false });
   private readonly voterName = toSignal(this.form.controls.voterName.valueChanges, { initialValue: '' });
 
-  protected readonly names = computed(() =>
-    [...this.data.names].filter((n) => n.isActive).sort((a, b) => a.order - b.order),
-  );
+  /** Active names; in the final round, only the shortlist. */
+  protected readonly names = computed(() => {
+    const p = this.data.poll;
+    const short = inFinalRound(p) ? new Set(p.finalRound?.shortlist) : null;
+    return [...this.data.names].filter((n) => n.isActive && (!short || short.has(n.id))).sort((a, b) => a.order - b.order);
+  });
   protected readonly visible = computed(() => {
     const q = this.search().trim().toLowerCase();
     return q ? this.names().filter((n) => n.nameLower.includes(q)) : this.names();

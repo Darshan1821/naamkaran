@@ -55,6 +55,10 @@ import { LegalContact } from './legal-contact';
         <li>If the parents turn them on: your reactions to names and the comments you leave, with the name and relation you give.</li>
       </ul>
       <p>Parents can also record a vote for someone without a Google account. Then we keep the name the parent types in, the picks and an optional note.</p>
+      <p>
+        If the parents run a final round, your round 1 vote is kept for the family and you vote again on their shortlist. Other
+        voters may see how many round 1 votes each shortlisted name got, never who voted for what.
+      </p>
       <h3>Feedback</h3>
       <p>If you send feedback: your message, the page you were on, your browser type, and your name and email.</p>
       <h3>Preferences and your device</h3>

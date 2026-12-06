@@ -104,6 +104,14 @@ So one family can't use up the shared free quota: by default **5 babies, 10 poll
 - Names per poll are checked in the app (poll create, names editor, name ideas, approving suggestions), not in the rules: rules can't count a batch of names.
 - The family sees a plain message ("You've reached the limit of 10 polls…") before any dialog opens.
 
+### Final round (two-round polls)
+After round 1 closes, the family can run **one** final round on the same link (Results tab → *Start a final round*): a shortlist of 2–5 names, picks per voter, and a closing time. Started by hand only.
+- `polls/{id}.finalRound`: `{ shortlist, started, round1Voters, round1Min, round1Max, round1Tally }`. Polls without it are one-round polls (unchanged).
+- Starting runs in three steps, safe to run again if interrupted: close the poll and save the shortlist (`started: false`); move every `votes` / `ballots` doc to `round1Votes` / `round1Ballots` (family only) and clear the "who voted" list; reopen on the shortlist (`started: true`, suggestions off). The final round then uses the normal `votes` / `ballots`, so results, the reveal, recorded votes and everything else work as before.
+- Rules: in a final round every pick must be on the shortlist (`validNameIds`). Only co-parents and admins write the archive, and only once a final round exists.
+- Voters see a *Final round* note and only the shortlist; everyone votes again. `round1Tally` (round 1 votes for the shortlisted names) is shown to them unless results are family-only.
+- Family: a *Final round / Round 1* switch on the poll page for Results, Names and Voters (Round 1 is read only); the download says which round.
+
 ### Results privacy
 Voter-facing results come from `ballots` (counts only). Readability is controlled by `resultsVisibility` in the rules: `after-vote`, `after-close` or `admin-only`.
 
@@ -189,7 +197,7 @@ The reveal's vote numbers (`voteCount`, `rank`, `totalVoters`, `onBallot`, `runn
 
 ## 6. Not built yet
 
-The remaining backlog is in `docs/PRD-phase-2.md` §12 (multi-round polls, reactions, ranked voting, email/push reminders, server-side tallies, per-poll OG previews, PWA, multi-language UI, …).
+The remaining backlog is in `docs/PRD-phase-2.md` §12 (ranked voting, email/push reminders, server-side tallies, per-poll OG previews, PWA, multi-language UI, …).
 
 Phase 2 (couple self-registration with admin approval, plus a prioritised feature backlog) is specified in [`docs/PRD-phase-2.md`](docs/PRD-phase-2.md). The original spec is in [`docs/PRD.md`](docs/PRD.md).
 
