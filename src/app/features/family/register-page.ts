@@ -109,6 +109,7 @@ export class RegisterPage {
       this.toast.success('Request sent! We’ll let you know once you’re approved.');
       await this.router.navigateByUrl('/family/overview');
     } catch (err) {
+      this.family.forgetOwner(user.uid); // ask afresh: registered from another tab or device?
       if (errorCode(err) === 'permission-denied' && (await this.family.getOwner(user.uid).catch(() => null))) {
         this.toast.info('You’ve already registered — opening your portal.');
         await this.router.navigateByUrl('/family/overview');

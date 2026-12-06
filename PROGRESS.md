@@ -225,6 +225,12 @@ Deploy order whenever `firestore.rules` or `firestore.indexes.json` change: `fir
 - [ ] Voters who only voted in round 1 lose access to reactions, comments and live results until they vote again in the final round
 - [ ] **Deploy rules first, then hosting** (the old app never starts a final round, so new rules are safe with it; the new app on old rules would stop halfway when moving round 1 votes)
 
+## 🐞 Fix: family portal slow to open (user report, 6 Dec 2026)
+- [x] Opening /family checked "which family is this?" on the server three times in a row (landing guard, portal guard, resolver), each waiting for App Check and the hourly sign-in token refresh. Now one lookup is shared for 30 s, and a family already on this device is answered from the local cache (the server copy refreshes in the background); new registrations and joins still ask the server
+- [x] The portal's code (shell + overview) starts downloading alongside those checks instead of after them
+- [x] Emulators with 400 ms of added network delay: 7.5 s → 5.4 s until the overview shows (the local test server queues downloads; Firebase Hosting doesn't, so the real gain should be larger)
+- [ ] Optional (Firebase console → App Check → apps → token time to live): raise from 1 hour to 1 day, so the reCAPTCHA check runs at most once a day per device
+
 ## 🐞 Fix: "Results aren't available" right after voting (user report, 5 Dec 2026)
 - [x] On slow connections the live results listener started on the phone's local copy of the new vote, before the server had it; the rules refused it and the thank-you page showed "Results aren't available right now" until a reload. Listeners that need "has voted" now wait until the vote is on the server (Firestore pending-write flag; no extra reads). Reproduced and checked in the emulators with 1 s of network latency
 

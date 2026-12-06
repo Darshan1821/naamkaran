@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromCache,
   getDocFromServer,
   query,
   serverTimestamp,
@@ -46,17 +47,54 @@ export class FamilyService {
     return docData$(this.ownerRef(uid));
   }
 
-  /** The couple this account manages (server read, so a fresh registration is seen right away). */
+  /** Recent owner lookups per account, shared by the guards, resolver and pages of one navigation. */
+  private readonly ownerLookups = new Map<string, { at: number; result: Promise<OwnerRecord | null> }>();
+
+  /**
+   * The couple this account manages. Opening the portal used to read this from the server three
+   * times in a row (landing guard, portal guard, resolver), each waiting for App Check and a token
+   * refresh, so the page stayed blank on slow networks. Now:
+   * - a lookup is reused for 30 s;
+   * - a family already on this device is answered from the local cache at once, and the server copy
+   *   refreshes in the background for the next lookup;
+   * - otherwise (first visit, or not registered) it asks the server, so a new registration is seen.
+   */
   async getOwner(uid: string): Promise<OwnerRecord | null> {
+    const hit = this.ownerLookups.get(uid);
+    if (hit && Date.now() - hit.at < 30_000) return hit.result;
+    const result = this.lookupOwner(uid);
+    this.ownerLookups.set(uid, { at: Date.now(), result });
+    result.catch(() => this.ownerLookups.delete(uid));
+    return result;
+  }
+
+  private async lookupOwner(uid: string): Promise<OwnerRecord | null> {
+    const cached = await getDocFromCache(this.ownerRef(uid)).catch(() => null);
+    if (cached?.exists()) {
+      void this.ownerFromServer(uid)
+        .then((fresh) => this.ownerLookups.set(uid, { at: Date.now(), result: Promise.resolve(fresh) }))
+        .catch(() => undefined);
+      return cached.data();
+    }
+    return this.ownerFromServer(uid);
+  }
+
+  /** Server read; falls back to the cache only when the server can't be reached. */
+  private async ownerFromServer(uid: string): Promise<OwnerRecord | null> {
     try {
       const snap = await getDocFromServer(this.ownerRef(uid));
       return snap.exists() ? snap.data() : null;
     } catch (err) {
-      // A rules denial is final; only fall back to the cache when the server can't be reached.
+      // A rules denial is final.
       if (isPermissionDenied(err)) throw err;
       const snap = await getDoc(this.ownerRef(uid));
       return snap.exists() ? snap.data() : null;
     }
+  }
+
+  /** After this account joins or leaves a family: look it up afresh. */
+  forgetOwner(uid: string): void {
+    this.ownerLookups.delete(uid);
   }
 
   /** Creates a pending couple owned by this account plus owners/{uid}, atomically. */
@@ -85,6 +123,7 @@ export class FamilyService {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+    this.forgetOwner(user.uid);
     void this.audit.record({
       action: 'couple.registered',
       summary: `Registered ${coupleDisplayName(input)} and requested approval`,
@@ -193,6 +232,7 @@ export class FamilyService {
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
+    this.forgetOwner(user.uid);
 
     const name = user.displayName || email;
     void this.audit.record({ action: 'owner.joined', summary: `${name} joined as a co-owner`, coupleId: invite.coupleId });
